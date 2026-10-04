@@ -244,6 +244,37 @@ const styles = StyleSheet.create({
         color: '#1E6BFF',
     },
 
+    // estilos de erro no formulario
+    inputRowError: {
+        borderColor: '#F0A3AC',
+        backgroundColor: '#FFF7F8',
+    },
+    fieldErrorText: {
+        marginTop: 6,
+        marginLeft: 4,
+        fontSize: 12.5,
+        color: '#D93D4F',
+    },
+    formError: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginTop: 4,
+        padding: 12,
+        borderRadius: 14,
+        backgroundColor: '#FFF1F2',
+    },
+    formErrorText: {
+        flex: 1,
+        marginLeft: 8,
+        fontSize: 13,
+        color: '#C2303F',
+    },
+    buttonDisabled: {
+        opacity: 0.7,
+    },
+
 });
+
+
 
 export default styles;

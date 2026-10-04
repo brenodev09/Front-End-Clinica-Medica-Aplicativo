@@ -6,7 +6,7 @@ import {
 
 import { api } from "../services/api";
 
-const AuthContext = createContext({});
+const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
 
@@ -22,12 +22,22 @@ export function AuthProvider({ children }) {
                 senha
             });
 
+            setUsuario(resposta.data);
+
             return {
                 sucesso: true,
                 usuario: resposta.data
             };
 
         } catch (error) {
+
+            // Sem resposta = servidor offline, URL errada, CORS ou sem internet
+            if (!error.response) {
+                return {
+                    sucesso: false,
+                    mensagem: "Não foi possível conectar ao servidor. Tente novamente."
+                };
+            }
 
             return {
                 sucesso: false,
@@ -53,5 +63,11 @@ export function AuthProvider({ children }) {
 }
 
 export function useAuth() {
-    return useContext(AuthContext);
+    const contexto = useContext(AuthContext);
+
+    if (!contexto) {
+        throw new Error("useAuth precisa ser usado dentro de <AuthProvider>. Envolva o app no App.js.");
+    }
+
+    return contexto;
 }
