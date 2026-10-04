@@ -164,7 +164,7 @@ export default function Login({ navigation }) {
             }
 
             // Login concluído: vai para a tela inicial do usuário
-            navigation.navigate('InicioUsuario');
+            navigation.replace("AppTabs")
         } catch (error) {
             console.error(error);
             setErroGeral('Ocorreu um erro inesperado. Tente novamente.');

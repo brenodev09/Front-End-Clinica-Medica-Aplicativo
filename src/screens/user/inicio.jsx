@@ -314,19 +314,7 @@ export default function Home() {
         </ScrollView>
       </ScrollView>
 
-      {/* ---------- Barra de navegação inferior ---------- */}
-      <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-        {TABS.map(({ id, label, Icon, active }) => (
-          <TouchableOpacity key={id} style={styles.tabItem} activeOpacity={0.7}>
-            <View style={[styles.tabIconWrap, active && styles.tabIconWrapActive]}>
-              <Icon size={22} color={active ? BLUE : MUTED} strokeWidth={2} />
-            </View>
-            <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>
-              {label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+
     </View>
   );
 }
