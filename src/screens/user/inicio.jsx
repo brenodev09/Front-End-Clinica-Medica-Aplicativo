@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {useAuth} from "../../context/authContext.jsx"
 import {
   Bell,
   ArrowRight,
@@ -110,6 +111,7 @@ function RemoteImage({ uri, style, fallbackStyle, iconSize = 28 }) {
 
 export default function Home() {
   const insets = useSafeAreaInsets();
+  const {usuario} = useAuth()
 
   return (
     <View style={styles.screen}>
@@ -127,7 +129,7 @@ export default function Home() {
           <RemoteImage uri={IMAGES.user} style={styles.avatar} iconSize={22} />
 
           <View style={styles.headerTexts}>
-            <Text style={styles.greeting}>Olá, Maria 👋</Text>
+            <Text style={styles.greeting}>Olá, <Text>{usuario?.nome || "Visitante"}</Text> 👋</Text>
             <Text style={styles.greetingSub}>Vamos cuidar da sua saúde hoje?</Text>
           </View>
 

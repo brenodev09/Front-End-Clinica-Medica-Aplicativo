@@ -1,28 +1,69 @@
 import {
     createContext,
     useContext,
+    useEffect,
     useState
 } from "react";
 
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api } from "../services/api";
 
 const AuthContext = createContext(null);
 
+const MENSAGEM_SEM_CONEXAO =
+    "Não foi possível conectar ao servidor. Tente novamente.";
+
 export function AuthProvider({ children }) {
 
     const [usuario, setUsuario] = useState(null);
+    const [token, setToken] = useState(null);
+    const [carregando, setCarregando] = useState(true);
+
+    useEffect(() => {
+        carregarDados();
+    }, []);
+
+    async function carregarDados() {
+        try {
+
+            const usuarioSalvo =
+                await AsyncStorage.getItem("usuario");
+
+            const tokenSalvo =
+                await AsyncStorage.getItem("token");
+
+            if (usuarioSalvo && tokenSalvo) {
+
+                const usuarioParseado =
+                    JSON.parse(usuarioSalvo);
+
+                setUsuario(usuarioParseado);
+                setToken(tokenSalvo);
+
+                api.defaults.headers.common[
+                    "Authorization"
+                ] = `Bearer ${tokenSalvo}`;
+            }
+
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setCarregando(false);
+        }
+    }
 
     async function cadastrar(nome, email, senha) {
 
         try {
 
-            const resposta = await api.post("/usuarios", {
-                nome,
-                email,
-                senha
-            });
-
-            setUsuario(resposta.data);
+            const resposta = await api.post(
+                "/usuarios",
+                {
+                    nome,
+                    email,
+                    senha
+                }
+            );
 
             return {
                 sucesso: true,
@@ -35,7 +76,7 @@ export function AuthProvider({ children }) {
             if (!error.response) {
                 return {
                     sucesso: false,
-                    mensagem: "Não foi possível conectar ao servidor. Tente novamente."
+                    mensagem: MENSAGEM_SEM_CONEXAO
                 };
             }
 
@@ -49,12 +90,87 @@ export function AuthProvider({ children }) {
         }
     }
 
+    async function login(email, senha) {
+
+        try {
+
+            const resposta = await api.post(
+                "/usuarios/login",
+                { email, senha }
+            );
+
+            const {
+                usuario: usuarioLogado,
+                token: tokenRecebido
+            } = resposta.data;
+
+            await AsyncStorage.setItem(
+                "usuario",
+                JSON.stringify(usuarioLogado)
+            );
+
+            await AsyncStorage.setItem(
+                "token",
+                tokenRecebido
+            );
+
+            api.defaults.headers.common[
+                "Authorization"
+            ] = `Bearer ${tokenRecebido}`;
+
+            setUsuario(usuarioLogado);
+            setToken(tokenRecebido);
+
+            return {
+                sucesso: true,
+                usuario: usuarioLogado
+            };
+
+        } catch (error) {
+
+            if (!error.response) {
+                return {
+                    sucesso: false,
+                    mensagem: MENSAGEM_SEM_CONEXAO
+                };
+            }
+
+            return {
+                sucesso: false,
+                mensagem:
+                    error.response?.data?.erro ||
+                    error.response?.data?.mensagem ||
+                    "Não foi possível entrar. Tente novamente."
+            };
+        }
+    }
+
+    async function logout() {
+
+        await AsyncStorage.removeItem("usuario");
+        await AsyncStorage.removeItem("token");
+
+        delete api.defaults.headers.common[
+            "Authorization"
+        ];
+
+        setUsuario(null);
+        setToken(null);
+    }
+
+    const estaLogado = usuario !== null;
+
     return (
         <AuthContext.Provider
             value={{
                 usuario,
-                setUsuario,
-                cadastrar
+                token,
+                carregando,
+                estaLogado,
+                cadastrar,
+                login,
+                logout,
+                setUsuario
             }}
         >
             {children}
@@ -63,10 +179,13 @@ export function AuthProvider({ children }) {
 }
 
 export function useAuth() {
+
     const contexto = useContext(AuthContext);
 
     if (!contexto) {
-        throw new Error("useAuth precisa ser usado dentro de <AuthProvider>. Envolva o app no App.js.");
+        throw new Error(
+            "useAuth precisa ser usado dentro de AuthProvider"
+        );
     }
 
     return contexto;
