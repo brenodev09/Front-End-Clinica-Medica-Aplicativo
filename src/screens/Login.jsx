@@ -116,9 +116,9 @@ export default function Login({ navigation }) {
                         <Text style={styles.forgotText}>Esqueceu sua senha?</Text>
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={styles.button} activeOpacity={0.85}>
+                    <Pressable onPress={() => navigation.navigate("InicioUsuario")} style={styles.button} activeOpacity={0.85}>
                         <Text style={styles.buttonText}>Entrar</Text>
-                    </TouchableOpacity>
+                    </Pressable>
                 </View>
 
                 {/* Rodapé */}

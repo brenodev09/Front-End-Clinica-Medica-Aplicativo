@@ -2,8 +2,13 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
+// telas de login e cadastro
 import Cadastro from "./src/screens/Cadastro";
 import Login from "./src/screens/Login";
+
+// telas do usuario
+import Inicio from "./src/screens/user/inicio"
+
 
 const Stack = createNativeStackNavigator();
 
@@ -21,6 +26,8 @@ export default function App() {
             name="Login"
             component={Login}
           />
+
+          <Stack.Screen name="InicioUsuario" component={Inicio}/>
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>
