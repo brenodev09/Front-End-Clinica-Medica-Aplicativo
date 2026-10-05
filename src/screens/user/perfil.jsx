@@ -11,6 +11,8 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { styles, cores } from '../../styles/user/perfil';
+import { useAuth } from "../../context/authContext"
+import { useState } from 'react';
 
 /* ---------- Dados de exemplo (apenas visual) ---------- */
 const estatisticas = [
@@ -19,12 +21,7 @@ const estatisticas = [
   { id: 'especialistas', icone: 'people-outline', numero: 6, rotulo: 'Especialistas' },
 ];
 
-const infoPessoal = [
-  { id: 'email', icone: 'mail-outline', rotulo: 'E-mail', valor: 'mariana.souza@email.com' },
-  { id: 'telefone', icone: 'call-outline', rotulo: 'Telefone', valor: '(16) 99876-5432' },
-  { id: 'nascimento', icone: 'gift-outline', rotulo: 'Data de nascimento', valor: '14/03/1992' },
-  { id: 'cpf', icone: 'card-outline', rotulo: 'CPF', valor: '•••.456.789-••' },
-];
+
 
 const dadosSaude = [
   { id: 'sangue', icone: 'water-outline', rotulo: 'Tipo sanguíneo', valor: 'O+', unidade: '' },
@@ -45,6 +42,42 @@ const menu = [
 ];
 
 export default function PerfilScreen() {
+
+  const { usuario, logout } = useAuth()
+  const [carregandoLogout, setCarregandoLogout] = useState(false);
+  const [erroLogout, setErroLogout] = useState(null);
+
+  const infoPessoal = [
+    { id: 'email', icone: 'mail-outline', rotulo: 'E-mail', valor: usuario?.email },
+    { id: 'telefone', icone: 'call-outline', rotulo: 'Telefone', valor: '(16) 99876-5432' },
+    { id: 'nascimento', icone: 'gift-outline', rotulo: 'Data de nascimento', valor: '14/03/1992' },
+    { id: 'cpf', icone: 'card-outline', rotulo: 'CPF', valor: '•••.456.789-••' },
+  ];
+
+
+
+
+  async function sairConta() {
+    try {
+      setErroLogout(null);
+      setCarregandoLogout(true);
+
+      console.log("Iniciando logout...");
+
+      await logout();
+
+      console.log("Logout realizado com sucesso");
+    } catch (error) {
+      console.error("Erro ao sair da conta:", error);
+
+      setErroLogout(
+        error?.message || "Não foi possível sair da conta."
+      );
+    } finally {
+      setCarregandoLogout(false);
+    }
+  }
+
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" backgroundColor={cores.azul} />
@@ -78,7 +111,7 @@ export default function PerfilScreen() {
             </View>
           </View>
 
-          <Text style={styles.nome}>Mariana Souza</Text>
+          <Text style={styles.nome}>{usuario?.nome || "Visitante"}</Text>
 
           <View style={styles.infoComplementar}>
             <Ionicons name="ribbon-outline" size={14} color={cores.branco} />
@@ -226,10 +259,22 @@ export default function PerfilScreen() {
           ))}
         </View>
 
+        {
+          erroLogout && (
+            <Text style={styles.textoErro}>
+              {erroLogout}
+            </Text>
+          )
+        }
+
         {/* ---------- Sair da conta ---------- */}
-        <TouchableOpacity style={styles.botaoSair} activeOpacity={0.8}>
+        <TouchableOpacity onPress={sairConta} disabled={carregandoLogout} style={styles.botaoSair}>
           <Ionicons name="log-out-outline" size={20} color={cores.vermelho} />
-          <Text style={styles.botaoSairTexto}>Sair da Conta</Text>
+          <Text style={styles.botaoSairTexto}>
+            {carregandoLogout
+              ? "Saindo..."
+              : "Sair da Conta"}
+          </Text>
         </TouchableOpacity>
 
         <Text style={styles.versao}>Versão 1.0.0</Text>

@@ -163,7 +163,6 @@ export default function Login({ navigation }) {
                 return;
             }
 
-            // Login concluído: vai para a tela inicial do usuário
             navigation.replace("AppTabs")
         } catch (error) {
             console.error(error);
