@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { styles, cores } from '../../styles/user/perfil';
 import { useAuth } from "../../context/authContext"
 import { useState } from 'react';
+import { useNavigation } from "@react-navigation/native";
 
 /* ---------- Dados de exemplo (apenas visual) ---------- */
 const estatisticas = [
@@ -77,6 +78,8 @@ export default function PerfilScreen() {
       setCarregandoLogout(false);
     }
   }
+
+  const navigation = useNavigation()
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -178,7 +181,7 @@ export default function PerfilScreen() {
         <View style={styles.card}>
           <View style={styles.cardCabecalho}>
             <Text style={styles.cardTitulo}>Informações pessoais</Text>
-            <TouchableOpacity activeOpacity={0.7}>
+            <TouchableOpacity onPress={() => navigation.navigate("EditarPerfil")} activeOpacity={0.7}>
               <Text style={styles.cardLink}>Editar</Text>
             </TouchableOpacity>
           </View>

@@ -27,6 +27,7 @@ export default function AppTabs() {
         name="Perfil"
         component={Perfil}
       />
+
     </Tab.Navigator>
   );
 }

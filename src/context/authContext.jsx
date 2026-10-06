@@ -160,6 +160,102 @@ export function AuthProvider({ children }) {
 
     const estaLogado = usuario !== null;
 
+
+    // Busca no servidor os dados completos do perfil (telefone, cpf, nascimento, sexo...)
+    async function buscarPerfil() {
+
+        try {
+
+            const resposta = await api.get(
+                `/usuarios/${usuario.id}`
+            );
+
+            return {
+                sucesso: true,
+                perfil: resposta.data
+            };
+
+        } catch (error) {
+
+            if (!error.response) {
+                return {
+                    sucesso: false,
+                    mensagem: MENSAGEM_SEM_CONEXAO
+                };
+            }
+
+            return {
+                sucesso: false,
+                mensagem:
+                    error.response?.data?.erro ||
+                    error.response?.data?.mensagem ||
+                    "Erro ao carregar perfil"
+            };
+        }
+    }
+
+
+    async function editarPerfil({
+        nome,
+        email,
+        senha,
+        telefone,
+        data_nascimento,
+        sexo
+    }) {
+
+        try {
+
+            // Campos undefined são omitidos pelo JSON e não alteram nada no banco
+            const resposta = await api.put(
+                `/usuarios/${usuario.id}`,
+                {
+                    nome,
+                    email,
+                    senha,
+                    telefone,
+                    data_nascimento,
+                    sexo
+                }
+            );
+
+            // Mescla com o usuário atual para nunca perder id, tipo, ativo etc.
+            const usuarioAtualizado = {
+                ...usuario,
+                ...resposta.data
+            };
+
+            setUsuario(usuarioAtualizado);
+
+            await AsyncStorage.setItem(
+                "usuario",
+                JSON.stringify(usuarioAtualizado)
+            );
+
+            return {
+                sucesso: true,
+                usuario: usuarioAtualizado
+            };
+
+        } catch (error) {
+
+            if (!error.response) {
+                return {
+                    sucesso: false,
+                    mensagem: MENSAGEM_SEM_CONEXAO
+                };
+            }
+
+            return {
+                sucesso: false,
+                mensagem:
+                    error.response?.data?.erro ||
+                    error.response?.data?.mensagem ||
+                    "Erro ao atualizar perfil"
+            };
+        }
+    }
+
     return (
         <AuthContext.Provider
             value={{
@@ -170,6 +266,8 @@ export function AuthProvider({ children }) {
                 cadastrar,
                 login,
                 logout,
+                buscarPerfil,
+                editarPerfil,
                 setUsuario
             }}
         >

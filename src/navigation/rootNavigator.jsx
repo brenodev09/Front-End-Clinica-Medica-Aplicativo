@@ -5,6 +5,8 @@ import { useAuth } from "../context/authContext";
 import Login from "../screens/Login";
 import Cadastro from "../screens/Cadastro";
 import AppTabs from "./appTabs";
+import EditarPerfil from "../screens/user/editarPerfil";
+
 
 const Stack = createNativeStackNavigator();
 
@@ -14,10 +16,20 @@ export default function RootNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       {usuario ? (
-        <Stack.Screen
-          name="AppTabs"
-          component={AppTabs}
-        />
+        <>
+          <Stack.Screen
+            name="AppTabs"
+            component={AppTabs}
+          />
+
+          <Stack.Screen
+            name="EditarPerfil"
+            component={EditarPerfil}
+          />
+        </>
+
+
+
       ) : (
         <>
           <Stack.Screen
