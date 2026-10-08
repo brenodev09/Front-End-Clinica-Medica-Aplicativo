@@ -52,7 +52,32 @@ export function AuthProvider({ children }) {
         }
     }
 
-    async function cadastrar(nome, email, senha) {
+    async function guardarUsuario(dadosNovos) {
+
+        const usuarioAtualizado = {
+            ...usuario,
+            ...dadosNovos
+        };
+
+        setUsuario(usuarioAtualizado);
+
+        await AsyncStorage.setItem(
+            "usuario",
+            JSON.stringify(usuarioAtualizado)
+        );
+
+        return usuarioAtualizado;
+    }
+
+    async function cadastrar({
+        nome,
+        email,
+        senha,
+        telefone,
+        cpf,
+        data_nascimento,
+        sexo
+    }) {
 
         try {
 
@@ -61,7 +86,11 @@ export function AuthProvider({ children }) {
                 {
                     nome,
                     email,
-                    senha
+                    senha,
+                    telefone,
+                    cpf,
+                    data_nascimento,
+                    sexo
                 }
             );
 
@@ -161,7 +190,7 @@ export function AuthProvider({ children }) {
     const estaLogado = usuario !== null;
 
 
-    // Busca no servidor os dados completos do perfil (telefone, cpf, nascimento, sexo...)
+    // Busca no servidor os dados completos do perfil
     async function buscarPerfil() {
 
         try {
@@ -219,18 +248,7 @@ export function AuthProvider({ children }) {
                 }
             );
 
-            // Mescla com o usuário atual para nunca perder id, tipo, ativo etc.
-            const usuarioAtualizado = {
-                ...usuario,
-                ...resposta.data
-            };
-
-            setUsuario(usuarioAtualizado);
-
-            await AsyncStorage.setItem(
-                "usuario",
-                JSON.stringify(usuarioAtualizado)
-            );
+            const usuarioAtualizado = await guardarUsuario(resposta.data);
 
             return {
                 sucesso: true,
@@ -256,6 +274,91 @@ export function AuthProvider({ children }) {
         }
     }
 
+
+    // Envia a foto escolhida na galeria (imagem = asset do expo-image-picker)
+    async function atualizarFoto(imagem) {
+
+        try {
+
+            const formData = new FormData();
+
+            formData.append("foto", {
+                uri: imagem.uri,
+                name: imagem.fileName || "foto.jpg",
+                type: imagem.mimeType || "image/jpeg"
+            });
+
+            const resposta = await api.put(
+                `/usuarios/${usuario.id}/foto`,
+                formData,
+                {
+                    headers: {
+                        "Content-Type": "multipart/form-data"
+                    }
+                }
+            );
+
+            const usuarioAtualizado = await guardarUsuario(resposta.data);
+
+            return {
+                sucesso: true,
+                usuario: usuarioAtualizado
+            };
+
+        } catch (error) {
+
+            if (!error.response) {
+                return {
+                    sucesso: false,
+                    mensagem: MENSAGEM_SEM_CONEXAO
+                };
+            }
+
+            return {
+                sucesso: false,
+                mensagem:
+                    error.response?.data?.erro ||
+                    error.response?.data?.mensagem ||
+                    "Erro ao atualizar a foto"
+            };
+        }
+    }
+
+
+    // "Excluir conta": o servidor apenas desativa a conta e o app faz logout
+    async function desativarConta() {
+
+        try {
+
+            await api.delete(
+                `/usuarios/${usuario.id}`
+            );
+
+            await logout();
+
+            return {
+                sucesso: true
+            };
+
+        } catch (error) {
+
+            if (!error.response) {
+                return {
+                    sucesso: false,
+                    mensagem: MENSAGEM_SEM_CONEXAO
+                };
+            }
+
+            return {
+                sucesso: false,
+                mensagem:
+                    error.response?.data?.erro ||
+                    error.response?.data?.mensagem ||
+                    "Erro ao excluir a conta"
+            };
+        }
+    }
+
     return (
         <AuthContext.Provider
             value={{
@@ -268,6 +371,8 @@ export function AuthProvider({ children }) {
                 logout,
                 buscarPerfil,
                 editarPerfil,
+                atualizarFoto,
+                desativarConta,
                 setUsuario
             }}
         >

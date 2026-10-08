@@ -24,18 +24,30 @@ import {
     AlertCircle,
     Stethoscope,
     Plus,
+    Phone,
+    CreditCard,
+    Calendar,
 } from 'lucide-react-native';
 
 import styles from '../styles/cadastro.js';
 import { useAuth } from '../context/authContext.jsx';
+import {
+    OPCOES_SEXO,
+    apenasDigitos,
+    mascaraTelefone,
+    mascaraCpf,
+    mascaraData,
+    brParaIso,
+    dataValida,
+} from '../utils/formularios';
 
 const BLUE = '#1E6BFF';
 const ICON = '#8A97AB';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/* Validação do formulário (mesmas regras do backend, um pouco mais exigente no nome) */
-function validar({ nome, email, senha, confirmar }) {
+/* Validação do formulário (o servidor valida de novo, inclusive o CPF completo) */
+function validar({ nome, email, telefone, cpf, nascimento, sexo, senha, confirmar }) {
     const erros = {};
 
     const nomeLimpo = nome.trim();
@@ -50,6 +62,28 @@ function validar({ nome, email, senha, confirmar }) {
         erros.email = 'Informe seu e-mail.';
     } else if (!EMAIL_REGEX.test(emailLimpo)) {
         erros.email = 'Digite um e-mail válido.';
+    }
+
+    if (!telefone) {
+        erros.telefone = 'Informe seu telefone.';
+    } else if (apenasDigitos(telefone).length < 10) {
+        erros.telefone = 'Digite um telefone com DDD.';
+    }
+
+    if (!cpf) {
+        erros.cpf = 'Informe seu CPF.';
+    } else if (apenasDigitos(cpf).length !== 11) {
+        erros.cpf = 'O CPF deve ter 11 números.';
+    }
+
+    if (!nascimento) {
+        erros.nascimento = 'Informe sua data de nascimento.';
+    } else if (!dataValida(nascimento)) {
+        erros.nascimento = 'Digite uma data válida (dd/mm/aaaa).';
+    }
+
+    if (!sexo) {
+        erros.sexo = 'Selecione uma opção.';
     }
 
     if (!senha) {
@@ -104,6 +138,7 @@ function Field({
     onToggleMostrar,
     keyboardType,
     autoCapitalize,
+    maxLength,
     editable = true,
     onSubmitEditing,
     returnKeyType,
@@ -125,6 +160,7 @@ function Field({
                     keyboardType={keyboardType}
                     autoCapitalize={autoCapitalize}
                     autoCorrect={false}
+                    maxLength={maxLength}
                     editable={editable}
                     returnKeyType={returnKeyType}
                     onSubmitEditing={onSubmitEditing}
@@ -147,6 +183,10 @@ export default function Cadastro({ navigation }) {
     const [form, setForm] = useState({
         nome: '',
         email: '',
+        telefone: '',
+        cpf: '',
+        nascimento: '',
+        sexo: '',
         senha: '',
         confirmar: '',
     });
@@ -177,19 +217,22 @@ export default function Cadastro({ navigation }) {
 
         setCarregando(true);
         try {
-            const resultado = await cadastrar(
-                form.nome.trim(),
-                form.email.trim().toLowerCase(),
-                form.senha
-            );
+            const resultado = await cadastrar({
+                nome: form.nome.trim(),
+                email: form.email.trim().toLowerCase(),
+                senha: form.senha,
+                telefone: apenasDigitos(form.telefone),
+                cpf: apenasDigitos(form.cpf),
+                data_nascimento: brParaIso(form.nascimento),
+                sexo: form.sexo,
+            });
 
             if (!resultado.sucesso) {
                 setErroGeral(resultado.mensagem);
                 return;
             }
 
-            // Cadastro concluído: vai para a tela inicial (o voltar continua funcionando)
-            navigation.navigate('InicioUsuario');
+            navigation.navigate('Login');
         } catch (error) {
             console.error(error);
             setErroGeral('Ocorreu um erro inesperado. Tente novamente.');
@@ -251,6 +294,63 @@ export default function Cadastro({ navigation }) {
                         autoCapitalize="none"
                         editable={!carregando}
                     />
+                    <Field
+                        label="Telefone"
+                        icon={Phone}
+                        placeholder="(00) 00000-0000"
+                        value={form.telefone}
+                        onChangeText={(texto) => atualizar('telefone', mascaraTelefone(texto))}
+                        error={erros.telefone}
+                        keyboardType="phone-pad"
+                        maxLength={15}
+                        editable={!carregando}
+                    />
+                    <Field
+                        label="CPF"
+                        icon={CreditCard}
+                        placeholder="000.000.000-00"
+                        value={form.cpf}
+                        onChangeText={(texto) => atualizar('cpf', mascaraCpf(texto))}
+                        error={erros.cpf}
+                        keyboardType="number-pad"
+                        maxLength={14}
+                        editable={!carregando}
+                    />
+                    <Field
+                        label="Data de nascimento"
+                        icon={Calendar}
+                        placeholder="dd/mm/aaaa"
+                        value={form.nascimento}
+                        onChangeText={(texto) => atualizar('nascimento', mascaraData(texto))}
+                        error={erros.nascimento}
+                        keyboardType="number-pad"
+                        maxLength={10}
+                        editable={!carregando}
+                    />
+
+                    {/* Sexo */}
+                    <View style={styles.fieldBlock}>
+                        <Text style={styles.fieldLabel}>Sexo</Text>
+                        <View style={extras.opcoesLinha}>
+                            {OPCOES_SEXO.map((opcao) => {
+                                const ativa = form.sexo === opcao.valor;
+                                return (
+                                    <Pressable
+                                        key={opcao.valor}
+                                        onPress={() => atualizar('sexo', opcao.valor)}
+                                        disabled={carregando}
+                                        style={[extras.opcao, ativa && extras.opcaoAtiva]}
+                                    >
+                                        <Text style={[extras.opcaoTexto, ativa && extras.opcaoTextoAtivo]}>
+                                            {opcao.rotulo}
+                                        </Text>
+                                    </Pressable>
+                                );
+                            })}
+                        </View>
+                        {erros.sexo ? <Text style={styles.fieldErrorText}>{erros.sexo}</Text> : null}
+                    </View>
+
                     <Field
                         label="Senha"
                         icon={Lock}
@@ -321,3 +421,33 @@ export default function Cadastro({ navigation }) {
         </KeyboardAvoidingView>
     );
 }
+
+/* Estilos só do seletor de sexo (o restante vem de styles/cadastro.js) */
+const extras = StyleSheet.create({
+    opcoesLinha: {
+        flexDirection: 'row',
+    },
+    opcao: {
+        flex: 1,
+        height: 48,
+        borderRadius: 14,
+        borderWidth: 1.5,
+        borderColor: '#E3E8F0',
+        backgroundColor: '#FFFFFF',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginRight: 8,
+    },
+    opcaoAtiva: {
+        borderColor: BLUE,
+        backgroundColor: '#EFF6FF',
+    },
+    opcaoTexto: {
+        fontSize: 14,
+        fontWeight: '600',
+        color: '#64748B',
+    },
+    opcaoTextoAtivo: {
+        color: BLUE,
+    },
+});

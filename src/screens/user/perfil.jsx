@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,13 +7,16 @@ import {
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import { useNavigation } from "@react-navigation/native";
 import { styles, cores } from '../../styles/user/perfil';
 import { useAuth } from "../../context/authContext"
-import { useState } from 'react';
-import { useNavigation } from "@react-navigation/native";
+import { OPCOES_SEXO, mascaraTelefone, isoParaBr } from '../../utils/formularios';
 
 /* ---------- Dados de exemplo (apenas visual) ---------- */
 const estatisticas = [
@@ -21,8 +24,6 @@ const estatisticas = [
   { id: 'exames', icone: 'flask-outline', numero: 12, rotulo: 'Exames' },
   { id: 'especialistas', icone: 'people-outline', numero: 6, rotulo: 'Especialistas' },
 ];
-
-
 
 const dadosSaude = [
   { id: 'sangue', icone: 'water-outline', rotulo: 'Tipo sanguíneo', valor: 'O+', unidade: '' },
@@ -42,32 +43,77 @@ const menu = [
   { id: 'ajuda', icone: 'help-circle-outline', titulo: 'Ajuda' },
 ];
 
+const TIPOS = { paciente: 'Paciente', medico: 'Médico', admin: 'Administrador' };
+
+// Mostra só parte do CPF na tela (•••.456.789-••)
+const cpfOculto = (cpf) =>
+  cpf && cpf.length === 11
+    ? `•••.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-••`
+    : 'Não informado';
+
 export default function PerfilScreen() {
 
-  const { usuario, logout } = useAuth()
+  const { usuario, logout, atualizarFoto, desativarConta } = useAuth()
+  const navigation = useNavigation()
+
   const [carregandoLogout, setCarregandoLogout] = useState(false);
   const [erroLogout, setErroLogout] = useState(null);
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
+
+  /* ---------- Dados do usuário que vêm do banco ---------- */
+  const iniciais = (usuario?.nome || 'V')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((parte) => parte[0])
+    .join('')
+    .toUpperCase();
+
+  const anoCadastro = usuario?.criado_em
+    ? new Date(usuario.criado_em).getFullYear()
+    : null;
+
+  const textoTipo =
+    `${TIPOS[usuario?.tipo] || 'Paciente'}${anoCadastro ? ` desde ${anoCadastro}` : ''}`;
+
+  const sexoTexto = OPCOES_SEXO.find((opcao) => opcao.valor === usuario?.sexo)?.rotulo;
 
   const infoPessoal = [
     { id: 'email', icone: 'mail-outline', rotulo: 'E-mail', valor: usuario?.email },
-    { id: 'telefone', icone: 'call-outline', rotulo: 'Telefone', valor: '(16) 99876-5432' },
-    { id: 'nascimento', icone: 'gift-outline', rotulo: 'Data de nascimento', valor: '14/03/1992' },
-    { id: 'cpf', icone: 'card-outline', rotulo: 'CPF', valor: '•••.456.789-••' },
+    { id: 'telefone', icone: 'call-outline', rotulo: 'Telefone', valor: mascaraTelefone(usuario?.telefone) || 'Não informado' },
+    { id: 'nascimento', icone: 'gift-outline', rotulo: 'Data de nascimento', valor: isoParaBr(usuario?.data_nascimento) || 'Não informado' },
+    { id: 'cpf', icone: 'card-outline', rotulo: 'CPF', valor: cpfOculto(usuario?.cpf) },
+    { id: 'sexo', icone: 'male-female-outline', rotulo: 'Sexo', valor: sexoTexto || 'Não informado' },
   ];
 
+  /* ---------- Foto de perfil ---------- */
+  async function escolherFoto() {
+    const resultado = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
 
+    if (resultado.canceled) return;
 
+    setEnviandoFoto(true);
+    const resposta = await atualizarFoto(resultado.assets[0]);
+    setEnviandoFoto(false);
 
+    if (!resposta.sucesso) {
+      Alert.alert("Erro", resposta.mensagem);
+    }
+  }
+
+  /* ---------- Sair e excluir conta ---------- */
   async function sairConta() {
     try {
       setErroLogout(null);
       setCarregandoLogout(true);
 
-      console.log("Iniciando logout...");
-
       await logout();
-
-      console.log("Logout realizado com sucesso");
     } catch (error) {
       console.error("Erro ao sair da conta:", error);
 
@@ -79,7 +125,27 @@ export default function PerfilScreen() {
     }
   }
 
-  const navigation = useNavigation()
+  function confirmarExclusao() {
+    Alert.alert(
+      "Excluir conta",
+      "Sua conta será desativada e você será desconectado. Deseja continuar?",
+      [
+        { text: "Cancelar", style: "cancel" },
+        { text: "Excluir", style: "destructive", onPress: excluirConta },
+      ]
+    );
+  }
+
+  async function excluirConta() {
+    setExcluindo(true);
+    const resultado = await desativarConta();
+
+    // Se deu certo, o logout já foi feito e esta tela sai de cena
+    if (!resultado.sucesso) {
+      setExcluindo(false);
+      Alert.alert("Erro", resultado.mensagem);
+    }
+  }
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -99,26 +165,45 @@ export default function PerfilScreen() {
           <View style={styles.headerTopo}>
             <View style={{ width: 40 }} />
             <Text style={styles.headerTitulo}>Meu Perfil</Text>
-            <TouchableOpacity style={styles.botaoIconeHeader} activeOpacity={0.8}>
+            <TouchableOpacity
+              style={styles.botaoIconeHeader}
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate("EditarPerfil")}
+            >
               <Ionicons name="create-outline" size={20} color={cores.branco} />
             </TouchableOpacity>
           </View>
 
           <View style={styles.avatarAnel}>
-            <Image
-              source={{ uri: 'https://i.pravatar.cc/300?img=47' }}
-              style={styles.avatar}
-            />
-            <View style={styles.avatarCamera}>
-              <Ionicons name="camera" size={15} color={cores.azul} />
-            </View>
+            {usuario?.foto_perfil ? (
+              <Image source={{ uri: usuario.foto_perfil }} style={styles.avatar} />
+            ) : (
+              <View style={[styles.avatar, { alignItems: 'center', justifyContent: 'center' }]}>
+                <Text style={{ fontSize: 34, fontWeight: '700', color: cores.azul }}>
+                  {iniciais}
+                </Text>
+              </View>
+            )}
+
+            <TouchableOpacity
+              style={styles.avatarCamera}
+              onPress={escolherFoto}
+              disabled={enviandoFoto}
+              activeOpacity={0.8}
+            >
+              {enviandoFoto ? (
+                <ActivityIndicator size="small" color={cores.azul} />
+              ) : (
+                <Ionicons name="camera" size={15} color={cores.azul} />
+              )}
+            </TouchableOpacity>
           </View>
 
           <Text style={styles.nome}>{usuario?.nome || "Visitante"}</Text>
 
           <View style={styles.infoComplementar}>
             <Ionicons name="ribbon-outline" size={14} color={cores.branco} />
-            <Text style={styles.infoComplementarTexto}>Paciente desde 2021</Text>
+            <Text style={styles.infoComplementarTexto}>{textoTipo}</Text>
           </View>
         </LinearGradient>
 
@@ -277,6 +362,16 @@ export default function PerfilScreen() {
             {carregandoLogout
               ? "Saindo..."
               : "Sair da Conta"}
+          </Text>
+        </TouchableOpacity>
+
+        {/* ---------- Excluir conta (apenas desativa) ---------- */}
+        <TouchableOpacity onPress={confirmarExclusao} disabled={excluindo} style={styles.botaoSair}>
+          <Ionicons name="trash-outline" size={20} color={cores.vermelho} />
+          <Text style={styles.botaoSairTexto}>
+            {excluindo
+              ? "Excluindo..."
+              : "Excluir conta"}
           </Text>
         </TouchableOpacity>
 

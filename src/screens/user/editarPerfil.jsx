@@ -11,71 +11,25 @@ import {
     Alert,
 } from 'react-native';
 import { styles, cores } from '../../styles/user/editarPerfil';
-// import { useNavigation } from '@react-navigation/native';
 import { useAuth } from "../../context/authContext"
-
-const OPCOES_SEXO = ['Feminino', 'Masculino', 'Outro'];
-
-/* ---------- Máscaras ---------- */
-const apenasDigitos = (valor) => String(valor ?? '').replace(/\D/g, '');
-
-const mascaraTelefone = (valor) => {
-    const d = apenasDigitos(valor).slice(0, 11);
-    if (d.length <= 2) return d.length ? `(${d}` : '';
-    if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
-    if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
-    return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
-};
-
-const mascaraData = (valor) => {
-    const d = apenasDigitos(valor).slice(0, 8);
-    if (d.length <= 2) return d;
-    if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
-    return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
-};
-
-const mascaraCpf = (valor) => {
-    const d = apenasDigitos(valor).slice(0, 11);
-    if (d.length !== 11) return '';
-    return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
-};
-
-/* ---------- Conversão de data (tela: dd/mm/aaaa | banco: aaaa-mm-dd) ---------- */
-const isoParaBr = (iso) => {
-    if (!iso) return '';
-    const [ano, mes, dia] = String(iso).slice(0, 10).split('-');
-    return ano && mes && dia ? `${dia}/${mes}/${ano}` : '';
-};
-
-const brParaIso = (br) => {
-    if (!br || br.length !== 10) return '';
-    const [dia, mes, ano] = br.split('/');
-    return `${ano}-${mes}-${dia}`;
-};
+import {
+    OPCOES_SEXO,
+    apenasDigitos,
+    mascaraTelefone,
+    mascaraCpf,
+    mascaraData,
+    isoParaBr,
+    brParaIso,
+    dataValida,
+} from '../../utils/formularios';
 
 /* ---------- Validações ---------- */
-const dataValida = (texto) => {
-    const [dia, mes, ano] = texto.split('/').map(Number);
-    if (!dia || !mes || !ano || texto.length !== 10) return false;
-    const data = new Date(ano, mes - 1, dia);
-    return (
-        data.getFullYear() === ano &&
-        data.getMonth() === mes - 1 &&
-        data.getDate() === dia &&
-        data <= new Date()
-    );
-};
-
 const validar = (dados) => {
     const erros = {};
     if (dados.nome.trim().length < 3) erros.nome = 'Informe seu nome completo.';
-    // Telefone e nascimento são opcionais, mas se preenchidos precisam ser válidos
-    if (dados.telefone && apenasDigitos(dados.telefone).length < 10) {
-        erros.telefone = 'Informe um telefone com DDD.';
-    }
-    if (dados.nascimento && !dataValida(dados.nascimento)) {
-        erros.nascimento = 'Informe uma data válida (dd/mm/aaaa).';
-    }
+    if (apenasDigitos(dados.telefone).length < 10) erros.telefone = 'Informe um telefone com DDD.';
+    if (!dataValida(dados.nascimento)) erros.nascimento = 'Informe uma data válida (dd/mm/aaaa).';
+    if (!dados.sexo) erros.sexo = 'Selecione uma opção.';
     return erros;
 };
 
@@ -86,7 +40,6 @@ function Campo({
     onChangeText,
     erro,
     desabilitado = false,
-    multilinha = false,
     ajuda,
     ...props
 }) {
@@ -104,13 +57,11 @@ function Campo({
                 onChangeText={onChangeText}
                 editable={!desabilitado}
                 selectTextOnFocus={!desabilitado}
-                multiline={multilinha}
                 placeholderTextColor={cores.placeholder}
                 onFocus={() => setFocado(true)}
                 onBlur={() => setFocado(false)}
                 style={[
                     styles.input,
-                    multilinha && styles.inputMultilinha,
                     focado && !desabilitado && styles.inputFocado,
                     !!erro && styles.inputErro,
                     desabilitado && styles.inputDesabilitado,
@@ -128,7 +79,6 @@ function Campo({
 }
 
 
-
 export default function EditarPerfil({ navigation }) {
     const { usuario, editarPerfil, buscarPerfil } = useAuth()
 
@@ -139,13 +89,13 @@ export default function EditarPerfil({ navigation }) {
         nascimento: '',
         cpf: '',
         sexo: '',
-        endereco: '', 
     });
     const [erros, setErros] = useState({});
     const [salvando, setSalvando] = useState(false);
     const [sucesso, setSucesso] = useState(false);
     const [carregandoPerfil, setCarregandoPerfil] = useState(true);
 
+    // Carrega do banco os dados atuais do paciente
     useEffect(() => {
         let ativo = true;
 
@@ -157,15 +107,14 @@ export default function EditarPerfil({ navigation }) {
             if (resultado.sucesso) {
                 const perfil = resultado.perfil;
 
-                setDados((anterior) => ({
-                    ...anterior,
+                setDados({
                     nome: perfil.nome || '',
                     email: perfil.email || '',
                     telefone: mascaraTelefone(perfil.telefone),
                     nascimento: isoParaBr(perfil.data_nascimento),
                     cpf: mascaraCpf(perfil.cpf),
                     sexo: perfil.sexo || '',
-                }));
+                });
             } else {
                 setErros({ geral: resultado.mensagem });
             }
@@ -186,7 +135,7 @@ export default function EditarPerfil({ navigation }) {
         if (sucesso) setSucesso(false);
     };
 
-     async function salvarAlteracoes() {
+    async function salvarAlteracoes() {
 
         const novosErros = validar(dados);
         setErros(novosErros);
@@ -311,12 +260,12 @@ export default function EditarPerfil({ navigation }) {
                             <Text style={[styles.rotulo, { marginBottom: 8 }]}>Sexo</Text>
                             <View style={styles.opcoesLinha}>
                                 {OPCOES_SEXO.map((opcao, index) => {
-                                    const ativa = dados.sexo === opcao;
+                                    const ativa = dados.sexo === opcao.valor;
                                     return (
                                         <TouchableOpacity
-                                            key={opcao}
+                                            key={opcao.valor}
                                             activeOpacity={0.8}
-                                            onPress={() => atualizar('sexo', opcao)}
+                                            onPress={() => atualizar('sexo', opcao.valor)}
                                             style={[
                                                 styles.opcao,
                                                 index === OPCOES_SEXO.length - 1 && styles.opcaoUltima,
@@ -324,7 +273,7 @@ export default function EditarPerfil({ navigation }) {
                                             ]}
                                         >
                                             <Text style={[styles.opcaoTexto, ativa && styles.opcaoTextoAtivo]}>
-                                                {opcao}
+                                                {opcao.rotulo}
                                             </Text>
                                         </TouchableOpacity>
                                     );
@@ -332,15 +281,6 @@ export default function EditarPerfil({ navigation }) {
                             </View>
                             {erros.sexo ? <Text style={styles.textoErro}>{erros.sexo}</Text> : null}
                         </View>
-
-                        <Campo
-                            rotulo="Endereço"
-                            valor={dados.endereco}
-                            onChangeText={(v) => atualizar('endereco', v)}
-                            erro={erros.endereco}
-                            placeholder="Rua, número, bairro, cidade"
-                            multilinha
-                        />
                     </View>
 
                     {erros.geral ? (
