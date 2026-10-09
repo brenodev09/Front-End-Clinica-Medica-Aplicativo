@@ -1,7 +1,7 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 
 import Inicio from "../screens/Admin/inicioAdmin.jsx";
-import Perfil from "../screens/Admin/perfilAdmin.jsx";
+// import Perfil from "../screens/Admin/perfilAdmin.jsx";
 
 import BottomTabs from "../components/bottomTabs/index.jsx";
 import { TABS_ADMIN } from "../navigation/typeTabs.js"
@@ -21,14 +21,14 @@ export default function AppTabs() {
             )}
         >
             <Tab.Screen
-                name="Inicio"
+                name="InicioAdmin"
                 component={Inicio}
             />
 
-            <Tab.Screen
+            {/* <Tab.Screen
                 name="Perfil"
                 component={Perfil}
-            />
+            /> */}
 
         </Tab.Navigator>
     );

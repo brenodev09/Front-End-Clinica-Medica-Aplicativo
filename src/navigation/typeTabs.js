@@ -19,7 +19,7 @@ export const TABS_MEDICO = [
   { label: "Agenda", Icon: CalendarDays, route: "AgendaMedico" },
   { label: "Pacientes", Icon: Users, route: "PacientesMedico" },
   { label: "Perfil", Icon: User, route: "PerfilMedico" },
-];
+];  
 
 export const TABS_ADMIN = [
   { label: "Painel", Icon: Home, route: "InicioAdmin" },
