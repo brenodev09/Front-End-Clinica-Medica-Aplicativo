@@ -4,33 +4,26 @@ import { useAuth } from "../context/authContext";
 
 import Login from "../screens/Login";
 import Cadastro from "../screens/Cadastro";
-import AppTabs from "./appTabs";
 import EditarPerfil from "../screens/user/editarPerfil";
 
+import AppTabsPaciente from "./appTabsPacientes";
+import AppTabsAdmin from "./appTabsAdmin";
+import AppTabsMedico from "./appTabsMedico";
 
 const Stack = createNativeStackNavigator();
 
 export default function RootNavigator() {
-  const { usuario } = useAuth();
+  const { usuario, carregando } = useAuth();
+
+  if (carregando) {
+    return null;
+  }
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      {usuario ? (
-        <>
-          <Stack.Screen
-            name="AppTabs"
-            component={AppTabs}
-          />
-
-          <Stack.Screen
-            name="EditarPerfil"
-            component={EditarPerfil}
-          />
-        </>
-
-
-
-      ) : (
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+    >
+      {!usuario ? (
         <>
           <Stack.Screen
             name="Login"
@@ -42,7 +35,37 @@ export default function RootNavigator() {
             component={Cadastro}
           />
         </>
+      ) : (
+        <>
+          {usuario.tipo === "admin" && (
+            <Stack.Screen
+              name="AppTabsAdmin"
+              component={AppTabsAdmin}
+            />
+          )}
+
+          {usuario.tipo === "medico" && (
+            <Stack.Screen
+              name="AppTabsMedico"
+              component={AppTabsMedico}
+            />
+          )}
+
+          {usuario.tipo === "paciente" && (
+            <Stack.Screen
+              name="AppTabsPaciente"
+              component={AppTabsPaciente}
+            />
+          )}
+{/* 
+          <Stack.Screen
+            name="EditarPerfil"
+            component={EditarPerfil}
+          /> */}
+        </>
       )}
     </Stack.Navigator>
+
+
   );
 }

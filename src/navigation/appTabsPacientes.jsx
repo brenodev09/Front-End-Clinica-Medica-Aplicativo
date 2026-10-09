@@ -1,9 +1,10 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 
-import Inicio from "../screens/user/inicio";
-import Perfil from "../screens/user/perfil";
+import Inicio from "../screens/user/inicio.jsx";
+import Perfil from "../screens/user/perfil.jsx";
 
 import BottomTabs from "../components/bottomTabs/index.jsx";
+import { TABS_PACIENTE } from "../navigation/typeTabs.js"
 console.log(BottomTabs);
 
 const Tab = createBottomTabNavigator();
@@ -11,11 +12,12 @@ const Tab = createBottomTabNavigator();
 export default function AppTabs() {
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-      }}
+      screenOptions={{ headerShown: false }}
       tabBar={(props) => (
-        <BottomTabs {...props} />
+        <BottomTabs
+          {...props}
+          tabs={TABS_PACIENTE}
+        />
       )}
     >
       <Tab.Screen
