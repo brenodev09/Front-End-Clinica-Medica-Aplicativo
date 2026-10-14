@@ -3,6 +3,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import Inicio from "../screens/Admin/inicioAdmin.jsx";
 import Perfil from "../screens/Admin/perfilAdmin.jsx";
 import Medicos from "../screens/Admin/medicos.jsx"
+import CadastrarEspecialidade from "../screens/Admin/cadastrarEspecialidade.jsx"
 
 import BottomTabs from "../components/bottomTabs/index.jsx";
 import { TABS_ADMIN } from "../navigation/typeTabs.js"
@@ -34,6 +35,11 @@ export default function AppTabs() {
             <Tab.Screen
                 name="MedicosAdmin"
                 component={Medicos}
+            />
+
+             <Tab.Screen
+                name="EspecialidadesAdmin"
+                component={CadastrarEspecialidade}
             />
 
         </Tab.Navigator>
