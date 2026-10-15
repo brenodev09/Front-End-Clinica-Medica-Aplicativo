@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -10,41 +10,23 @@ import {
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
+  ActivityIndicator,
   useWindowDimensions,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   Plus,
   Search,
   X,
   MoreVertical,
-  Eye,
-  Pencil,
   Power,
   PowerOff,
   Stethoscope,
-  HeartPulse,
-  Baby,
-  Brain,
-  Bone,
-  Sparkles,
-  Flower2,
+  AlertCircle,
 } from 'lucide-react-native';
 
-// style.js e este arquivo devem ficar na mesma pasta (ajuste o caminho se não ficarem)
+import api from '../../services/api';
 import { styles, cores, medidas } from '../../styles/Admin/especialidadaes';
-
-/* ---------- Dados fictícios (serão trocados pelos dados reais depois) ---------- */
-// "icone" é usado quando não há "imagem". Para ver o estado vazio, troque a lista por []
-const ESPECIALIDADES_INICIAIS = [
-  { id: '1', nome: 'Cardiologia', descricao: 'Cuida da saúde do coração e dos vasos sanguíneos.', icone: HeartPulse, imagem: null, ativa: true },
-  { id: '2', nome: 'Dermatologia', descricao: 'Diagnóstico e tratamento de doenças da pele, cabelos e unhas.', icone: Sparkles, imagem: null, ativa: true },
-  { id: '3', nome: 'Pediatria', descricao: 'Acompanhamento da saúde de bebês, crianças e adolescentes.', icone: Baby, imagem: null, ativa: true },
-  { id: '4', nome: 'Neurologia', descricao: 'Avalia e trata doenças do cérebro, dos nervos e da medula.', icone: Brain, imagem: null, ativa: true },
-  { id: '5', nome: 'Ortopedia', descricao: 'Cuidados com ossos, articulações, músculos e lesões.', icone: Bone, imagem: null, ativa: true },
-  { id: '6', nome: 'Ginecologia', descricao: 'Saúde da mulher, prevenção e acompanhamento ginecológico.', icone: Flower2, imagem: null, ativa: true },
-  { id: '7', nome: 'Oftalmologia', descricao: 'Saúde dos olhos, exames de vista e tratamento da visão.', icone: Eye, imagem: null, ativa: false },
-  { id: '8', nome: 'Clínica Geral', descricao: '', icone: Stethoscope, imagem: null, ativa: false },
-];
 
 const OPCOES_STATUS = [
   { valor: 'todas', rotulo: 'Todas' },
@@ -64,30 +46,35 @@ const obterColunas = (largura) => {
   return 2;
 };
 
+// O MySQL devolve "ativo" como 0 ou 1; aqui vira true ou false
+const formatarEspecialidade = (item) => ({ ...item, ativo: Boolean(item.ativo) });
+
+// A API devolve só o caminho da imagem (/uploads/...), então juntamos com o endereço do servidor
+const urlImagem = (caminho) => `${api.defaults.baseURL}${caminho}`;
+
 /* ---------- Componentes reutilizáveis ---------- */
 function IconeEspecialidade({ especialidade, tamanho = 44 }) {
   const [falhou, setFalhou] = useState(false);
-  const Icone = especialidade.icone || Stethoscope;
   const medidasTile = { width: tamanho, height: tamanho, borderRadius: tamanho * 0.32 };
 
   return (
     <View
       style={[
         styles.tile,
-        especialidade.ativa ? styles.tileAtivo : styles.tileInativo,
+        especialidade.ativo ? styles.tileAtivo : styles.tileInativo,
         medidasTile,
       ]}
     >
       {especialidade.imagem && !falhou ? (
         <Image
-          source={{ uri: especialidade.imagem }}
+          source={{ uri: urlImagem(especialidade.imagem) }}
           style={styles.tileImagem}
           onError={() => setFalhou(true)}
         />
       ) : (
-        <Icone
+        <Stethoscope
           size={tamanho * 0.5}
-          color={especialidade.ativa ? cores.azul : cores.textoSuave}
+          color={especialidade.ativo ? cores.azul : cores.textoSuave}
           strokeWidth={2}
         />
       )}
@@ -95,12 +82,12 @@ function IconeEspecialidade({ especialidade, tamanho = 44 }) {
   );
 }
 
-function StatusChip({ ativa }) {
+function StatusChip({ ativo }) {
   return (
-    <View style={[styles.status, ativa ? styles.statusAtivo : styles.statusInativo]}>
-      <View style={[styles.statusPonto, { backgroundColor: ativa ? cores.verde : cores.cinza }]} />
-      <Text style={[styles.statusTexto, { color: ativa ? cores.verde : cores.textoSuave }]}>
-        {ativa ? 'Ativa' : 'Inativa'}
+    <View style={[styles.status, ativo ? styles.statusAtivo : styles.statusInativo]}>
+      <View style={[styles.statusPonto, { backgroundColor: ativo ? cores.verde : cores.cinza }]} />
+      <Text style={[styles.statusTexto, { color: ativo ? cores.verde : cores.textoSuave }]}>
+        {ativo ? 'Ativa' : 'Inativa'}
       </Text>
     </View>
   );
@@ -118,13 +105,9 @@ function Indicador({ rotulo, valor, cor }) {
   );
 }
 
-function CartaoEspecialidade({ especialidade, largura, aoPressionar, aoAbrirMenu }) {
+function CartaoEspecialidade({ especialidade, largura, aoAbrirMenu }) {
   return (
-    <TouchableOpacity
-      style={[styles.cartao, { width: largura }]}
-      onPress={aoPressionar}
-      activeOpacity={0.8}
-    >
+    <View style={[styles.cartao, { width: largura }]}>
       <View style={styles.cartaoTopo}>
         <IconeEspecialidade especialidade={especialidade} />
 
@@ -146,9 +129,34 @@ function CartaoEspecialidade({ especialidade, largura, aoPressionar, aoAbrirMenu
       </Text>
 
       <View style={styles.cartaoRodape}>
-        <StatusChip ativa={especialidade.ativa} />
+        <StatusChip ativo={especialidade.ativo} />
       </View>
-    </TouchableOpacity>
+    </View>
+  );
+}
+
+function EstadoCarregando() {
+  return (
+    <View style={styles.vazio}>
+      <ActivityIndicator size="large" color={cores.azul} />
+    </View>
+  );
+}
+
+function EstadoErro({ mensagem, aoTentarNovamente }) {
+  return (
+    <View style={styles.vazio}>
+      <View style={styles.vazioIcone}>
+        <AlertCircle size={28} color={cores.azul} strokeWidth={2} />
+      </View>
+
+      <Text style={styles.vazioTitulo}>Não foi possível carregar</Text>
+      <Text style={styles.vazioTexto}>{mensagem}</Text>
+
+      <TouchableOpacity style={styles.botaoContorno} onPress={aoTentarNovamente} activeOpacity={0.8}>
+        <Text style={styles.botaoContornoTexto}>Tentar novamente</Text>
+      </TouchableOpacity>
+    </View>
   );
 }
 
@@ -195,11 +203,16 @@ const TONS_OPCAO = {
   sucesso: { cor: cores.verde, fundo: cores.verdeFundo, texto: cores.verde },
 };
 
-function OpcaoAcao({ icone: Icone, rotulo, tom = 'padrao', aoPressionar }) {
+function OpcaoAcao({ icone: Icone, rotulo, tom = 'padrao', desabilitada, aoPressionar }) {
   const cor = TONS_OPCAO[tom];
 
   return (
-    <TouchableOpacity style={styles.opcao} onPress={aoPressionar} activeOpacity={0.7}>
+    <TouchableOpacity
+      style={styles.opcao}
+      onPress={aoPressionar}
+      disabled={desabilitada}
+      activeOpacity={0.7}
+    >
       <View style={[styles.opcaoIcone, { backgroundColor: cor.fundo }]}>
         <Icone size={20} color={cor.cor} strokeWidth={2} />
       </View>
@@ -208,9 +221,22 @@ function OpcaoAcao({ icone: Icone, rotulo, tom = 'padrao', aoPressionar }) {
   );
 }
 
-// Folha inferior com as ações da especialidade. Também mostra a confirmação antes de desativar.
-function FolhaAcoes({ visivel, especialidade, confirmando, aoFechar, aoEscolher, aoConfirmarDesativacao }) {
+// Folha inferior para ativar/desativar a especialidade. Pede confirmação antes de desativar.
+function FolhaAcoes({
+  visivel,
+  especialidade,
+  confirmando,
+  salvando,
+  erro,
+  aoFechar,
+  aoEscolherStatus,
+  aoConfirmarDesativacao,
+}) {
   if (!especialidade) return null;
+
+  const mensagemErro = erro ? (
+    <Text style={[styles.confirmaTexto, { color: cores.vermelho }]}>{erro}</Text>
+  ) : null;
 
   return (
     <Modal
@@ -235,13 +261,23 @@ function FolhaAcoes({ visivel, especialidade, confirmando, aoFechar, aoEscolher,
               <Text style={styles.confirmaTexto}>
                 {especialidade.nome} ficará inativa. Você poderá reativá-la quando quiser.
               </Text>
+              {mensagemErro}
 
               <View style={styles.confirmaBotoes}>
                 <TouchableOpacity style={styles.botaoSecundario} onPress={aoFechar} activeOpacity={0.8}>
                   <Text style={styles.botaoSecundarioTexto}>Cancelar</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.botaoPerigo} onPress={aoConfirmarDesativacao} activeOpacity={0.85}>
-                  <Text style={styles.botaoPerigoTexto}>Desativar</Text>
+                <TouchableOpacity
+                  style={styles.botaoPerigo}
+                  onPress={aoConfirmarDesativacao}
+                  disabled={salvando}
+                  activeOpacity={0.85}
+                >
+                  {salvando ? (
+                    <ActivityIndicator color={cores.branco} />
+                  ) : (
+                    <Text style={styles.botaoPerigoTexto}>Desativar</Text>
+                  )}
                 </TouchableOpacity>
               </View>
             </>
@@ -252,20 +288,30 @@ function FolhaAcoes({ visivel, especialidade, confirmando, aoFechar, aoEscolher,
                 <View style={styles.folhaTextos}>
                   <Text style={styles.folhaNome} numberOfLines={1}>{especialidade.nome}</Text>
                   <View style={styles.folhaStatus}>
-                    <StatusChip ativa={especialidade.ativa} />
+                    <StatusChip ativo={especialidade.ativo} />
                   </View>
                 </View>
               </View>
 
               <View style={styles.folhaDivisor} />
 
-              <OpcaoAcao icone={Eye} rotulo="Visualizar detalhes" aoPressionar={() => aoEscolher('detalhes')} />
-              <OpcaoAcao icone={Pencil} rotulo="Editar especialidade" aoPressionar={() => aoEscolher('editar')} />
-              {especialidade.ativa ? (
-                <OpcaoAcao icone={PowerOff} rotulo="Desativar especialidade" tom="perigo" aoPressionar={() => aoEscolher('alternar')} />
+              {especialidade.ativo ? (
+                <OpcaoAcao
+                  icone={PowerOff}
+                  rotulo="Desativar especialidade"
+                  tom="perigo"
+                  aoPressionar={aoEscolherStatus}
+                />
               ) : (
-                <OpcaoAcao icone={Power} rotulo="Ativar especialidade" tom="sucesso" aoPressionar={() => aoEscolher('alternar')} />
+                <OpcaoAcao
+                  icone={Power}
+                  rotulo="Ativar especialidade"
+                  tom="sucesso"
+                  desabilitada={salvando}
+                  aoPressionar={aoEscolherStatus}
+                />
               )}
+              {mensagemErro}
             </>
           )}
         </View>
@@ -280,7 +326,9 @@ const SeparadorLinha = () => <View style={styles.separadorLinha} />;
 export default function GerenciarEspecialidades({ navigation }) {
   const { width } = useWindowDimensions();
 
-  const [especialidades, setEspecialidades] = useState(ESPECIALIDADES_INICIAIS);
+  const [especialidades, setEspecialidades] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erroCarregar, setErroCarregar] = useState('');
 
   const [busca, setBusca] = useState('');
   const [status, setStatus] = useState('todas');
@@ -288,11 +336,36 @@ export default function GerenciarEspecialidades({ navigation }) {
   const [idMenu, setIdMenu] = useState(null);
   const [menuAberto, setMenuAberto] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  const [erroAcao, setErroAcao] = useState('');
 
-  // Único ponto de navegação da tela. Quando as telas existirem,
-  // basta descomentar a linha abaixo (os nomes das rotas são sugestões).
-  const abrirTela = (rota, parametros) => {
-    navigation.navigate(rota, parametros);
+  const abrirCadastro = () => navigation.navigate('CadastrarEspecialidade');
+
+  /* ---------- Busca de dados ---------- */
+  const carregarEspecialidades = useCallback(async () => {
+    try {
+      const { data } = await api.get('/especialidades');
+      setEspecialidades(data.map(formatarEspecialidade));
+      setErroCarregar('');
+    } catch (error) {
+      setErroCarregar(
+        error.response?.data?.erro ?? 'Verifique sua conexão e tente novamente.'
+      );
+    } finally {
+      setCarregando(false);
+    }
+  }, []);
+
+  // Recarrega sempre que a tela volta a ficar visível (ex.: depois de cadastrar uma especialidade)
+  useFocusEffect(
+    useCallback(() => {
+      carregarEspecialidades();
+    }, [carregarEspecialidades])
+  );
+
+  const tentarNovamente = () => {
+    setCarregando(true);
+    carregarEspecialidades();
   };
 
   /* ---------- Grade responsiva ---------- */
@@ -302,7 +375,7 @@ export default function GerenciarEspecialidades({ navigation }) {
 
   /* ---------- Dados derivados ---------- */
   const total = especialidades.length;
-  const ativas = especialidades.filter((item) => item.ativa).length;
+  const ativas = especialidades.filter((item) => item.ativo).length;
   const inativas = total - ativas;
 
   const listaFiltrada = useMemo(() => {
@@ -311,7 +384,7 @@ export default function GerenciarEspecialidades({ navigation }) {
     return especialidades.filter((item) => {
       const bateBusca = !termo || normalizar(item.nome).includes(termo);
       const bateStatus =
-        status === 'todas' || (status === 'ativas' ? item.ativa : !item.ativa);
+        status === 'todas' || (status === 'ativas' ? item.ativo : !item.ativo);
 
       return bateBusca && bateStatus;
     });
@@ -325,43 +398,62 @@ export default function GerenciarEspecialidades({ navigation }) {
     setStatus('todas');
   };
 
-  // Hoje só muda a lista local. Quando houver backend, a chamada entra aqui.
-  const alterarStatus = (id, ativa) => {
-    setEspecialidades((anterior) =>
-      anterior.map((item) => (item.id === id ? { ...item, ativa } : item))
-    );
-  };
-
   const abrirMenu = (especialidade) => {
     setIdMenu(especialidade.id);
     setConfirmando(false);
+    setErroAcao('');
     setMenuAberto(true);
   };
 
   const fecharMenu = () => setMenuAberto(false);
 
-  const escolherAcao = (acao) => {
-    if (acao === 'detalhes' || acao === 'editar') {
-      fecharMenu();
-      abrirTela(
-        acao === 'detalhes' ? 'DetalheEspecialidade' : 'EditarEspecialidade',
-        { id: especialidadeMenu.id }
-      );
-      return;
-    }
+  // A rota PUT exige o nome, então enviamos os dados atuais junto com o novo status
+  const alterarStatus = async (ativo) => {
+    const { id, nome, descricao } = especialidadeMenu;
 
-    // Desativar pede confirmação; ativar acontece direto
-    if (especialidadeMenu.ativa) {
-      setConfirmando(true);
-    } else {
-      alterarStatus(especialidadeMenu.id, true);
+    setSalvando(true);
+    setErroAcao('');
+
+    try {
+      const { data } = await api.put(`/especialidades/${id}`, { nome, descricao, ativo });
+
+      setEspecialidades((anterior) =>
+        anterior.map((item) => (item.id === id ? formatarEspecialidade(data) : item))
+      );
       fecharMenu();
+    } catch (error) {
+      setErroAcao(
+        error.response?.data?.erro ?? 'Não foi possível alterar o status. Tente novamente.'
+      );
+    } finally {
+      setSalvando(false);
     }
   };
 
-  const confirmarDesativacao = () => {
-    alterarStatus(especialidadeMenu.id, false);
-    fecharMenu();
+  // Desativar pede confirmação; ativar acontece direto
+  const escolherStatus = () => {
+    if (especialidadeMenu.ativo) {
+      setConfirmando(true);
+    } else {
+      alterarStatus(true);
+    }
+  };
+
+  /* ---------- Conteúdo quando a lista está vazia ---------- */
+  const renderEstadoVazio = () => {
+    if (carregando) return <EstadoCarregando />;
+
+    if (erroCarregar) {
+      return <EstadoErro mensagem={erroCarregar} aoTentarNovamente={tentarNovamente} />;
+    }
+
+    return (
+      <EstadoVazio
+        semEspecialidades={especialidades.length === 0}
+        aoCadastrar={abrirCadastro}
+        aoLimparFiltros={limparFiltros}
+      />
+    );
   };
 
   /* ---------- Parte superior da lista (cabeçalho, indicadores, busca e filtro) ---------- */
@@ -370,11 +462,7 @@ export default function GerenciarEspecialidades({ navigation }) {
       <View style={styles.tituloLinha}>
         <Text style={styles.titulo}>Especialidades</Text>
 
-        <TouchableOpacity
-          style={styles.botaoNova}
-          onPress={() => abrirTela('CadastrarEspecialidade')}
-          activeOpacity={0.85}
-        >
+        <TouchableOpacity style={styles.botaoNova} onPress={abrirCadastro} activeOpacity={0.85}>
           <Plus size={18} color={cores.branco} strokeWidth={2.5} />
           <Text style={styles.botaoNovaTexto}>Nova especialidade</Text>
         </TouchableOpacity>
@@ -417,15 +505,15 @@ export default function GerenciarEspecialidades({ navigation }) {
       <Text style={styles.filtroRotulo}>Status</Text>
       <View style={styles.segmentos}>
         {OPCOES_STATUS.map((opcao) => {
-          const ativa = status === opcao.valor;
+          const selecionada = status === opcao.valor;
           return (
             <TouchableOpacity
               key={opcao.valor}
-              style={[styles.segmento, ativa && styles.segmentoAtivo]}
+              style={[styles.segmento, selecionada && styles.segmentoAtivo]}
               onPress={() => setStatus(opcao.valor)}
               activeOpacity={0.8}
             >
-              <Text style={[styles.segmentoTexto, ativa && styles.segmentoTextoAtivo]}>
+              <Text style={[styles.segmentoTexto, selecionada && styles.segmentoTextoAtivo]}>
                 {opcao.rotulo}
               </Text>
             </TouchableOpacity>
@@ -450,25 +538,18 @@ export default function GerenciarEspecialidades({ navigation }) {
         key={colunas}
         data={listaFiltrada}
         numColumns={colunas}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => (
           <CartaoEspecialidade
             especialidade={item}
             largura={larguraCartao}
-            aoPressionar={() => abrirTela('DetalheEspecialidade', { id: item.id })}
             aoAbrirMenu={() => abrirMenu(item)}
           />
         )}
         columnWrapperStyle={styles.linhaGrade}
         ItemSeparatorComponent={SeparadorLinha}
         ListHeaderComponent={cabecalho}
-        ListEmptyComponent={
-          <EstadoVazio
-            semEspecialidades={especialidades.length === 0}
-            aoCadastrar={() => abrirTela('CadastrarEspecialidade')}
-            aoLimparFiltros={limparFiltros}
-          />
-        }
+        ListEmptyComponent={renderEstadoVazio}
         contentContainerStyle={styles.lista}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -478,9 +559,11 @@ export default function GerenciarEspecialidades({ navigation }) {
         visivel={menuAberto}
         especialidade={especialidadeMenu}
         confirmando={confirmando}
+        salvando={salvando}
+        erro={erroAcao}
         aoFechar={fecharMenu}
-        aoEscolher={escolherAcao}
-        aoConfirmarDesativacao={confirmarDesativacao}
+        aoEscolherStatus={escolherStatus}
+        aoConfirmarDesativacao={() => alterarStatus(false)}
       />
     </SafeAreaView>
   );
