@@ -23,9 +23,11 @@ import {
   PowerOff,
   Stethoscope,
   AlertCircle,
+  Edit,
+  Edit2Icon,
 } from 'lucide-react-native';
 
-import api from '../../services/api';
+import { api } from '../../services/api';
 import { styles, cores, medidas } from '../../styles/Admin/especialidadaes';
 
 const OPCOES_STATUS = [
@@ -231,6 +233,7 @@ function FolhaAcoes({
   aoFechar,
   aoEscolherStatus,
   aoConfirmarDesativacao,
+  aoEditar
 }) {
   if (!especialidade) return null;
 
@@ -296,12 +299,24 @@ function FolhaAcoes({
               <View style={styles.folhaDivisor} />
 
               {especialidade.ativo ? (
-                <OpcaoAcao
-                  icone={PowerOff}
-                  rotulo="Desativar especialidade"
-                  tom="perigo"
-                  aoPressionar={aoEscolherStatus}
-                />
+
+                <>
+                  <OpcaoAcao
+                    icone={Edit}
+                    rotulo="Editar especialidade"
+                    tom="padrao"
+                    aoPressionar={() =>  aoEditar(especialidade)}
+                  />
+
+                  <OpcaoAcao
+                    icone={PowerOff}
+                    rotulo="Desativar especialidade"
+                    tom="perigo"
+                    aoPressionar={aoEscolherStatus}
+                  />
+                </>
+
+
               ) : (
                 <OpcaoAcao
                   icone={Power}
@@ -340,7 +355,14 @@ export default function GerenciarEspecialidades({ navigation }) {
   const [erroAcao, setErroAcao] = useState('');
 
   const abrirCadastro = () => navigation.navigate('CadastrarEspecialidade');
+  const abrirTelaEdicao = (especialidade) => {
+    fecharMenu();
 
+    navigation.navigate('EditarEspecialidade', {
+      especialidade,
+      id: especialidade.id,
+    });
+  };
   /* ---------- Busca de dados ---------- */
   const carregarEspecialidades = useCallback(async () => {
     try {
@@ -563,6 +585,7 @@ export default function GerenciarEspecialidades({ navigation }) {
         erro={erroAcao}
         aoFechar={fecharMenu}
         aoEscolherStatus={escolherStatus}
+        aoEditar={abrirTelaEdicao}
         aoConfirmarDesativacao={() => alterarStatus(false)}
       />
     </SafeAreaView>
