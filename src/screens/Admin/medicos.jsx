@@ -289,7 +289,7 @@ export default function GerenciarMedicos({ navigation }) {
   // Único ponto de navegação da tela. Quando as telas existirem,
   // basta descomentar a linha abaixo (os nomes das rotas são sugestões).
   const abrirTela = (rota, parametros) => {
-    // navigation.navigate(rota, parametros);
+    navigation.navigate(rota, parametros);
   };
 
   /* ---------- Dados derivados ---------- */
