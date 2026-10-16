@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 
 import {
@@ -25,6 +24,63 @@ const estados = [
     'SP', 'SE', 'TO',
 ];
 
+// IMPORTANTE: estes componentes ficam FORA de CadastroMedico.
+// Se forem declarados dentro, o React cria um componente novo a cada
+// digitação, desmonta o TextInput e ele perde o foco.
+function Campo({
+    label,
+    placeholder,
+    value,
+    onChangeText,
+    keyboardType = 'default',
+    autoCapitalize = 'sentences',
+    secureTextEntry = false,
+    maxLength,
+}) {
+    return (
+        <View style={styles.campoContainer}>
+            <Text style={styles.label}>{label}</Text>
+
+            <TextInput
+                style={styles.input}
+                placeholder={placeholder}
+                placeholderTextColor="#94A3B8"
+                value={value}
+                onChangeText={onChangeText}
+                keyboardType={keyboardType}
+                autoCapitalize={autoCapitalize}
+                secureTextEntry={secureTextEntry}
+                maxLength={maxLength}
+            />
+        </View>
+    );
+}
+
+function Seletor({ label, valor, placeholder, aoPressionar }) {
+    return (
+        <View style={styles.campoContainer}>
+            <Text style={styles.label}>{label}</Text>
+
+            <TouchableOpacity
+                style={styles.seletor}
+                onPress={aoPressionar}
+                activeOpacity={0.7}
+            >
+                <Text
+                    style={[
+                        styles.textoSeletor,
+                        !valor && styles.placeholderSeletor,
+                    ]}
+                >
+                    {valor || placeholder}
+                </Text>
+
+                <Text style={styles.seta}>⌄</Text>
+            </TouchableOpacity>
+        </View>
+    );
+}
+
 export default function CadastroMedico({ navigation }) {
     const [nome, setNome] = useState('');
     const [cpf, setCpf] = useState('');
@@ -43,9 +99,9 @@ export default function CadastroMedico({ navigation }) {
     // Estados dos modais e carregamentos
     const [modalAberto, setModalAberto] = useState(false);
     const [tipoSelecao, setTipoSelecao] = useState('');
-    const [opcoes, setOpcoes] = useState([]);
+    const [erroEspecialidades, setErroEspecialidades] = useState('');
     const [carregandoEspecialidades, setCarregandoEspecialidades] =
-        useState(false);
+        useState(true);
     const [carregandoCadastro, setCarregandoCadastro] = useState(false);
 
     useEffect(() => {
@@ -54,6 +110,9 @@ export default function CadastroMedico({ navigation }) {
 
     async function buscarEspecialidades() {
         try {
+            setCarregandoEspecialidades(true);
+            setErroEspecialidades('');
+
             const resposta = await api.get('/especialidades');
 
             // Aceita uma resposta em formato de array ou objeto.
@@ -68,14 +127,19 @@ export default function CadastroMedico({ navigation }) {
                 );
 
                 setDataEspecialidades([]);
+                setErroEspecialidades('Resposta inesperada do servidor.');
                 return;
             }
 
+            // MySQL devolve tinyint como 1/0; aceita também "1"/"true"
             const especialidadesAtivas = lista.filter(
                 (item) =>
                     item.ativo === undefined ||
+                    item.ativo === null ||
                     item.ativo === true ||
-                    item.ativo === 1
+                    item.ativo === 1 ||
+                    item.ativo === '1' ||
+                    item.ativo === 'true'
             );
 
             setDataEspecialidades(especialidadesAtivas);
@@ -86,29 +150,32 @@ export default function CadastroMedico({ navigation }) {
             );
 
             setDataEspecialidades([]);
+            setErroEspecialidades(
+                'Não foi possível carregar as especialidades.'
+            );
+        } finally {
+            setCarregandoEspecialidades(false);
         }
     }
 
+    // As opções são calculadas a cada render, então a lista do modal
+    // sempre reflete o que já foi carregado da API.
+    const opcoes =
+        tipoSelecao === 'uf'
+            ? estados.map((estado) => ({ valor: estado, label: estado }))
+            : dataEspecialidades.map((item) => ({
+                  valor: item.id,
+                  label: item.nome,
+              }));
+
     function abrirSelecao(tipo) {
         setTipoSelecao(tipo);
-
-        if (tipo === 'uf') {
-            setOpcoes(
-                estados.map((estado) => ({
-                    valor: estado,
-                    label: estado,
-                }))
-            );
-        } else {
-            setOpcoes(
-                dataEspecialidades.map((item) => ({
-                    valor: item.id,
-                    label: item.nome,
-                }))
-            );
-        }
-
         setModalAberto(true);
+
+        // Se a lista veio vazia (erro ou ainda não existia), tenta de novo
+        if (tipo === 'especialidade' && dataEspecialidades.length === 0) {
+            buscarEspecialidades();
+        }
     }
 
     // Guarda o valor selecionado
@@ -206,60 +273,6 @@ export default function CadastroMedico({ navigation }) {
                     onPress: () => navigation.goBack(),
                 },
             ]
-        );
-    }
-
-    function Campo({
-        label,
-        placeholder,
-        value,
-        onChangeText,
-        keyboardType = 'default',
-        autoCapitalize = 'sentences',
-        secureTextEntry = false,
-        maxLength,
-    }) {
-        return (
-            <View style={styles.campoContainer}>
-                <Text style={styles.label}>{label}</Text>
-
-                <TextInput
-                    style={styles.input}
-                    placeholder={placeholder}
-                    placeholderTextColor="#94A3B8"
-                    value={value}
-                    onChangeText={onChangeText}
-                    keyboardType={keyboardType}
-                    autoCapitalize={autoCapitalize}
-                    secureTextEntry={secureTextEntry}
-                    maxLength={maxLength}
-                />
-            </View>
-        );
-    }
-
-    function Seletor({ label, valor, placeholder, aoPressionar }) {
-        return (
-            <View style={styles.campoContainer}>
-                <Text style={styles.label}>{label}</Text>
-
-                <TouchableOpacity
-                    style={styles.seletor}
-                    onPress={aoPressionar}
-                    activeOpacity={0.7}
-                >
-                    <Text
-                        style={[
-                            styles.textoSeletor,
-                            !valor && styles.placeholderSeletor,
-                        ]}
-                    >
-                        {valor || placeholder}
-                    </Text>
-
-                    <Text style={styles.seta}>⌄</Text>
-                </TouchableOpacity>
-            </View>
         );
     }
 
@@ -387,13 +400,6 @@ export default function CadastroMedico({ navigation }) {
                         aoPressionar={() => abrirSelecao('especialidade')}
                     />
 
-                    {carregandoEspecialidades && (
-                        <ActivityIndicator
-                            size="small"
-                            color="#2563EB"
-                            style={{ alignSelf: 'flex-start', marginTop: -8 }}
-                        />
-                    )}
                 </View>
 
                 {/* Acesso à conta */}
@@ -496,6 +502,34 @@ export default function CadastroMedico({ navigation }) {
                         </View>
 
                         <ScrollView style={styles.listaOpcoes}>
+                            {tipoSelecao === 'especialidade' &&
+                                carregandoEspecialidades && (
+                                    <ActivityIndicator
+                                        color="#2563EB"
+                                        style={{ marginVertical: 24 }}
+                                    />
+                                )}
+
+                            {tipoSelecao === 'especialidade' &&
+                                !carregandoEspecialidades &&
+                                opcoes.length === 0 && (
+                                    <View style={{ padding: 20 }}>
+                                        <Text style={styles.textoOpcao}>
+                                            {erroEspecialidades ||
+                                                'Nenhuma especialidade ativa cadastrada.'}
+                                        </Text>
+
+                                        <TouchableOpacity
+                                            onPress={buscarEspecialidades}
+                                            style={{ marginTop: 12 }}
+                                        >
+                                            <Text style={styles.textoMostrarSenha}>
+                                                Tentar novamente
+                                            </Text>
+                                        </TouchableOpacity>
+                                    </View>
+                                )}
+
                             {opcoes.map((opcao) => (
                                 <TouchableOpacity
                                     key={String(opcao.valor)}
