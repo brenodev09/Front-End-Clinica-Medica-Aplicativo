@@ -1,4 +1,4 @@
-import React from 'react';
+import { useEffect, React, useState } from 'react';
 import {
     View,
     Text,
@@ -19,6 +19,9 @@ import {
 } from 'lucide-react-native';
 
 import styles from '../../styles/Admin/perfilAdmin';
+import { api } from "../../services/api"
+import { useAuth } from '../../context/authContext';
+
 
 const PRIMARY = '#2563EB';
 const CHEVRON = '#94A3B8';
@@ -69,7 +72,6 @@ function SecaoMenu({ titulo, itens }) {
  */
 export default function PerfilAdmin({
     navigation,
-    usuario,
     onEditarPerfil,
     onSeguranca,
     onNotificacoes,
@@ -78,9 +80,14 @@ export default function PerfilAdmin({
 }) {
     const insets = useSafeAreaInsets();
 
-    const nome = usuario?.nome ?? 'Carlos Almeida';
-    const email = usuario?.email ?? 'admin@clinica.com';
-    const foto = usuario?.foto ?? null;
+    const { usuario, logout } = useAuth();
+
+    const nome = usuario?.nome ?? '';
+    const email = usuario?.email ?? '';
+    const foto = usuario?.foto_perfil ?? usuario?.foto ?? null;
+    const [carregandoLogout, setCarregandoLogout] = useState(false);
+    const [erroLogout, setErroLogout] = useState(null);
+
 
     const secaoConta = [
         { id: 'editar', label: 'Editar perfil', Icon: User, onPress: onEditarPerfil },
@@ -91,6 +98,26 @@ export default function PerfilAdmin({
     const secaoApp = [
         { id: 'sobre', label: 'Sobre o aplicativo', Icon: Info, onPress: onSobre },
     ];
+
+    async function sairConta() {
+        try {
+            setErroLogout(null);
+            setCarregandoLogout(true);
+
+            await logout();
+
+            navigation.navigate('Login')
+        } catch (error) {
+            console.error("Erro ao sair da conta:", error);
+
+            setErroLogout(
+                error?.message || "Não foi possível sair da conta."
+            );
+        } finally {
+            setCarregandoLogout(false);
+        }
+    }
+
 
     return (
         <View style={styles.screen}>
@@ -136,17 +163,26 @@ export default function PerfilAdmin({
 
                     {/* ---------- Sair da conta ---------- */}
                     <Pressable
-                        onPress={onSair}
+                        onPress={sairConta}
+                        disabled={carregandoLogout}
                         accessibilityRole="button"
                         accessibilityLabel="Sair da conta"
                         style={({ pressed }) => [
                             styles.logoutButton,
-                            pressed && styles.logoutButtonPressed,
+                            (pressed || carregandoLogout) && styles.logoutButtonPressed,
                         ]}
                     >
-                        <LogOut size={20} color={DANGER} strokeWidth={2.2} />
-                        <Text style={styles.logoutText}>Sair da conta</Text>
+                        {carregandoLogout ? (
+                            <ActivityIndicator size="small" color={DANGER} />
+                        ) : (
+                            <LogOut size={20} color={DANGER} strokeWidth={2.2} />
+                        )}
+                        <Text style={styles.logoutText}>
+                            {carregandoLogout ? 'Saindo...' : 'Sair da conta'}
+                        </Text>
                     </Pressable>
+
+                    {erroLogout && <Text style={styles.errorText}>{erroLogout}</Text>}
                 </View>
             </ScrollView>
         </View>
