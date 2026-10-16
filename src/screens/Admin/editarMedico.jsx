@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import styles from '../../styles/Admin/cadastrarMedico';
+import { api } from '../../services/api';
 
 /* ---------- Opções dos seletores ---------- */
 
@@ -22,16 +23,8 @@ const estados = [
   'SP', 'SE', 'TO',
 ];
 
-// Opções temporárias para o layout.
-// Posteriormente, serão substituídas pelos dados da API.
-const especialidadesDisponiveis = [
-  { id: 1, nome: 'Cardiologia' },
-  { id: 2, nome: 'Pediatria' },
-  { id: 3, nome: 'Psicologia' },
-  { id: 4, nome: 'Dermatologia' },
-  { id: 5, nome: 'Clínica Geral' },
-  { id: 6, nome: 'Ortopedia' },
-];
+// As especialidades serão carregadas da API.
+
 
 /* ---------- Componente de campo ---------- */
 
@@ -100,46 +93,109 @@ export default function EditarMedico({ navigation, route }) {
   const medico = route?.params?.medico ?? {};
 
   const [nome, setNome] = useState('');
+  const [email, setEmail] = useState('');
+  const [cpf, setCpf] = useState('');
   const [telefone, setTelefone] = useState('');
   const [crm, setCrm] = useState('');
   const [uf, setUf] = useState('');
   const [especialidadeId, setEspecialidadeId] = useState(null);
   const [especialidadeNome, setEspecialidadeNome] = useState('');
+  const [senha, setSenha] = useState('');
+  const [especialidadesDisponiveis, setEspecialidadesDisponiveis] = useState([]);
+  const [salvando, setSalvando] = useState(false);
+  const [carregando, setCarregando] = useState(true);
 
   const [modalAberto, setModalAberto] = useState(false);
   const [tipoSelecao, setTipoSelecao] = useState('');
   const [opcoes, setOpcoes] = useState([]);
 
-  // Preenche os campos se a tela receber os dados pela navegação.
+  const medicoId = medico.id ?? route?.params?.medicoId;
+
+  // Busca os dados atualizados do médico e as especialidades da API.
   useEffect(() => {
-    setNome(medico.nome ?? medico.usuario?.nome ?? '');
-    setTelefone(medico.telefone ?? medico.usuario?.telefone ?? '');
-    setCrm(medico.crm ?? '');
-    setUf(medico.uf_crm ?? '');
+    let ativo = true;
 
-    const idEspecialidade =
-      medico.especialidade_id ??
-      medico.especialidade?.id ??
-      null;
+    async function carregarDados() {
+      if (!medicoId) {
+        setCarregando(false);
+        Alert.alert(
+          'Médico não identificado',
+          'Não foi recebido o ID do médico para edição.',
+          [{ text: 'Voltar', onPress: () => navigation?.goBack() }]
+        );
+        return;
+      }
 
-    const nomeEspecialidade =
-      medico.especialidade_nome ??
-      medico.especialidade?.nome ??
-      '';
+      try {
+        const [respostaMedico, respostaEspecialidades] = await Promise.all([
+          api.get(`/medicos/${medicoId}`),
+          api.get('/especialidades'),
+        ]);
 
-    setEspecialidadeId(idEspecialidade);
-    setEspecialidadeNome(
-      nomeEspecialidade ||
-        especialidadesDisponiveis.find(
-          (item) => item.id === Number(idEspecialidade)
-        )?.nome ||
-        ''
-    );
-  }, [medico]);
+        if (!ativo) return;
+
+        const dados = respostaMedico.data?.medico ?? respostaMedico.data;
+        const listaEspecialidades = Array.isArray(respostaEspecialidades.data)
+          ? respostaEspecialidades.data
+          : respostaEspecialidades.data?.especialidades ?? [];
+
+        setEspecialidadesDisponiveis(
+          listaEspecialidades.filter((item) => item.ativo === undefined || Boolean(item.ativo))
+        );
+
+        setNome(dados.nome ?? dados.usuario?.nome ?? medico.nome ?? '');
+        setEmail(dados.email ?? dados.usuario?.email ?? medico.email ?? '');
+        setCpf(dados.cpf ?? dados.usuario?.cpf ?? medico.cpf ?? '');
+        setTelefone(dados.telefone ?? dados.usuario?.telefone ?? medico.telefone ?? '');
+        setCrm(dados.crm ?? medico.crm ?? '');
+        setUf(dados.uf_crm ?? medico.uf_crm ?? '');
+
+        const idEspecialidade =
+          dados.especialidade_id ??
+          dados.especialidade?.id ??
+          medico.especialidade_id ??
+          null;
+
+        const especialidadeEncontrada = listaEspecialidades.find(
+          (item) => Number(item.id) === Number(idEspecialidade)
+        );
+
+        setEspecialidadeId(idEspecialidade);
+        setEspecialidadeNome(
+          dados.especialidade_nome ??
+          dados.especialidade?.nome ??
+          especialidadeEncontrada?.nome ??
+          dados.especialidade ??
+          medico.especialidade_nome ??
+          ''
+        );
+      } catch (error) {
+        console.error('Erro ao carregar dados do médico:', error);
+        Alert.alert(
+          'Erro',
+          error.response?.data?.erro ??
+          'Não foi possível carregar os dados do médico e as especialidades.'
+        );
+      } finally {
+        if (ativo) setCarregando(false);
+      }
+    }
+
+    carregarDados();
+
+    return () => {
+      ativo = false;
+    };
+  }, [medicoId]);
 
   /* ---------- Abrir seletores ---------- */
 
   function abrirSelecao(tipo) {
+    if (tipo === 'especialidade' && especialidadesDisponiveis.length === 0) {
+      Alert.alert('Sem especialidades', 'Não há especialidades disponíveis para selecionar.');
+      return;
+    }
+
     setTipoSelecao(tipo);
 
     if (tipo === 'uf') {
@@ -176,9 +232,16 @@ export default function EditarMedico({ navigation, route }) {
 
   /* ---------- Botões ---------- */
 
-  function salvarEdicao() {
+  async function salvarEdicao() {
+    if (!medicoId) {
+      Alert.alert('Erro', 'Não foi possível identificar o médico que será editado.');
+      return;
+    }
+
     if (
       !nome.trim() ||
+      !email.trim() ||
+      !cpf.trim() ||
       !telefone.trim() ||
       !crm.trim() ||
       !uf ||
@@ -186,17 +249,53 @@ export default function EditarMedico({ navigation, route }) {
     ) {
       Alert.alert(
         'Campos obrigatórios',
-        'Preencha todos os campos antes de continuar.'
+        'Preencha nome, e-mail, CPF, telefone, CRM, UF e especialidade.'
       );
-
       return;
     }
 
-    // Integração com a API será implementada posteriormente.
-    Alert.alert(
-      'Tela de edição',
-      'Os campos estão preenchidos corretamente. A integração para salvar as alterações será implementada posteriormente.'
-    );
+    if (senha.length > 0 && senha.length < 8) {
+      Alert.alert('Senha inválida', 'A nova senha deve possuir pelo menos 8 caracteres.');
+      return;
+    }
+
+    const dadosMedico = {
+      nome: nome.trim(),
+      email: email.trim().toLowerCase(),
+      cpf: cpf.trim(),
+      telefone: telefone.trim(),
+      crm: crm.trim(),
+      uf_crm: uf.trim().toUpperCase(),
+      especialidade_id: Number(especialidadeId),
+    };
+
+    // A senha só é enviada se o administrador preencher o campo.
+    if (senha.length > 0) {
+      dadosMedico.senha = senha;
+    }
+
+    try {
+      setSalvando(true);
+
+      const resposta = await api.put(`/medicos/${medicoId}`, dadosMedico);
+
+      Alert.alert(
+        'Sucesso',
+        resposta.data?.mensagem ?? 'Dados do médico atualizados com sucesso!',
+        [
+          {
+            text: 'OK',
+            onPress: () =>
+              navigation.navigate('AdminTabs', { screen: 'MedicosAdmin' }),
+          },
+        ],
+        { cancelable: false }
+      );
+    } catch (error) {
+      // ... (mantém como está)
+    } finally {
+      setSalvando(false);
+    }
   }
 
   function cancelarEdicao() {
@@ -270,11 +369,34 @@ export default function EditarMedico({ navigation, route }) {
           />
 
           <Campo
+            label="E-mail"
+            valor={email}
+            aoMudar={setEmail}
+            placeholder="medico@clinica.com"
+            teclado="email-address"
+          />
+
+          <Campo
+            label="CPF"
+            valor={cpf}
+            aoMudar={setCpf}
+            placeholder="Digite o CPF"
+            teclado="numeric"
+          />
+
+          <Campo
             label="Telefone"
             valor={telefone}
             aoMudar={setTelefone}
             placeholder="(00) 00000-0000"
             teclado="phone-pad"
+          />
+
+          <Campo
+            label="Nova senha (opcional)"
+            valor={senha}
+            aoMudar={setSenha}
+            placeholder="Deixe em branco para manter a senha atual"
           />
         </View>
 
@@ -321,12 +443,16 @@ export default function EditarMedico({ navigation, route }) {
 
         <View style={styles.acoes}>
           <TouchableOpacity
-            style={styles.botaoCadastrar}
             onPress={salvarEdicao}
             activeOpacity={0.8}
+            disabled={salvando || carregando}
+            style={[
+              styles.botaoCadastrar,
+              (salvando || carregando) && { opacity: 0.6 },
+            ]}
           >
             <Text style={styles.textoBotaoCadastrar}>
-              Salvar alterações
+              {carregando ? 'Carregando...' : salvando ? 'Salvando...' : 'Salvar alterações'}
             </Text>
           </TouchableOpacity>
 

@@ -249,7 +249,7 @@ function FolhaAcoes({ visivel, medico, confirmando, aoFechar, aoEscolher, aoConf
               </View>
               <Text style={styles.confirmaTitulo}>Desativar médico?</Text>
               <Text style={styles.confirmaTexto}>
-                {medico.nome} ficará com o cadastro inativo. Você poderá reativá-lo quando quiser.
+                "{medico.nome}" ficará com o cadastro inativo. Você poderá reativá-lo quando quiser.
               </Text>
 
               <View style={styles.confirmaBotoes}>
