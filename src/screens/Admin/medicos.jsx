@@ -1,5 +1,5 @@
-
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
+  ActivityIndicator,
 } from 'react-native';
 import {
   Plus,
@@ -27,18 +28,33 @@ import {
 
 // styles.js e este arquivo devem ficar na mesma pasta (ajuste o caminho se não ficarem)
 import { styles, cores } from '../../styles/Admin/medicosAdmin';
+import {api} from "../../services/api"
 
-/* ---------- Dados fictícios (serão trocados pelos dados reais depois) ---------- */
-// Para ver o estado vazio "nenhum médico cadastrado", troque a lista por []
-const MEDICOS_INICIAIS = [
-  { id: '1', nome: 'Dr. Rafael Almeida', crm: '184532', uf: 'SP', especialidade: 'Cardiologia', ativo: true, foto: 'https://i.pravatar.cc/150?img=12' },
-  { id: '2', nome: 'Dra. Helena Costa', crm: '203871', uf: 'SP', especialidade: 'Dermatologia', ativo: true, foto: 'https://i.pravatar.cc/150?img=47' },
-  { id: '3', nome: 'Dr. Marcos Tavares', crm: '156420', uf: 'MG', especialidade: 'Ortopedia', ativo: true, foto: null },
-  { id: '4', nome: 'Dra. Beatriz Nogueira', crm: '221095', uf: 'SP', especialidade: 'Pediatria', ativo: false, foto: 'https://i.pravatar.cc/150?img=32' },
-  { id: '5', nome: 'Dr. Lucas Ferreira', crm: '178344', uf: 'RJ', especialidade: 'Neurologia', ativo: true, foto: 'https://i.pravatar.cc/150?img=15' },
-  { id: '6', nome: 'Dra. Camila Ribeiro', crm: '240718', uf: 'SP', especialidade: 'Ginecologia', ativo: true, foto: null },
-  { id: '7', nome: 'Dr. André Martins', crm: '139026', uf: 'SP', especialidade: 'Cardiologia', ativo: false, foto: 'https://i.pravatar.cc/150?img=33' },
-];
+/* ---------- Dados da API ---------- */
+// A foto vem como caminho relativo (ex.: /uploads/usuarios/x.jpg); monta a URL completa
+const montarUrlFoto = (caminho) => {
+  if (!caminho) return null;
+  if (/^https?:\/\//i.test(caminho)) return caminho;
+
+  const base = (api.defaults.baseURL || '').replace(/\/$/, '');
+  return `${base}${caminho.startsWith('/') ? '' : '/'}${caminho}`;
+};
+
+// Converte o formato do backend para o que os componentes da tela usam
+const converterMedico = (item) => ({
+  id: item.id,
+  usuarioId: item.usuario_id,
+  nome: item.nome,
+  cpf: item.cpf,
+  telefone: item.telefone,
+  email: item.email,
+  crm: item.crm,
+  uf: item.uf_crm,
+  especialidadeId: item.especialidade_id,
+  especialidade: item.especialidade || 'Sem especialidade',
+  ativo: item.ativo === 1 || item.ativo === true || item.ativo === '1',
+  foto: montarUrlFoto(item.foto),
+});
 
 const TODAS = 'Todas';
 
@@ -276,7 +292,10 @@ const Separador = () => <View style={styles.separador} />;
 
 /* ---------- Tela ---------- */
 export default function GerenciarMedicos({ navigation }) {
-  const [medicos, setMedicos] = useState(MEDICOS_INICIAIS);
+  const [medicos, setMedicos] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [atualizando, setAtualizando] = useState(false);
+  const [erro, setErro] = useState('');
 
   const [busca, setBusca] = useState('');
   const [especialidade, setEspecialidade] = useState(TODAS);
@@ -286,10 +305,40 @@ export default function GerenciarMedicos({ navigation }) {
   const [menuAberto, setMenuAberto] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
 
-  // Único ponto de navegação da tela. Quando as telas existirem,
-  // basta descomentar a linha abaixo (os nomes das rotas são sugestões).
   const abrirTela = (rota, parametros) => {
     navigation.navigate(rota, parametros);
+  };
+
+  const carregarMedicos = useCallback(async () => {
+    try {
+      const resposta = await api.get('/medicos');
+      const lista = Array.isArray(resposta.data) ? resposta.data : [];
+
+      setMedicos(lista.map(converterMedico));
+      setErro('');
+    } catch (error) {
+      console.error('Erro ao buscar médicos:', error.response?.data || error.message);
+
+      setErro(
+        error.response?.data?.erro ||
+          'Não foi possível carregar os médicos. Verifique sua conexão e tente novamente.'
+      );
+    } finally {
+      setCarregando(false);
+      setAtualizando(false);
+    }
+  }, []);
+
+  // Recarrega sempre que a tela ganha foco (ex.: depois de cadastrar ou editar um médico)
+  useFocusEffect(
+    useCallback(() => {
+      carregarMedicos();
+    }, [carregarMedicos])
+  );
+
+  const puxarParaAtualizar = () => {
+    setAtualizando(true);
+    carregarMedicos();
   };
 
   /* ---------- Dados derivados ---------- */
@@ -325,7 +374,7 @@ export default function GerenciarMedicos({ navigation }) {
     setStatus('todos');
   };
 
-  // Hoje só muda a lista local. Quando houver backend, a chamada entra aqui.
+  // Por enquanto só altera a lista local (ainda não grava no banco).
   const alterarStatus = (id, ativo) => {
     setMedicos((anterior) =>
       anterior.map((medico) => (medico.id === id ? { ...medico, ativo } : medico))
@@ -341,9 +390,15 @@ export default function GerenciarMedicos({ navigation }) {
   const fecharMenu = () => setMenuAberto(false);
 
   const escolherAcao = (acao) => {
-    if (acao === 'perfil' || acao === 'editar') {
+    if (acao === 'perfil') {
       fecharMenu();
-      abrirTela(acao === 'perfil' ? 'PerfilMedico' : 'EditarMedico', { id: medicoMenu.id });
+      abrirTela('PerfilMedico', { id: medicoMenu.id });
+      return;
+    }
+
+    if (acao === 'editar') {
+      fecharMenu();
+      abrirTela('EditarMedico', { id: medicoMenu.id, medico: medicoMenu });
       return;
     }
 
@@ -456,29 +511,46 @@ export default function GerenciarMedicos({ navigation }) {
     </View>
   );
 
+  const conteudoVazio = carregando ? (
+    <View style={styles.vazio}>
+      <ActivityIndicator size="large" color={cores.azul} />
+    </View>
+  ) : erro && medicos.length === 0 ? (
+    <View style={styles.vazio}>
+      <Text style={styles.vazioTitulo}>Não foi possível carregar</Text>
+      <Text style={styles.vazioTexto}>{erro}</Text>
+
+      <TouchableOpacity style={styles.botaoContorno} onPress={carregarMedicos} activeOpacity={0.8}>
+        <Text style={styles.botaoContornoTexto}>Tentar novamente</Text>
+      </TouchableOpacity>
+    </View>
+  ) : (
+    <EstadoVazio
+      semMedicos={medicos.length === 0}
+      aoCadastrar={() => abrirTela('CadastrarMedico')}
+      aoLimparFiltros={limparFiltros}
+    />
+  );
+
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={cores.fundo} />
 
       <FlatList
         data={listaFiltrada}
-        keyExtractor={(medico) => medico.id}
+        keyExtractor={(medico) => String(medico.id)}
         renderItem={({ item }) => (
           <CartaoMedico
             medico={item}
-            aoPressionar={() => abrirTela('PerfilMedico', { id: item.id })}
+            aoPressionar={() => abrirTela('EditarMedico', { id: item.id, medico: item })}
             aoAbrirMenu={() => abrirMenu(item)}
           />
         )}
         ItemSeparatorComponent={Separador}
         ListHeaderComponent={cabecalho}
-        ListEmptyComponent={
-          <EstadoVazio
-            semMedicos={medicos.length === 0}
-            aoCadastrar={() => abrirTela('CadastrarMedico')}
-            aoLimparFiltros={limparFiltros}
-          />
-        }
+        ListEmptyComponent={conteudoVazio}
+        refreshing={atualizando}
+        onRefresh={puxarParaAtualizar}
         contentContainerStyle={styles.lista}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
