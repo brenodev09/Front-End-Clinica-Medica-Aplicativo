@@ -13,6 +13,7 @@ import {
   SafeAreaView,
   StatusBar,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import {
   Plus,
@@ -225,7 +226,7 @@ function OpcaoAcao({ icone: Icone, rotulo, tom = 'padrao', aoPressionar }) {
 }
 
 // Folha inferior com as ações do médico. Também mostra a confirmação antes de desativar.
-function FolhaAcoes({ visivel, medico, confirmando, aoFechar, aoEscolher, aoConfirmarDesativacao }) {
+function FolhaAcoes({ visivel, medico, confirmando, salvando, aoFechar, aoEscolher, aoConfirmarDesativacao }) {
   if (!medico) return null;
 
   return (
@@ -253,11 +254,25 @@ function FolhaAcoes({ visivel, medico, confirmando, aoFechar, aoEscolher, aoConf
               </Text>
 
               <View style={styles.confirmaBotoes}>
-                <TouchableOpacity style={styles.botaoSecundario} onPress={aoFechar} activeOpacity={0.8}>
+                <TouchableOpacity
+                  style={styles.botaoSecundario}
+                  onPress={aoFechar}
+                  disabled={salvando}
+                  activeOpacity={0.8}
+                >
                   <Text style={styles.botaoSecundarioTexto}>Cancelar</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.botaoPerigo} onPress={aoConfirmarDesativacao} activeOpacity={0.85}>
-                  <Text style={styles.botaoPerigoTexto}>Desativar</Text>
+                <TouchableOpacity
+                  style={[styles.botaoPerigo, salvando && { opacity: 0.6 }]}
+                  onPress={aoConfirmarDesativacao}
+                  disabled={salvando}
+                  activeOpacity={0.85}
+                >
+                  {salvando ? (
+                    <ActivityIndicator size="small" color={cores.branco} />
+                  ) : (
+                    <Text style={styles.botaoPerigoTexto}>Desativar</Text>
+                  )}
                 </TouchableOpacity>
               </View>
             </>
@@ -304,6 +319,7 @@ export default function GerenciarMedicos({ navigation }) {
   const [idMenu, setIdMenu] = useState(null);
   const [menuAberto, setMenuAberto] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
+  const [alterandoStatus, setAlterandoStatus] = useState(false);
 
   const abrirTela = (rota, parametros) => {
     navigation.navigate(rota, parametros);
@@ -374,11 +390,32 @@ export default function GerenciarMedicos({ navigation }) {
     setStatus('todos');
   };
 
-  // Por enquanto só altera a lista local (ainda não grava no banco).
-  const alterarStatus = (id, ativo) => {
-    setMedicos((anterior) =>
-      anterior.map((medico) => (medico.id === id ? { ...medico, ativo } : medico))
-    );
+  // Grava no banco (PATCH /medicos/:id/status) e só então atualiza a lista local.
+  // Retorna true se deu certo.
+  const alterarStatus = async (id, ativo) => {
+    try {
+      setAlterandoStatus(true);
+
+      await api.patch(`/medicos/${id}/status`, { ativo });
+
+      setMedicos((anterior) =>
+        anterior.map((medico) => (medico.id === id ? { ...medico, ativo } : medico))
+      );
+
+      return true;
+    } catch (error) {
+      console.error('Erro ao alterar status do médico:', error.response?.data || error.message);
+
+      Alert.alert(
+        'Não foi possível alterar',
+        error.response?.data?.erro ||
+          'Verifique a conexão com o servidor e tente novamente.'
+      );
+
+      return false;
+    } finally {
+      setAlterandoStatus(false);
+    }
   };
 
   const abrirMenu = (medico) => {
@@ -387,9 +424,12 @@ export default function GerenciarMedicos({ navigation }) {
     setMenuAberto(true);
   };
 
-  const fecharMenu = () => setMenuAberto(false);
+  const fecharMenu = () => {
+    if (alterandoStatus) return;
+    setMenuAberto(false);
+  };
 
-  const escolherAcao = (acao) => {
+  const escolherAcao = async (acao) => {
     if (acao === 'perfil') {
       fecharMenu();
       abrirTela('PerfilMedico', { id: medicoMenu.id });
@@ -406,14 +446,14 @@ export default function GerenciarMedicos({ navigation }) {
     if (medicoMenu.ativo) {
       setConfirmando(true);
     } else {
-      alterarStatus(medicoMenu.id, true);
-      fecharMenu();
+      const ok = await alterarStatus(medicoMenu.id, true);
+      if (ok) setMenuAberto(false);
     }
   };
 
-  const confirmarDesativacao = () => {
-    alterarStatus(medicoMenu.id, false);
-    fecharMenu();
+  const confirmarDesativacao = async () => {
+    const ok = await alterarStatus(medicoMenu.id, false);
+    if (ok) setMenuAberto(false);
   };
 
   /* ---------- Parte superior da lista (cabeçalho, indicadores, busca e filtros) ---------- */
@@ -560,6 +600,7 @@ export default function GerenciarMedicos({ navigation }) {
         visivel={menuAberto}
         medico={medicoMenu}
         confirmando={confirmando}
+        salvando={alterandoStatus}
         aoFechar={fecharMenu}
         aoEscolher={escolherAcao}
         aoConfirmarDesativacao={confirmarDesativacao}
