@@ -30,7 +30,7 @@ import {
 
 // styles.js e este arquivo devem ficar na mesma pasta (ajuste o caminho se não ficarem)
 import { styles, cores } from '../../styles/Admin/medicosAdmin';
-import {api} from "../../services/api"
+import { api } from "../../services/api"
 
 /* ---------- Dados da API ---------- */
 // A foto vem como caminho relativo (ex.: /uploads/usuarios/x.jpg); monta a URL completa
@@ -290,8 +290,12 @@ function FolhaAcoes({ visivel, medico, confirmando, salvando, aoFechar, aoEscolh
               <View style={styles.folhaDivisor} />
 
               <OpcaoAcao icone={Eye} rotulo="Visualizar perfil" aoPressionar={() => aoEscolher('perfil')} />
-              <OpcaoAcao icone={CalendarDays} rotulo="Gerenciar agenda" aoPressionar={() => aoEscolher('editar')} />
-              <OpcaoAcao icone={Pencil} rotulo="Editar cadastro" aoPressionar={() => aoEscolher('')} />
+              <OpcaoAcao
+                icone={CalendarDays}
+                rotulo="Gerenciar agenda"
+                aoPressionar={() => aoEscolher('agenda')}
+              />
+              <OpcaoAcao icone={Pencil} rotulo="Editar cadastro" aoPressionar={() => aoEscolher('editar')} />
               {medico.ativo ? (
                 <OpcaoAcao icone={UserX} rotulo="Desativar médico" tom="perigo" aoPressionar={() => aoEscolher('alternar')} />
               ) : (
@@ -339,7 +343,7 @@ export default function GerenciarMedicos({ navigation }) {
 
       setErro(
         error.response?.data?.erro ||
-          'Não foi possível carregar os médicos. Verifique sua conexão e tente novamente.'
+        'Não foi possível carregar os médicos. Verifique sua conexão e tente novamente.'
       );
     } finally {
       setCarregando(false);
@@ -411,7 +415,7 @@ export default function GerenciarMedicos({ navigation }) {
       Alert.alert(
         'Não foi possível alterar',
         error.response?.data?.erro ||
-          'Verifique a conexão com o servidor e tente novamente.'
+        'Verifique a conexão com o servidor e tente novamente.'
       );
 
       return false;
@@ -441,6 +445,17 @@ export default function GerenciarMedicos({ navigation }) {
     if (acao === 'editar') {
       fecharMenu();
       abrirTela('EditarMedico', { id: medicoMenu.id, medico: medicoMenu });
+      return;
+    }
+
+    if (acao === 'agenda') {
+      fecharMenu();
+      abrirTela('GerenciarAgendaMedico', {
+        medicoId: medicoMenu.id,
+        nome: medicoMenu.nome,
+        especialidade: medicoMenu.especialidade,
+        crm: medicoMenu.crm,
+      });
       return;
     }
 

@@ -5,6 +5,7 @@ import CadastrarEspecialidade from "../screens/Admin/cadastrarEspecialidade";
 import EditarEspecialidade from "../screens/Admin/editarEspecialidade";
 import CadastrarMedico from "../screens/Admin/cadastrarMedico"
 import EditarMedico from "../screens/Admin/editarMedico"
+import GerenciarAgendaMedico from "../screens/Admin/gerenciarAgendaMedico"
 
 const Stack = createNativeStackNavigator();
 
@@ -36,6 +37,11 @@ export default function AdminStack() {
       <Stack.Screen
         name="EditarMedico"
         component={EditarMedico}
+      />
+
+      <Stack.Screen
+        name="GerenciarAgendaMedico"
+        component={GerenciarAgendaMedico}
       />
 
 
