@@ -92,20 +92,24 @@ export default function GerenciarAgendaMedico({
         );
     };
 
-   const abrirCadastro = () => {
-    navigation.navigate("CadastrarDisponibilidade", {
-        medicoId: medico.medicoId ?? medico.id,
-        nome: nomeMedico,
-        especialidade,
-        crm,
-    });
-};
+    const abrirCadastro = () => {
+        navigation.navigate("CadastrarDisponibilidade", {
+            medicoId: medico.medicoId ?? medico.id,
+            nome: nomeMedico,
+            especialidade,
+            crm,
+        });
+    };
 
     const editarDisponibilidade = (item) => {
-        Alert.alert(
-            "Editar disponibilidade",
-            `${item.dia}: ${item.inicio} às ${item.fim}.\nA edição será implementada posteriormente.`
-        );
+        navigation.navigate("EditarDisponibilidade", {
+            disponibilidadeId: item.id,
+            disponibilidade: item,
+            medicoId: medico.medicoId ?? medico.id,
+            nome: nomeMedico,
+            especialidade,
+            crm,
+        });
     };
 
     const abrirBloqueios = () => {
@@ -285,7 +289,7 @@ export default function GerenciarAgendaMedico({
                                 style={[
                                     styles.filterButton,
                                     selecionado &&
-                                        styles.filterButtonActive,
+                                    styles.filterButtonActive,
                                 ]}
                                 onPress={() => setFiltro(item.value)}
                                 activeOpacity={0.7}
@@ -294,7 +298,7 @@ export default function GerenciarAgendaMedico({
                                     style={[
                                         styles.filterText,
                                         selecionado &&
-                                            styles.filterTextActive,
+                                        styles.filterTextActive,
                                     ]}
                                 >
                                     {item.label}
@@ -317,14 +321,14 @@ export default function GerenciarAgendaMedico({
                                         style={[
                                             styles.dayBadge,
                                             !item.ativo &&
-                                                styles.dayBadgeInactive,
+                                            styles.dayBadgeInactive,
                                         ]}
                                     >
                                         <Text
                                             style={[
                                                 styles.dayBadgeText,
                                                 !item.ativo &&
-                                                    styles.dayBadgeTextInactive,
+                                                styles.dayBadgeTextInactive,
                                             ]}
                                         >
                                             {item.abreviacao}
