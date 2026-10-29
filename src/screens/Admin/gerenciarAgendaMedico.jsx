@@ -92,12 +92,14 @@ export default function GerenciarAgendaMedico({
         );
     };
 
-    const abrirCadastro = () => {
-        Alert.alert(
-            "Nova disponibilidade",
-            "A navegação para a tela de cadastro será integrada posteriormente."
-        );
-    };
+   const abrirCadastro = () => {
+    navigation.navigate("CadastrarDisponibilidade", {
+        medicoId: medico.medicoId ?? medico.id,
+        nome: nomeMedico,
+        especialidade,
+        crm,
+    });
+};
 
     const editarDisponibilidade = (item) => {
         Alert.alert(

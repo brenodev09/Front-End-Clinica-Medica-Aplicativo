@@ -1,0 +1,469 @@
+
+import { StyleSheet } from "react-native";
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: "#F8FAFC",
+    },
+
+    scrollContent: {
+        paddingHorizontal: 20,
+        paddingTop: 18,
+        paddingBottom: 32,
+    },
+
+    // Cabeçalho
+    header: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        marginBottom: 23,
+    },
+
+    backButton: {
+        width: 42,
+        height: 42,
+        borderRadius: 13,
+        backgroundColor: "#FFFFFF",
+        borderWidth: 1,
+        borderColor: "#E2E8F0",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+
+    headerText: {
+        flex: 1,
+    },
+
+    title: {
+        fontSize: 22,
+        fontWeight: "800",
+        color: "#0F172A",
+        letterSpacing: -0.5,
+    },
+
+    subtitle: {
+        fontSize: 12,
+        color: "#64748B",
+        marginTop: 5,
+        lineHeight: 18,
+    },
+
+    // Identificação do médico
+    doctorCard: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 13,
+        backgroundColor: "#FFFFFF",
+        borderWidth: 1,
+        borderColor: "#E8EDF4",
+        borderRadius: 17,
+        padding: 16,
+        marginBottom: 27,
+    },
+
+    doctorAvatar: {
+        width: 52,
+        height: 52,
+        borderRadius: 16,
+        backgroundColor: "#EFF6FF",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+
+    doctorInfo: {
+        flex: 1,
+    },
+
+    fieldLabel: {
+        fontSize: 9,
+        fontWeight: "800",
+        color: "#94A3B8",
+        letterSpacing: 0.8,
+        marginBottom: 5,
+    },
+
+    doctorName: {
+        fontSize: 16,
+        fontWeight: "700",
+        color: "#0F172A",
+        marginBottom: 5,
+    },
+
+    specialtyRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 5,
+        marginBottom: 4,
+    },
+
+    doctorSpecialty: {
+        fontSize: 12,
+        color: "#64748B",
+    },
+
+    crm: {
+        fontSize: 11,
+        color: "#94A3B8",
+    },
+
+    // Cabeçalho das seções
+    sectionHeading: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 11,
+        marginBottom: 14,
+    },
+
+    stepNumber: {
+        width: 35,
+        height: 35,
+        borderRadius: 11,
+        backgroundColor: "#DBEAFE",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+
+    stepNumberText: {
+        fontSize: 12,
+        fontWeight: "800",
+        color: "#2563EB",
+    },
+
+    sectionHeadingText: {
+        flex: 1,
+        paddingTop: 1,
+    },
+
+    sectionTitle: {
+        fontSize: 16,
+        fontWeight: "800",
+        color: "#0F172A",
+    },
+
+    sectionDescription: {
+        fontSize: 12,
+        color: "#64748B",
+        marginTop: 4,
+        lineHeight: 18,
+    },
+
+    // Cards de formulário
+    sectionCard: {
+        backgroundColor: "#FFFFFF",
+        borderWidth: 1,
+        borderColor: "#E8EDF4",
+        borderRadius: 17,
+        padding: 16,
+        marginBottom: 26,
+    },
+
+    // Seleção dos dias
+    daysGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 9,
+        justifyContent: "flex-start",
+    },
+
+    dayButton: {
+        width: "22%",
+        minWidth: 58,
+        height: 61,
+        borderRadius: 13,
+        borderWidth: 1,
+        borderColor: "#E2E8F0",
+        backgroundColor: "#FFFFFF",
+        alignItems: "center",
+        justifyContent: "center",
+        position: "relative",
+    },
+
+    dayButtonSelected: {
+        backgroundColor: "#2563EB",
+        borderColor: "#2563EB",
+    },
+
+    dayButtonText: {
+        fontSize: 13,
+        fontWeight: "700",
+        color: "#475569",
+    },
+
+    dayButtonTextSelected: {
+        color: "#FFFFFF",
+    },
+
+    dayCheck: {
+        position: "absolute",
+        top: 4,
+        right: 4,
+        width: 15,
+        height: 15,
+        borderRadius: 5,
+        backgroundColor: "rgba(255,255,255,0.24)",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+
+    selectionHint: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 7,
+        marginTop: 16,
+        paddingTop: 13,
+        borderTopWidth: 1,
+        borderTopColor: "#F1F5F9",
+    },
+
+    selectionHintText: {
+        flex: 1,
+        fontSize: 11,
+        color: "#64748B",
+        lineHeight: 17,
+    },
+
+    // Campos de horário
+    timeFields: {
+        flexDirection: "row",
+        gap: 12,
+    },
+
+    timeField: {
+        flex: 1,
+        minWidth: 0,
+    },
+
+    inputLabel: {
+        fontSize: 11,
+        fontWeight: "600",
+        color: "#475569",
+        marginBottom: 9,
+    },
+
+    timeInputContainer: {
+        height: 49,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 7,
+        borderWidth: 1,
+        borderColor: "#CBD5E1",
+        borderRadius: 12,
+        paddingHorizontal: 10,
+        backgroundColor: "#FFFFFF",
+    },
+
+    timeInput: {
+        flex: 1,
+        minWidth: 0,
+        paddingVertical: 0,
+        fontSize: 15,
+        fontWeight: "700",
+        color: "#0F172A",
+    },
+
+    inputHelper: {
+        fontSize: 11,
+        color: "#94A3B8",
+        marginTop: 12,
+        lineHeight: 17,
+    },
+
+    // Duração e intervalo
+    optionHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 11,
+        marginBottom: 15,
+    },
+
+    optionIcon: {
+        width: 39,
+        height: 39,
+        borderRadius: 12,
+        backgroundColor: "#EFF6FF",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+
+    optionHeaderText: {
+        flex: 1,
+    },
+
+    optionTitle: {
+        fontSize: 13,
+        fontWeight: "700",
+        color: "#0F172A",
+    },
+
+    optionDescription: {
+        fontSize: 11,
+        color: "#64748B",
+        marginTop: 4,
+        lineHeight: 16,
+    },
+
+    optionsGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 8,
+    },
+
+    optionButton: {
+        minHeight: 40,
+        minWidth: 57,
+        paddingHorizontal: 11,
+        paddingVertical: 10,
+        borderWidth: 1,
+        borderColor: "#E2E8F0",
+        borderRadius: 11,
+        backgroundColor: "#FFFFFF",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+
+    optionButtonSelected: {
+        backgroundColor: "#EFF6FF",
+        borderColor: "#2563EB",
+    },
+
+    optionButtonText: {
+        fontSize: 11,
+        fontWeight: "600",
+        color: "#64748B",
+    },
+
+    optionButtonTextSelected: {
+        color: "#2563EB",
+        fontWeight: "800",
+    },
+
+    innerDivider: {
+        height: 1,
+        backgroundColor: "#EEF2F7",
+        marginVertical: 21,
+    },
+
+    // Resumo
+    summaryCard: {
+        backgroundColor: "#EFF6FF",
+        borderWidth: 1,
+        borderColor: "#DBEAFE",
+        borderRadius: 17,
+        padding: 16,
+        marginBottom: 20,
+    },
+
+    summaryHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 11,
+    },
+
+    summaryIcon: {
+        width: 42,
+        height: 42,
+        borderRadius: 13,
+        backgroundColor: "#FFFFFF",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+
+    summaryHeaderText: {
+        flex: 1,
+    },
+
+    summaryTitle: {
+        fontSize: 14,
+        fontWeight: "800",
+        color: "#1E3A8A",
+    },
+
+    summarySubtitle: {
+        fontSize: 11,
+        color: "#3B82F6",
+        marginTop: 4,
+    },
+
+    summaryDivider: {
+        height: 1,
+        backgroundColor: "#DBEAFE",
+        marginVertical: 15,
+    },
+
+    summaryRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "flex-start",
+        gap: 12,
+        marginBottom: 12,
+    },
+
+    summaryLabel: {
+        flex: 1,
+        fontSize: 12,
+        color: "#475569",
+    },
+
+    summaryValue: {
+        flex: 1.2,
+        fontSize: 12,
+        fontWeight: "700",
+        color: "#1E3A8A",
+        textAlign: "right",
+    },
+
+    // Botões de ação
+    saveButton: {
+        minHeight: 51,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 9,
+        backgroundColor: "#2563EB",
+        borderRadius: 13,
+        marginBottom: 11,
+        paddingHorizontal: 15,
+    },
+
+    saveButtonText: {
+        fontSize: 14,
+        fontWeight: "800",
+        color: "#FFFFFF",
+    },
+
+    cancelButton: {
+        minHeight: 47,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: 13,
+        borderWidth: 1,
+        borderColor: "#E2E8F0",
+        backgroundColor: "#FFFFFF",
+    },
+
+    cancelButtonText: {
+        fontSize: 13,
+        fontWeight: "700",
+        color: "#475569",
+    },
+
+    // Aviso inferior
+    footerNote: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 8,
+        marginTop: 20,
+        paddingHorizontal: 3,
+    },
+
+    footerNoteText: {
+        flex: 1,
+        fontSize: 11,
+        lineHeight: 17,
+        color: "#64748B",
+    },
+});
+
+export default styles;
