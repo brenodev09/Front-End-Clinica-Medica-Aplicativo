@@ -164,9 +164,9 @@ export default function CadastroMedico({ navigation }) {
         tipoSelecao === 'uf'
             ? estados.map((estado) => ({ valor: estado, label: estado }))
             : dataEspecialidades.map((item) => ({
-                  valor: item.id,
-                  label: item.nome,
-              }));
+                valor: item.id,
+                label: item.nome,
+            }));
 
     function abrirSelecao(tipo) {
         setTipoSelecao(tipo);
@@ -233,16 +233,8 @@ export default function CadastroMedico({ navigation }) {
 
             await api.post('/medicos', dadosMedico);
 
-            Alert.alert(
-                'Cadastro concluído',
-                'O médico foi cadastrado com sucesso!',
-                [
-                    {
-                        text: 'OK',
-                        onPress: () => navigation.goBack(),
-                    },
-                ]
-            );
+            navigation.goBack()
+
         } catch (error) {
             console.error(
                 'Erro ao cadastrar médico:',

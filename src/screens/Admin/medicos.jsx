@@ -25,6 +25,7 @@ import {
   UserX,
   UserCheck,
   Stethoscope,
+  CalendarDays
 } from 'lucide-react-native';
 
 // styles.js e este arquivo devem ficar na mesma pasta (ajuste o caminho se não ficarem)
@@ -289,7 +290,8 @@ function FolhaAcoes({ visivel, medico, confirmando, salvando, aoFechar, aoEscolh
               <View style={styles.folhaDivisor} />
 
               <OpcaoAcao icone={Eye} rotulo="Visualizar perfil" aoPressionar={() => aoEscolher('perfil')} />
-              <OpcaoAcao icone={Pencil} rotulo="Editar cadastro" aoPressionar={() => aoEscolher('editar')} />
+              <OpcaoAcao icone={CalendarDays} rotulo="Gerenciar agenda" aoPressionar={() => aoEscolher('editar')} />
+              <OpcaoAcao icone={Pencil} rotulo="Editar cadastro" aoPressionar={() => aoEscolher('')} />
               {medico.ativo ? (
                 <OpcaoAcao icone={UserX} rotulo="Desativar médico" tom="perigo" aoPressionar={() => aoEscolher('alternar')} />
               ) : (

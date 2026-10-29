@@ -274,29 +274,31 @@ export default function EditarMedico({ navigation, route }) {
       dadosMedico.senha = senha;
     }
 
-    try {
-      setSalvando(true);
-
-      const resposta = await api.put(`/medicos/${medicoId}`, dadosMedico);
-
-      Alert.alert(
-        'Sucesso',
-        resposta.data?.mensagem ?? 'Dados do médico atualizados com sucesso!',
-        [
-          {
-            text: 'OK',
-            onPress: () =>
-              navigation.navigate('AdminTabs', { screen: 'MedicosAdmin' }),
-          },
-        ],
-        { cancelable: false }
-      );
-    } catch (error) {
-      // ... (mantém como está)
-    } finally {
-      setSalvando(false);
-    }
-  }
+       try {
+          setSalvando(true);
+    
+           await api.put(`/medicos/${medicoId}`, dadosMedico);
+    
+          navigation.goBack()
+    
+          // Alert.alert(
+          //   'Sucesso',
+          //   resposta.data?.mensagem ?? 'Dados do médico atualizados com sucesso!',
+          //   [
+          //     {
+          //       text: 'OK',
+          //       onPress: () =>
+          //         navigation.navigate('AdminTabs', { screen: 'MedicosAdmin' }),
+          //     },
+          //   ],
+          //   { cancelable: false }
+          // );
+        } catch (error) {
+          // ... (mantém como está)
+        } finally {
+          setSalvando(false);
+        }
+      }
 
   function cancelarEdicao() {
     navigation?.goBack();
