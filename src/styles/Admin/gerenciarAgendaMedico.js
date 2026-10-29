@@ -560,6 +560,109 @@ const styles = StyleSheet.create({
         color: "#64748B",
         lineHeight: 17,
     },
+
+
+    // Modal de confirmação de desativação
+    confirmOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        zIndex: 100,
+        elevation: 20,
+        justifyContent: "flex-end",
+    },
+
+    confirmBackdrop: {
+        ...StyleSheet.absoluteFillObject,
+        backgroundColor: "rgba(15, 23, 42, 0.48)",
+    },
+
+    confirmModal: {
+        backgroundColor: "#FFFFFF",
+        borderTopLeftRadius: 25,
+        borderTopRightRadius: 25,
+        paddingHorizontal: 20,
+        paddingTop: 10,
+        paddingBottom: 28,
+        alignItems: "center",
+    },
+
+    confirmHandle: {
+        width: 42,
+        height: 4,
+        borderRadius: 4,
+        backgroundColor: "#DCE3ED",
+        marginBottom: 18,
+    },
+
+    confirmIcon: {
+        width: 54,
+        height: 54,
+        borderRadius: 18,
+        backgroundColor: "#FEF2F2",
+        alignItems: "center",
+        justifyContent: "center",
+        marginBottom: 15,
+    },
+
+    confirmTitle: {
+        fontSize: 17,
+        fontWeight: "800",
+        color: "#0F172A",
+        textAlign: "center",
+        marginBottom: 9,
+    },
+
+    confirmDescription: {
+        fontSize: 13,
+        lineHeight: 20,
+        color: "#64748B",
+        textAlign: "center",
+        marginBottom: 22,
+        paddingHorizontal: 4,
+    },
+
+    confirmHighlight: {
+        fontWeight: "700",
+        color: "#334155",
+    },
+
+    confirmActions: {
+        flexDirection: "row",
+        gap: 10,
+        width: "100%",
+    },
+
+    confirmCancelButton: {
+        flex: 1,
+        height: 47,
+        borderRadius: 13,
+        borderWidth: 1,
+        borderColor: "#E2E8F0",
+        backgroundColor: "#FFFFFF",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+
+    confirmCancelText: {
+        fontSize: 13,
+        fontWeight: "700",
+        color: "#475569",
+    },
+
+    confirmDeleteButton: {
+        flex: 1,
+        height: 47,
+        borderRadius: 13,
+        backgroundColor: "#DC2626",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+
+    confirmDeleteText: {
+        fontSize: 13,
+        fontWeight: "800",
+        color: "#FFFFFF",
+    },
+
 });
 
 export default styles;

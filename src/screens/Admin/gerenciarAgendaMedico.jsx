@@ -82,6 +82,29 @@ export default function GerenciarAgendaMedico({
         return true;
     });
 
+    const [modalDesativarVisivel, setModalDesativarVisivel] = useState(false);
+    const [disponibilidadeSelecionada, setDisponibilidadeSelecionada] =
+        useState(null);
+
+    const abrirModalDesativar = (item) => {
+        setDisponibilidadeSelecionada(item);
+        setModalDesativarVisivel(true);
+    };
+
+    const fecharModalDesativar = () => {
+        setModalDesativarVisivel(false);
+        setDisponibilidadeSelecionada(null);
+    };
+
+    const confirmarDesativacao = () => {
+        if (!disponibilidadeSelecionada) return;
+
+        // Mantém a função existente de desativação.
+        alternarStatus(disponibilidadeSelecionada.id);
+
+        fecharModalDesativar();
+    };
+
     const alternarStatus = (id) => {
         setDisponibilidades((atuais) =>
             atuais.map((item) =>
@@ -449,7 +472,6 @@ export default function GerenciarAgendaMedico({
                                         Editar
                                     </Text>
                                 </TouchableOpacity>
-
                                 <TouchableOpacity
                                     style={[
                                         styles.statusActionButton,
@@ -457,29 +479,26 @@ export default function GerenciarAgendaMedico({
                                             ? styles.deactivateButton
                                             : styles.activateButton,
                                     ]}
-                                    onPress={() =>
-                                        Alert.alert(
-                                            item.ativo
-                                                ? "Desativar disponibilidade?"
-                                                : "Ativar disponibilidade?",
-                                            item.ativo
-                                                ? "Esta regra deixará de gerar novos horários disponíveis."
-                                                : "Esta regra voltará a gerar horários disponíveis.",
-                                            [
-                                                {
-                                                    text: "Cancelar",
-                                                    style: "cancel",
-                                                },
-                                                {
-                                                    text: item.ativo
-                                                        ? "Desativar"
-                                                        : "Ativar",
-                                                    onPress: () =>
-                                                        alternarStatus(item.id),
-                                                },
-                                            ]
-                                        )
-                                    }
+                                    onPress={() => {
+                                        if (item.ativo) {
+                                            abrirModalDesativar(item);
+                                        } else {
+                                            Alert.alert(
+                                                "Ativar disponibilidade?",
+                                                "Esta regra voltará a gerar horários disponíveis.",
+                                                [
+                                                    {
+                                                        text: "Cancelar",
+                                                        style: "cancel",
+                                                    },
+                                                    {
+                                                        text: "Ativar",
+                                                        onPress: () => alternarStatus(item.id),
+                                                    },
+                                                ]
+                                            );
+                                        }
+                                    }}
                                     activeOpacity={0.7}
                                 >
                                     <Text
@@ -490,9 +509,7 @@ export default function GerenciarAgendaMedico({
                                                 : styles.activateText,
                                         ]}
                                     >
-                                        {item.ativo
-                                            ? "Desativar"
-                                            : "Ativar"}
+                                        {item.ativo ? "Desativar" : "Ativar"}
                                     </Text>
                                 </TouchableOpacity>
                             </View>
@@ -553,6 +570,61 @@ export default function GerenciarAgendaMedico({
                     </Text>
                 </View>
             </ScrollView>
+
+
+            {modalDesativarVisivel && disponibilidadeSelecionada && (
+                <View style={styles.confirmOverlay}>
+                    <TouchableOpacity
+                        style={styles.confirmBackdrop}
+                        activeOpacity={1}
+                        onPress={fecharModalDesativar}
+                    />
+
+                    <View style={styles.confirmModal}>
+                        <View style={styles.confirmHandle} />
+
+                        <View style={styles.confirmIcon}>
+                            <CalendarDays size={27} color="#DC2626" />
+                        </View>
+
+                        <Text style={styles.confirmTitle}>
+                            Desativar disponibilidade?
+                        </Text>
+
+                        <Text style={styles.confirmDescription}>
+                            A disponibilidade de{" "}
+                            <Text style={styles.confirmHighlight}>
+                                {disponibilidadeSelecionada.dia ??
+                                    disponibilidadeSelecionada.dia_semana}
+                            </Text>{" "}
+                            ficará inativa. Você poderá reativá-la quando quiser.
+                        </Text>
+
+                        <View style={styles.confirmActions}>
+                            <TouchableOpacity
+                                style={styles.confirmCancelButton}
+                                onPress={fecharModalDesativar}
+                                activeOpacity={0.7}
+                            >
+                                <Text style={styles.confirmCancelText}>
+                                    Cancelar
+                                </Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                style={styles.confirmDeleteButton}
+                                onPress={confirmarDesativacao}
+                                activeOpacity={0.8}
+                            >
+                                <Text style={styles.confirmDeleteText}>
+                                    Desativar
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </View>
+            )}
+
         </View>
     );
 }
