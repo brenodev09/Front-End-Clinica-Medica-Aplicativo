@@ -1,4 +1,3 @@
-
 import { StyleSheet } from "react-native";
 
 const styles = StyleSheet.create({
@@ -463,6 +462,30 @@ const styles = StyleSheet.create({
         fontSize: 11,
         lineHeight: 17,
         color: "#64748B",
+    },
+
+    // Mensagens e estados da integração com a API
+    errorBox: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 8,
+        backgroundColor: "#FEF2F2",
+        borderWidth: 1,
+        borderColor: "#FECACA",
+        borderRadius: 12,
+        padding: 12,
+        marginBottom: 14,
+    },
+
+    errorText: {
+        flex: 1,
+        fontSize: 12,
+        lineHeight: 18,
+        color: "#B91C1C",
+    },
+
+    disabled: {
+        opacity: 0.6,
     },
 });
 

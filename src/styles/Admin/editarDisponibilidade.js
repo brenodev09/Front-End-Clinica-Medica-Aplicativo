@@ -1,4 +1,3 @@
-
 import { StyleSheet } from "react-native";
 
 const styles = StyleSheet.create({
@@ -501,6 +500,134 @@ const styles = StyleSheet.create({
         fontSize: 11,
         lineHeight: 17,
         color: "#64748B",
+    },
+
+    // Mensagens e estados da integração com a API
+    errorBox: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 8,
+        backgroundColor: "#FEF2F2",
+        borderWidth: 1,
+        borderColor: "#FECACA",
+        borderRadius: 12,
+        padding: 12,
+        marginBottom: 14,
+    },
+
+    errorText: {
+        flex: 1,
+        fontSize: 12,
+        lineHeight: 18,
+        color: "#B91C1C",
+    },
+
+    disabled: {
+        opacity: 0.6,
+    },
+
+    warningBox: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 8,
+        backgroundColor: "#FFFBEB",
+        borderWidth: 1,
+        borderColor: "#FDE68A",
+        borderRadius: 12,
+        padding: 12,
+        marginBottom: 20,
+    },
+
+    warningText: {
+        flex: 1,
+        fontSize: 12,
+        lineHeight: 18,
+        color: "#92400E",
+    },
+
+    loadingBox: {
+        alignItems: "center",
+        justifyContent: "center",
+        paddingVertical: 48,
+        gap: 12,
+    },
+
+    loadingText: {
+        fontSize: 13,
+        color: "#64748B",
+    },
+
+    deactivateButton: {
+        minHeight: 47,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        borderRadius: 13,
+        borderWidth: 1,
+        borderColor: "#FECACA",
+        backgroundColor: "#FEF2F2",
+        marginBottom: 11,
+    },
+
+    deactivateButtonText: {
+        fontSize: 13,
+        fontWeight: "700",
+        color: "#DC2626",
+    },
+
+    confirmBox: {
+        borderWidth: 1,
+        borderColor: "#FECACA",
+        backgroundColor: "#FEF2F2",
+        borderRadius: 13,
+        padding: 14,
+        marginBottom: 11,
+        gap: 12,
+    },
+
+    confirmText: {
+        fontSize: 13,
+        fontWeight: "700",
+        color: "#991B1B",
+        textAlign: "center",
+    },
+
+    confirmActions: {
+        flexDirection: "row",
+        gap: 10,
+    },
+
+    confirmKeep: {
+        flex: 1,
+        minHeight: 44,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: "#E2E8F0",
+        backgroundColor: "#FFFFFF",
+    },
+
+    confirmKeepText: {
+        fontSize: 13,
+        fontWeight: "700",
+        color: "#475569",
+    },
+
+    confirmDeactivate: {
+        flex: 1,
+        minHeight: 44,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: 12,
+        backgroundColor: "#DC2626",
+    },
+
+    confirmDeactivateText: {
+        fontSize: 13,
+        fontWeight: "800",
+        color: "#FFFFFF",
     },
 });
 
