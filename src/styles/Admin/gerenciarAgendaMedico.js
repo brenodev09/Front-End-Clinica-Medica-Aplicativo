@@ -1,4 +1,3 @@
-
 import { StyleSheet } from "react-native";
 
 const styles = StyleSheet.create({
@@ -719,6 +718,60 @@ const styles = StyleSheet.create({
 
     confirmActivateButton: {
         backgroundColor: "#16A34A",
+    },
+
+
+    // Abas (Disponibilidades / Bloqueios)
+    tabs: {
+        flexDirection: "row",
+        gap: 4,
+        padding: 4,
+        borderRadius: 15,
+        backgroundColor: "#F1F5F9",
+        marginBottom: 24,
+    },
+
+    tabButton: {
+        flex: 1,
+        height: 42,
+        borderRadius: 11,
+        borderWidth: 1,
+        borderColor: "transparent",
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+    },
+
+    tabButtonActive: {
+        backgroundColor: "#FFFFFF",
+        borderColor: "#E2E8F0",
+    },
+
+    tabText: {
+        fontSize: 12,
+        fontWeight: "600",
+        color: "#64748B",
+    },
+
+    tabTextActive: {
+        fontWeight: "800",
+        color: "#2563EB",
+    },
+
+    // Data do bloqueio (dentro do dayBadge)
+    blockDayNumber: {
+        fontSize: 17,
+        fontWeight: "800",
+        color: "#2563EB",
+        lineHeight: 20,
+    },
+
+    blockMonthText: {
+        fontSize: 9,
+        fontWeight: "800",
+        color: "#2563EB",
+        letterSpacing: 0.4,
     },
 
 });
