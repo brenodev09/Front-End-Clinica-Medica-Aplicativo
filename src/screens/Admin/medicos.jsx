@@ -455,6 +455,7 @@ export default function GerenciarMedicos({ navigation }) {
         nome: medicoMenu.nome,
         especialidade: medicoMenu.especialidade,
         crm: medicoMenu.crm,
+        uf: medicoMenu.uf,
       });
       return;
     }

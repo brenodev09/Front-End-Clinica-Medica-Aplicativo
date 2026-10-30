@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
     View,
@@ -7,14 +6,13 @@ import {
     TouchableOpacity,
     TextInput,
     StatusBar,
-    Alert,
+    ActivityIndicator,
 } from "react-native";
 
 import {
     ArrowLeft,
     CalendarDays,
     Clock3,
-    Plus,
     UserRound,
     Stethoscope,
     Timer,
@@ -23,8 +21,15 @@ import {
     Save,
 } from "lucide-react-native";
 
+import { api } from "../../services/api";
 import styles from "../../styles/Admin/cadastrarDisponibilidade";
 
+/* ---------- Configurações ---------- */
+// Caminho em que o router de disponibilidades está montado no index.js do backend.
+// Se estiver diferente, ajuste somente aqui.
+const ROTA_DISPONIBILIDADES = "/disponibilidadesMedicos";
+
+// dia_semana no banco: 0 = domingo ... 6 = sábado
 const diasSemana = [
     { label: "Seg", nome: "Segunda-feira", valor: 1 },
     { label: "Ter", nome: "Terça-feira", valor: 2 },
@@ -38,23 +43,88 @@ const diasSemana = [
 const duracoesDisponiveis = [15, 20, 30, 40, 60];
 const intervalosDisponiveis = [0, 5, 10, 15, 20];
 
-export default function CadastrarDisponibilidade({
-    navigation,
-    route,
-}) {
-    const medico = route?.params ?? {};
+/* ---------- Funções de apoio ---------- */
+const converterMinutos = (horario) => {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(horario)) {
+        return null;
+    }
+
+    const [horas, minutos] = horario.split(":").map(Number);
+
+    return horas * 60 + minutos;
+};
+
+// Mantém só os dígitos e insere ":" automaticamente (0800 -> 08:00)
+const mascararHorario = (texto) => {
+    const numeros = String(texto).replace(/\D/g, "").slice(0, 4);
+
+    if (numeros.length <= 2) {
+        return numeros;
+    }
+
+    return `${numeros.slice(0, 2)}:${numeros.slice(2)}`;
+};
+
+// A API responde com { erro } em algumas rotas e { mensagem } em outras
+const obterMensagemErro = (erro, padrao) => {
+    const dados = erro?.response?.data;
+
+    if (dados?.erro || dados?.mensagem) {
+        return dados.erro ?? dados.mensagem;
+    }
+
+    // Resposta em HTML ("Cannot POST /...") = o caminho não existe no backend
+    if (erro?.response?.status === 404) {
+        return `Rota não encontrada no servidor (${String(erro.config?.method).toUpperCase()} ${erro.config?.url}). Confira ROTA_DISPONIBILIDADES.`;
+    }
+
+    if (erro?.response) {
+        return `O servidor respondeu com erro ${erro.response.status}.`;
+    }
+
+    if (erro?.message === "Network Error") {
+        return "Não foi possível conectar ao servidor. Verifique sua conexão.";
+    }
+
+    return padrao;
+};
+
+/*
+ * Parâmetros esperados na navegação:
+ * navigation.navigate("CadastrarDisponibilidade", { medicoId, nome, especialidade, crm, uf })
+ */
+export default function CadastrarDisponibilidade({ navigation, route }) {
+    const parametros = route?.params ?? {};
+
+    const medicoId = Number(parametros.medicoId ?? parametros.id);
+    const medicoIdentificado = Number.isInteger(medicoId) && medicoId > 0;
+
+    const nomeMedico = parametros.nome || "Médico não identificado";
+    const especialidade = parametros.especialidade;
+    const crm = parametros.crm
+        ? parametros.uf
+            ? `${parametros.crm} / ${parametros.uf}`
+            : String(parametros.crm)
+        : null;
 
     const [diasSelecionados, setDiasSelecionados] = useState([]);
     const [horaInicio, setHoraInicio] = useState("08:00");
     const [horaFim, setHoraFim] = useState("12:00");
     const [duracao, setDuracao] = useState(30);
     const [intervalo, setIntervalo] = useState(10);
+    const [erro, setErro] = useState("");
+    const [enviando, setEnviando] = useState(false);
 
-    const nomeMedico = medico.nome ?? "João da Silva";
-    const especialidade = medico.especialidade ?? "Cardiologia";
-    const crm = medico.crm ?? "123456 / SP";
+    const mensagemErro =
+        erro ||
+        (!medicoIdentificado
+            ? "Médico não identificado. Volte à agenda e selecione um médico."
+            : "");
+
+    const bloqueado = enviando || !medicoIdentificado;
 
     const alternarDia = (valor) => {
+        setErro("");
         setDiasSelecionados((atuais) =>
             atuais.includes(valor)
                 ? atuais.filter((dia) => dia !== valor)
@@ -62,26 +132,32 @@ export default function CadastrarDisponibilidade({
         );
     };
 
-    const converterMinutos = (horario) => {
-        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(horario)) {
-            return null;
-        }
-
-        const [horas, minutos] = horario.split(":").map(Number);
-
-        return horas * 60 + minutos;
+    const alterarHoraInicio = (texto) => {
+        setErro("");
+        setHoraInicio(mascararHorario(texto));
     };
 
-    const diasSelecionadosTexto = diasSemana
-        .filter((dia) => diasSelecionados.includes(dia.valor))
-        .map((dia) => dia.nome);
+    const alterarHoraFim = (texto) => {
+        setErro("");
+        setHoraFim(mascararHorario(texto));
+    };
+
+    const alterarDuracao = (minutos) => {
+        setErro("");
+        setDuracao(minutos);
+    };
+
+    const alterarIntervalo = (minutos) => {
+        setErro("");
+        setIntervalo(minutos);
+    };
 
     const resumoDias = () => {
-        if (diasSelecionadosTexto.length === 0) {
+        if (diasSelecionados.length === 0) {
             return "Nenhum dia selecionado";
         }
 
-        if (diasSelecionadosTexto.length === 7) {
+        if (diasSelecionados.length === diasSemana.length) {
             return "Todos os dias da semana";
         }
 
@@ -97,38 +173,96 @@ export default function CadastrarDisponibilidade({
         }
     };
 
-    const salvarDisponibilidade = () => {
+    const salvarDisponibilidade = async () => {
+        if (enviando || !medicoIdentificado) return;
+
         const inicio = converterMinutos(horaInicio);
         const fim = converterMinutos(horaFim);
 
         if (diasSelecionados.length === 0) {
-            Alert.alert(
-                "Selecione os dias",
-                "Escolha pelo menos um dia da semana para o atendimento."
-            );
+            setErro("Escolha pelo menos um dia da semana para o atendimento.");
             return;
         }
 
         if (inicio === null || fim === null) {
-            Alert.alert(
-                "Horário inválido",
-                "Informe os horários no formato HH:MM, por exemplo, 08:00."
-            );
+            setErro("Informe os horários no formato HH:MM, por exemplo, 08:00.");
             return;
         }
 
         if (inicio >= fim) {
-            Alert.alert(
-                "Verifique os horários",
-                "O horário final precisa ser posterior ao horário inicial."
-            );
+            setErro("O horário final precisa ser posterior ao horário inicial.");
             return;
         }
 
-        Alert.alert(
-            "Configuração validada!",
-            "A interface está funcionando, mas o cadastro ainda não está conectado à API."
-        );
+        if (duracao > fim - inicio) {
+            setErro("A duração da consulta é maior que o período de atendimento.");
+            return;
+        }
+
+        setErro("");
+        setEnviando(true);
+
+        // A API cadastra um dia por vez: enviamos uma requisição por dia marcado
+        const dias = diasSemana
+            .map((dia) => dia.valor)
+            .filter((valor) => diasSelecionados.includes(valor));
+
+        try {
+            const resultados = await Promise.allSettled(
+                dias.map((dia) =>
+                    api.post(ROTA_DISPONIBILIDADES, {
+                        medico_id: medicoId,
+                        dia_semana: dia,
+                        hora_inicio: horaInicio,
+                        hora_fim: horaFim,
+                        duracao_consulta_minutos: duracao,
+                        intervalo_minutos: intervalo,
+                    })
+                )
+            );
+
+            const falhas = [];
+
+            resultados.forEach((resultado, indice) => {
+                if (resultado.status === "rejected") {
+                    console.error(
+                        "Erro ao cadastrar disponibilidade:",
+                        resultado.reason?.response?.status,
+                        resultado.reason?.response?.data ?? resultado.reason?.message
+                    );
+
+                    const dia = diasSemana.find((item) => item.valor === dias[indice]);
+
+                    falhas.push({
+                        valor: dias[indice],
+                        mensagem: `${dia?.nome}: ${obterMensagemErro(
+                            resultado.reason,
+                            "Não foi possível cadastrar."
+                        )}`,
+                    });
+                }
+            });
+
+            // Tudo certo: a agenda recarrega ao voltar a receber foco
+            if (falhas.length === 0) {
+                voltar();
+                return;
+            }
+
+            // Mantém marcados só os dias que falharam, para tentar de novo sem duplicar
+            setDiasSelecionados(falhas.map((falha) => falha.valor));
+
+            const cadastrados = dias.length - falhas.length;
+            const detalhes = falhas.map((falha) => falha.mensagem).join("\n");
+
+            setErro(
+                cadastrados > 0
+                    ? `${cadastrados} dia(s) cadastrado(s). Não foi possível cadastrar:\n${detalhes}`
+                    : detalhes
+            );
+        } finally {
+            setEnviando(false);
+        }
     };
 
     return (
@@ -148,7 +282,10 @@ export default function CadastrarDisponibilidade({
                     <TouchableOpacity
                         style={styles.backButton}
                         onPress={voltar}
+                        disabled={enviando}
                         activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel="Voltar"
                     >
                         <ArrowLeft size={22} color="#1E293B" />
                     </TouchableOpacity>
@@ -179,24 +316,25 @@ export default function CadastrarDisponibilidade({
                             {nomeMedico}
                         </Text>
 
-                        <View style={styles.specialtyRow}>
-                            <Stethoscope
-                                size={14}
-                                color="#64748B"
-                            />
+                        {especialidade ? (
+                            <View style={styles.specialtyRow}>
+                                <Stethoscope size={14} color="#64748B" />
 
-                            <Text style={styles.doctorSpecialty}>
-                                {especialidade}
+                                <Text style={styles.doctorSpecialty}>
+                                    {especialidade}
+                                </Text>
+                            </View>
+                        ) : null}
+
+                        {crm ? (
+                            <Text style={styles.crm}>
+                                CRM: {crm}
                             </Text>
-                        </View>
-
-                        <Text style={styles.crm}>
-                            CRM: {crm}
-                        </Text>
+                        ) : null}
                     </View>
                 </View>
 
-                {/* Etapas */}
+                {/* Etapa 1: Dias */}
                 <View style={styles.sectionHeading}>
                     <View style={styles.stepNumber}>
                         <Text style={styles.stepNumberText}>01</Text>
@@ -213,7 +351,6 @@ export default function CadastrarDisponibilidade({
                     </View>
                 </View>
 
-                {/* Dias da semana */}
                 <View style={styles.sectionCard}>
                     <View style={styles.daysGrid}>
                         {diasSemana.map((dia) => {
@@ -229,6 +366,7 @@ export default function CadastrarDisponibilidade({
                                             styles.dayButtonSelected,
                                     ]}
                                     onPress={() => alternarDia(dia.valor)}
+                                    disabled={enviando}
                                     activeOpacity={0.7}
                                     accessibilityRole="checkbox"
                                     accessibilityState={{
@@ -263,12 +401,13 @@ export default function CadastrarDisponibilidade({
                         <Info size={15} color="#64748B" />
 
                         <Text style={styles.selectionHintText}>
-                            Você pode selecionar mais de um dia.
+                            Você pode selecionar mais de um dia. Cada dia
+                            marcado gera uma disponibilidade própria.
                         </Text>
                     </View>
                 </View>
 
-                {/* Horários */}
+                {/* Etapa 2: Horários */}
                 <View style={styles.sectionHeading}>
                     <View style={styles.stepNumber}>
                         <Text style={styles.stepNumberText}>02</Text>
@@ -293,20 +432,18 @@ export default function CadastrarDisponibilidade({
                             </Text>
 
                             <View style={styles.timeInputContainer}>
-                                <Clock3
-                                    size={18}
-                                    color="#2563EB"
-                                />
+                                <Clock3 size={18} color="#2563EB" />
 
                                 <TextInput
                                     style={styles.timeInput}
                                     value={horaInicio}
-                                    onChangeText={setHoraInicio}
+                                    onChangeText={alterarHoraInicio}
                                     placeholder="08:00"
                                     placeholderTextColor="#94A3B8"
-                                    keyboardType="numbers-and-punctuation"
+                                    keyboardType="number-pad"
                                     maxLength={5}
                                     selectTextOnFocus
+                                    editable={!enviando}
                                     accessibilityLabel="Horário inicial"
                                 />
                             </View>
@@ -318,20 +455,18 @@ export default function CadastrarDisponibilidade({
                             </Text>
 
                             <View style={styles.timeInputContainer}>
-                                <Clock3
-                                    size={18}
-                                    color="#2563EB"
-                                />
+                                <Clock3 size={18} color="#2563EB" />
 
                                 <TextInput
                                     style={styles.timeInput}
                                     value={horaFim}
-                                    onChangeText={setHoraFim}
+                                    onChangeText={alterarHoraFim}
                                     placeholder="12:00"
                                     placeholderTextColor="#94A3B8"
-                                    keyboardType="numbers-and-punctuation"
+                                    keyboardType="number-pad"
                                     maxLength={5}
                                     selectTextOnFocus
+                                    editable={!enviando}
                                     accessibilityLabel="Horário final"
                                 />
                             </View>
@@ -343,7 +478,7 @@ export default function CadastrarDisponibilidade({
                     </Text>
                 </View>
 
-                {/* Configuração das consultas */}
+                {/* Etapa 3: Preferências */}
                 <View style={styles.sectionHeading}>
                     <View style={styles.stepNumber}>
                         <Text style={styles.stepNumberText}>03</Text>
@@ -389,7 +524,8 @@ export default function CadastrarDisponibilidade({
                                         selecionado &&
                                             styles.optionButtonSelected,
                                     ]}
-                                    onPress={() => setDuracao(minutos)}
+                                    onPress={() => alterarDuracao(minutos)}
+                                    disabled={enviando}
                                     activeOpacity={0.7}
                                 >
                                     <Text
@@ -436,7 +572,8 @@ export default function CadastrarDisponibilidade({
                                         selecionado &&
                                             styles.optionButtonSelected,
                                     ]}
-                                    onPress={() => setIntervalo(minutos)}
+                                    onPress={() => alterarIntervalo(minutos)}
+                                    disabled={enviando}
                                     activeOpacity={0.7}
                                 >
                                     <Text
@@ -522,22 +659,42 @@ export default function CadastrarDisponibilidade({
                     </View>
                 </View>
 
+                {/* Mensagem de erro */}
+                {mensagemErro ? (
+                    <View style={styles.errorBox} accessibilityRole="alert">
+                        <Info size={16} color="#B91C1C" />
+
+                        <Text style={styles.errorText}>
+                            {mensagemErro}
+                        </Text>
+                    </View>
+                ) : null}
+
                 {/* Ações */}
                 <TouchableOpacity
-                    style={styles.saveButton}
+                    style={[
+                        styles.saveButton,
+                        bloqueado && styles.disabled,
+                    ]}
                     onPress={salvarDisponibilidade}
+                    disabled={bloqueado}
                     activeOpacity={0.8}
                 >
-                    <Save size={19} color="#FFFFFF" />
+                    {enviando ? (
+                        <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                        <Save size={19} color="#FFFFFF" />
+                    )}
 
                     <Text style={styles.saveButtonText}>
-                        Salvar disponibilidade
+                        {enviando ? "Salvando..." : "Salvar disponibilidade"}
                     </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                     style={styles.cancelButton}
                     onPress={voltar}
+                    disabled={enviando}
                     activeOpacity={0.7}
                 >
                     <Text style={styles.cancelButtonText}>
@@ -549,9 +706,8 @@ export default function CadastrarDisponibilidade({
                     <Info size={15} color="#64748B" />
 
                     <Text style={styles.footerNoteText}>
-                        Esta configuração define a rotina semanal de
-                        atendimento do médico. O cadastro será conectado
-                        ao sistema posteriormente.
+                        Um mesmo dia pode ter mais de um período, desde que
+                        os horários não se sobreponham.
                     </Text>
                 </View>
             </ScrollView>
