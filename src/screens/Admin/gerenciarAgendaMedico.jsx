@@ -1,13 +1,14 @@
-
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
     View,
     Text,
     ScrollView,
     TouchableOpacity,
     StatusBar,
-    Alert,
+    ActivityIndicator,
+    StyleSheet,
 } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 
 import {
     ArrowLeft,
@@ -18,128 +19,250 @@ import {
     Stethoscope,
     Pencil,
     MoreVertical,
-    CalendarX,
-    ChevronRight,
     CircleCheck,
     CalendarClock,
     Timer,
+    Info,
 } from "lucide-react-native";
 
+import { api } from "../../services/api";
 import styles from "../../styles/Admin/gerenciarAgendaMedico";
 
-const disponibilidadesIniciais = [
-    {
-        id: 1,
-        dia: "Segunda-feira",
-        abreviacao: "SEG",
-        inicio: "08:00",
-        fim: "12:00",
-        duracao: 30,
-        intervalo: 10,
-        ativo: true,
-    },
-    {
-        id: 2,
-        dia: "Quarta-feira",
-        abreviacao: "QUA",
-        inicio: "13:00",
-        fim: "18:00",
-        duracao: 30,
-        intervalo: 10,
-        ativo: true,
-    },
-    {
-        id: 3,
-        dia: "Sexta-feira",
-        abreviacao: "SEX",
-        inicio: "08:00",
-        fim: "12:00",
-        duracao: 30,
-        intervalo: 10,
-        ativo: false,
-    },
+/* ---------- Configurações ---------- */
+// Caminho em que o router de disponibilidades está montado no index.js do backend
+const ROTA_DISPONIBILIDADES = "/disponibilidadesMedicos";
+
+// dia_semana no banco: 0 = domingo ... 6 = sábado (a lista é exibida de segunda a domingo)
+const diasSemana = [
+    { valor: 1, nome: "Segunda-feira", abreviacao: "SEG" },
+    { valor: 2, nome: "Terça-feira", abreviacao: "TER" },
+    { valor: 3, nome: "Quarta-feira", abreviacao: "QUA" },
+    { valor: 4, nome: "Quinta-feira", abreviacao: "QUI" },
+    { valor: 5, nome: "Sexta-feira", abreviacao: "SEX" },
+    { valor: 6, nome: "Sábado", abreviacao: "SÁB" },
+    { valor: 0, nome: "Domingo", abreviacao: "DOM" },
 ];
 
+const filtros = [
+    { label: "Todas", value: "todas" },
+    { label: "Ativas", value: "ativas" },
+    { label: "Inativas", value: "inativas" },
+];
+
+/* ---------- Funções de apoio ---------- */
+const obterDia = (valor) =>
+    diasSemana.find((dia) => dia.valor === Number(valor));
+
+// O MySQL devolve TIME como "08:00:00"; a tela mostra "08:00"
+const formatarHorario = (horario) => String(horario ?? "").slice(0, 5);
+
+// O campo ativo chega como 1/0 (tinyint) do MySQL
+const converterAtivo = (valor) =>
+    valor === 1 || valor === true || valor === "1";
+
+const ordenarDisponibilidades = (lista) =>
+    [...lista].sort((a, b) => {
+        const ordemA = diasSemana.findIndex(
+            (dia) => dia.valor === Number(a.dia_semana)
+        );
+        const ordemB = diasSemana.findIndex(
+            (dia) => dia.valor === Number(b.dia_semana)
+        );
+
+        if (ordemA !== ordemB) {
+            return ordemA - ordemB;
+        }
+
+        return formatarHorario(a.hora_inicio).localeCompare(
+            formatarHorario(b.hora_inicio)
+        );
+    });
+
+// A API responde com { erro } em algumas rotas e { mensagem } em outras
+const obterMensagemErro = (erro, padrao) => {
+    const dados = erro?.response?.data;
+
+    if (dados?.erro || dados?.mensagem) {
+        return dados.erro ?? dados.mensagem;
+    }
+
+    // Resposta em HTML ("Cannot PATCH /...") = o caminho não existe no backend
+    if (erro?.response?.status === 404) {
+        return `Rota não encontrada no servidor (${String(
+            erro.config?.method
+        ).toUpperCase()} ${erro.config?.url}).`;
+    }
+
+    if (erro?.response) {
+        return `O servidor respondeu com erro ${erro.response.status}.`;
+    }
+
+    if (erro?.message === "Network Error") {
+        return "Não foi possível conectar ao servidor. Verifique sua conexão.";
+    }
+
+    return padrao;
+};
+
+/*
+ * Parâmetros esperados na navegação (enviados pela tela de médicos):
+ * navigation.navigate("GerenciarAgendaMedico", { medicoId, nome, especialidade, crm, uf })
+ */
 export default function GerenciarAgendaMedico({
     navigation,
     route,
 }) {
     const medico = route?.params ?? {};
 
-    const [disponibilidades, setDisponibilidades] = useState(
-        disponibilidadesIniciais
-    );
+    const medicoId = Number(medico.medicoId ?? medico.id);
+    const medicoIdentificado = Number.isInteger(medicoId) && medicoId > 0;
+
+    const [disponibilidades, setDisponibilidades] = useState([]);
+    const [carregando, setCarregando] = useState(true);
+    const [erro, setErro] = useState("");
+    const [erroAcao, setErroAcao] = useState("");
+    const [processandoId, setProcessandoId] = useState(null);
 
     const [filtro, setFiltro] = useState("todas");
 
-    const nomeMedico = medico.nome ?? "João da Silva";
-    const especialidade = medico.especialidade ?? "Cardiologia";
-    const crm = medico.crm ?? "123456 / SP";
+    // Confirmação de ativar/desativar: { item, ativar }
+    const [acaoPendente, setAcaoPendente] = useState(null);
+
+    // Dados do médico: parâmetros da navegação e, se faltar algo, o que a API devolve
+    const primeiraDisponibilidade = disponibilidades[0];
+    const nomeMedico =
+        medico.nome ??
+        primeiraDisponibilidade?.nome_medico ??
+        "Médico não identificado";
+    const especialidade =
+        medico.especialidade ?? primeiraDisponibilidade?.especialidade;
+    const numeroCrm = medico.crm ?? primeiraDisponibilidade?.crm;
+    const ufCrm = medico.uf ?? primeiraDisponibilidade?.uf_crm;
+    const crm = numeroCrm
+        ? ufCrm
+            ? `${numeroCrm} / ${ufCrm}`
+            : String(numeroCrm)
+        : null;
+
+    const carregarDisponibilidades = useCallback(async () => {
+        if (!medicoIdentificado) {
+            setCarregando(false);
+            return;
+        }
+
+        try {
+            const resposta = await api.get(ROTA_DISPONIBILIDADES, {
+                params: { medico_id: medicoId },
+            });
+
+            setDisponibilidades(
+                Array.isArray(resposta.data)
+                    ? ordenarDisponibilidades(resposta.data)
+                    : []
+            );
+            setErro("");
+        } catch (e) {
+            console.error(
+                "Erro ao listar disponibilidades:",
+                e.response?.status,
+                e.response?.data ?? e.message
+            );
+
+            setErro(
+                obterMensagemErro(
+                    e,
+                    "Não foi possível carregar as disponibilidades."
+                )
+            );
+        } finally {
+            setCarregando(false);
+        }
+    }, [medicoId, medicoIdentificado]);
+
+    // Recarrega sempre que a tela volta a receber foco (após cadastrar ou editar)
+    useFocusEffect(
+        useCallback(() => {
+            carregarDisponibilidades();
+        }, [carregarDisponibilidades])
+    );
 
     const disponibilidadesFiltradas = disponibilidades.filter((item) => {
-        if (filtro === "ativas") return item.ativo;
-        if (filtro === "inativas") return !item.ativo;
+        const ativo = converterAtivo(item.ativo);
+
+        if (filtro === "ativas") return ativo;
+        if (filtro === "inativas") return !ativo;
         return true;
     });
 
-    const [modalDesativarVisivel, setModalDesativarVisivel] = useState(false);
-    const [disponibilidadeSelecionada, setDisponibilidadeSelecionada] =
-        useState(null);
+    const quantidadeAtivas = disponibilidades.filter((item) =>
+        converterAtivo(item.ativo)
+    ).length;
 
-    const abrirModalDesativar = (item) => {
-        setDisponibilidadeSelecionada(item);
-        setModalDesativarVisivel(true);
+    const abrirConfirmacao = (item, ativar) => {
+        setErroAcao("");
+        setAcaoPendente({ item, ativar });
     };
 
-    const fecharModalDesativar = () => {
-        setModalDesativarVisivel(false);
-        setDisponibilidadeSelecionada(null);
+    const fecharConfirmacao = () => {
+        setAcaoPendente(null);
     };
 
-    const confirmarDesativacao = () => {
-        if (!disponibilidadeSelecionada) return;
+    const confirmarAcao = async () => {
+        if (!acaoPendente) return;
 
-        // Mantém a função existente de desativação.
-        alternarStatus(disponibilidadeSelecionada.id);
+        const { item, ativar } = acaoPendente;
 
-        fecharModalDesativar();
-    };
+        setAcaoPendente(null);
+        setProcessandoId(item.id);
+        setErroAcao("");
 
-    const alternarStatus = (id) => {
-        setDisponibilidades((atuais) =>
-            atuais.map((item) =>
-                item.id === id
-                    ? { ...item, ativo: !item.ativo }
-                    : item
-            )
-        );
+        try {
+            await api.patch(
+                `${ROTA_DISPONIBILIDADES}/${item.id}/${
+                    ativar ? "ativar" : "desativar"
+                }`
+            );
+
+            await carregarDisponibilidades();
+        } catch (e) {
+            console.error(
+                `Erro ao ${ativar ? "ativar" : "desativar"} disponibilidade:`,
+                e.response?.status,
+                e.response?.data ?? e.message
+            );
+
+            setErroAcao(
+                obterMensagemErro(
+                    e,
+                    `Não foi possível ${
+                        ativar ? "ativar" : "desativar"
+                    } a disponibilidade.`
+                )
+            );
+        } finally {
+            setProcessandoId(null);
+        }
     };
 
     const abrirCadastro = () => {
         navigation.navigate("CadastrarDisponibilidade", {
-            medicoId: medico.medicoId ?? medico.id,
-            nome: nomeMedico,
+            medicoId,
+            nome: medico.nome ?? primeiraDisponibilidade?.nome_medico,
             especialidade,
-            crm,
+            crm: numeroCrm,
+            uf: ufCrm,
         });
     };
 
     const editarDisponibilidade = (item) => {
         navigation.navigate("EditarDisponibilidade", {
-            disponibilidadeId: item.id,
             disponibilidade: item,
-            medicoId: medico.medicoId ?? medico.id,
-            nome: nomeMedico,
+            medicoId,
+            nome: medico.nome ?? primeiraDisponibilidade?.nome_medico,
             especialidade,
-            crm,
+            crm: numeroCrm,
+            uf: ufCrm,
         });
-    };
-
-    const abrirBloqueios = () => {
-        Alert.alert(
-            "Bloqueios de agenda",
-            "Esta funcionalidade será implementada posteriormente."
-        );
     };
 
     const voltar = () => {
@@ -148,9 +271,10 @@ export default function GerenciarAgendaMedico({
         }
     };
 
-    const quantidadeAtivas = disponibilidades.filter(
-        (item) => item.ativo
-    ).length;
+    const itemConfirmacao = acaoPendente?.item;
+    const diaConfirmacao = itemConfirmacao
+        ? obterDia(itemConfirmacao.dia_semana)
+        : null;
 
     return (
         <View style={styles.container}>
@@ -169,6 +293,8 @@ export default function GerenciarAgendaMedico({
                         style={styles.backButton}
                         onPress={voltar}
                         activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel="Voltar"
                     >
                         <ArrowLeft size={22} color="#1E293B" />
                     </TouchableOpacity>
@@ -195,18 +321,22 @@ export default function GerenciarAgendaMedico({
                             {nomeMedico}
                         </Text>
 
-                        <View style={styles.specialtyRow}>
-                            <Stethoscope
-                                size={14}
-                                color="#64748B"
-                            />
+                        {especialidade ? (
+                            <View style={styles.specialtyRow}>
+                                <Stethoscope
+                                    size={14}
+                                    color="#64748B"
+                                />
 
-                            <Text style={styles.doctorSpecialty}>
-                                {especialidade}
-                            </Text>
-                        </View>
+                                <Text style={styles.doctorSpecialty}>
+                                    {especialidade}
+                                </Text>
+                            </View>
+                        ) : null}
 
-                        <Text style={styles.crm}>CRM: {crm}</Text>
+                        {crm ? (
+                            <Text style={styles.crm}>CRM: {crm}</Text>
+                        ) : null}
                     </View>
 
                     <View style={styles.doctorBadge}>
@@ -218,392 +348,466 @@ export default function GerenciarAgendaMedico({
                     </View>
                 </View>
 
-                {/* Indicadores */}
-                <View style={styles.statsContainer}>
-                    <View style={styles.statCard}>
-                        <View style={styles.statIconBlue}>
-                            <CalendarDays
-                                size={19}
-                                color="#2563EB"
-                            />
-                        </View>
+                {!medicoIdentificado ? (
+                    <View style={styles.errorBox} accessibilityRole="alert">
+                        <Info size={16} color="#B91C1C" />
 
-                        <Text style={styles.statNumber}>
-                            {disponibilidades.length}
-                        </Text>
-
-                        <Text style={styles.statLabel}>
-                            Cadastradas
+                        <Text style={styles.errorText}>
+                            Médico não identificado. Volte à lista e selecione
+                            um médico.
                         </Text>
                     </View>
+                ) : (
+                    <>
+                        {/* Indicadores */}
+                        {!carregando ? (
+                            <View style={styles.statsContainer}>
+                                <View style={styles.statCard}>
+                                    <View style={styles.statIconBlue}>
+                                        <CalendarDays
+                                            size={19}
+                                            color="#2563EB"
+                                        />
+                                    </View>
 
-                    <View style={styles.statCard}>
-                        <View style={styles.statIconGreen}>
-                            <CircleCheck
-                                size={19}
-                                color="#16A34A"
-                            />
-                        </View>
+                                    <Text style={styles.statNumber}>
+                                        {disponibilidades.length}
+                                    </Text>
 
-                        <Text style={styles.statNumber}>
-                            {quantidadeAtivas}
-                        </Text>
+                                    <Text style={styles.statLabel}>
+                                        Cadastradas
+                                    </Text>
+                                </View>
 
-                        <Text style={styles.statLabel}>
-                            Ativas
-                        </Text>
-                    </View>
+                                <View style={styles.statCard}>
+                                    <View style={styles.statIconGreen}>
+                                        <CircleCheck
+                                            size={19}
+                                            color="#16A34A"
+                                        />
+                                    </View>
 
-                    <View style={styles.statCard}>
-                        <View style={styles.statIconGray}>
-                            <Clock3
-                                size={19}
-                                color="#64748B"
-                            />
-                        </View>
+                                    <Text style={styles.statNumber}>
+                                        {quantidadeAtivas}
+                                    </Text>
 
-                        <Text style={styles.statNumber}>
-                            {disponibilidades.length - quantidadeAtivas}
-                        </Text>
+                                    <Text style={styles.statLabel}>
+                                        Ativas
+                                    </Text>
+                                </View>
 
-                        <Text style={styles.statLabel}>
-                            Inativas
-                        </Text>
-                    </View>
-                </View>
+                                <View style={styles.statCard}>
+                                    <View style={styles.statIconGray}>
+                                        <Clock3
+                                            size={19}
+                                            color="#64748B"
+                                        />
+                                    </View>
 
-                {/* Disponibilidades */}
-                <View style={styles.sectionHeader}>
-                    <View style={styles.sectionTitleContainer}>
-                        <Text style={styles.sectionTitle}>
-                            Disponibilidades
-                        </Text>
+                                    <Text style={styles.statNumber}>
+                                        {disponibilidades.length -
+                                            quantidadeAtivas}
+                                    </Text>
 
-                        <Text style={styles.sectionDescription}>
-                            Horários semanais de atendimento
-                        </Text>
-                    </View>
+                                    <Text style={styles.statLabel}>
+                                        Inativas
+                                    </Text>
+                                </View>
+                            </View>
+                        ) : null}
 
-                    <TouchableOpacity
-                        style={styles.addButton}
-                        onPress={abrirCadastro}
-                        activeOpacity={0.8}
-                    >
-                        <Plus size={19} color="#FFFFFF" />
+                        {/* Disponibilidades */}
+                        <View style={styles.sectionHeader}>
+                            <View style={styles.sectionTitleContainer}>
+                                <Text style={styles.sectionTitle}>
+                                    Disponibilidades
+                                </Text>
 
-                        <Text style={styles.addButtonText}>
-                            Adicionar
-                        </Text>
-                    </TouchableOpacity>
-                </View>
+                                <Text style={styles.sectionDescription}>
+                                    Horários semanais de atendimento
+                                </Text>
+                            </View>
 
-                {/* Filtros */}
-                <View style={styles.filters}>
-                    {[
-                        { label: "Todas", value: "todas" },
-                        { label: "Ativas", value: "ativas" },
-                        { label: "Inativas", value: "inativas" },
-                    ].map((item) => {
-                        const selecionado = filtro === item.value;
-
-                        return (
                             <TouchableOpacity
-                                key={item.value}
-                                style={[
-                                    styles.filterButton,
-                                    selecionado &&
-                                    styles.filterButtonActive,
-                                ]}
-                                onPress={() => setFiltro(item.value)}
-                                activeOpacity={0.7}
+                                style={styles.addButton}
+                                onPress={abrirCadastro}
+                                activeOpacity={0.8}
                             >
-                                <Text
-                                    style={[
-                                        styles.filterText,
-                                        selecionado &&
-                                        styles.filterTextActive,
-                                    ]}
-                                >
-                                    {item.label}
+                                <Plus size={19} color="#FFFFFF" />
+
+                                <Text style={styles.addButtonText}>
+                                    Adicionar
                                 </Text>
                             </TouchableOpacity>
-                        );
-                    })}
-                </View>
+                        </View>
 
-                {/* Lista de disponibilidades */}
-                {disponibilidadesFiltradas.length > 0 ? (
-                    disponibilidadesFiltradas.map((item) => (
-                        <View
-                            key={item.id}
-                            style={styles.availabilityCard}
-                        >
-                            <View style={styles.availabilityTop}>
-                                <View style={styles.dayContainer}>
-                                    <View
+                        {/* Filtros */}
+                        <View style={styles.filters}>
+                            {filtros.map((item) => {
+                                const selecionado = filtro === item.value;
+
+                                return (
+                                    <TouchableOpacity
+                                        key={item.value}
                                         style={[
-                                            styles.dayBadge,
-                                            !item.ativo &&
-                                            styles.dayBadgeInactive,
+                                            styles.filterButton,
+                                            selecionado &&
+                                                styles.filterButtonActive,
                                         ]}
+                                        onPress={() => setFiltro(item.value)}
+                                        activeOpacity={0.7}
                                     >
                                         <Text
                                             style={[
-                                                styles.dayBadgeText,
-                                                !item.ativo &&
-                                                styles.dayBadgeTextInactive,
+                                                styles.filterText,
+                                                selecionado &&
+                                                    styles.filterTextActive,
                                             ]}
                                         >
-                                            {item.abreviacao}
+                                            {item.label}
                                         </Text>
-                                    </View>
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </View>
 
-                                    <View style={styles.dayInfo}>
-                                        <Text style={styles.dayName}>
-                                            {item.dia}
+                        {/* Mensagens */}
+                        {erroAcao ? (
+                            <View
+                                style={styles.errorBox}
+                                accessibilityRole="alert"
+                            >
+                                <Info size={16} color="#B91C1C" />
+
+                                <Text style={styles.errorText}>
+                                    {erroAcao}
+                                </Text>
+                            </View>
+                        ) : null}
+
+                        {erro ? (
+                            <View
+                                style={styles.errorBox}
+                                accessibilityRole="alert"
+                            >
+                                <Info size={16} color="#B91C1C" />
+
+                                <View style={styles.errorContent}>
+                                    <Text style={styles.errorTextBlock}>
+                                        {erro}
+                                    </Text>
+
+                                    <TouchableOpacity
+                                        onPress={carregarDisponibilidades}
+                                        activeOpacity={0.7}
+                                    >
+                                        <Text style={styles.retryText}>
+                                            Tentar novamente
                                         </Text>
-
-                                        <View
-                                            style={[
-                                                styles.statusBadge,
-                                                item.ativo
-                                                    ? styles.statusActive
-                                                    : styles.statusInactive,
-                                            ]}
-                                        >
-                                            <View
-                                                style={[
-                                                    styles.statusDot,
-                                                    item.ativo
-                                                        ? styles.statusDotActive
-                                                        : styles.statusDotInactive,
-                                                ]}
-                                            />
-
-                                            <Text
-                                                style={[
-                                                    styles.statusText,
-                                                    item.ativo
-                                                        ? styles.statusTextActive
-                                                        : styles.statusTextInactive,
-                                                ]}
-                                            >
-                                                {item.ativo
-                                                    ? "Ativa"
-                                                    : "Inativa"}
-                                            </Text>
-                                        </View>
-                                    </View>
-                                </View>
-
-                                <TouchableOpacity
-                                    style={styles.moreButton}
-                                    onPress={() =>
-                                        editarDisponibilidade(item)
-                                    }
-                                    activeOpacity={0.7}
-                                >
-                                    <MoreVertical
-                                        size={21}
-                                        color="#64748B"
-                                    />
-                                </TouchableOpacity>
-                            </View>
-
-                            <View style={styles.cardDivider} />
-
-                            <View style={styles.timeRow}>
-                                <View style={styles.timeIcon}>
-                                    <Clock3
-                                        size={17}
-                                        color="#2563EB"
-                                    />
-                                </View>
-
-                                <View style={styles.timeInfo}>
-                                    <Text style={styles.timeLabel}>
-                                        Horário de atendimento
-                                    </Text>
-
-                                    <Text style={styles.timeValue}>
-                                        {item.inicio} às {item.fim}
-                                    </Text>
+                                    </TouchableOpacity>
                                 </View>
                             </View>
+                        ) : null}
 
-                            <View style={styles.detailsRow}>
-                                <View style={styles.detailItem}>
-                                    <Timer
-                                        size={16}
-                                        color="#64748B"
-                                    />
+                        {/* Lista de disponibilidades */}
+                        {carregando ? (
+                            <View style={styles.loadingBox}>
+                                <ActivityIndicator
+                                    size="large"
+                                    color="#2563EB"
+                                />
 
-                                    <Text style={styles.detailText}>
-                                        Consulta: {item.duracao} min
-                                    </Text>
-                                </View>
-
-                                <View style={styles.detailItem}>
-                                    <Clock3
-                                        size={16}
-                                        color="#64748B"
-                                    />
-
-                                    <Text style={styles.detailText}>
-                                        Intervalo: {item.intervalo} min
-                                    </Text>
-                                </View>
+                                <Text style={styles.loadingText}>
+                                    Carregando disponibilidades...
+                                </Text>
                             </View>
+                        ) : disponibilidadesFiltradas.length > 0 ? (
+                            disponibilidadesFiltradas.map((item) => {
+                                const dia = obterDia(item.dia_semana);
+                                const ativo = converterAtivo(item.ativo);
+                                const processando = processandoId === item.id;
 
-                            <View style={styles.cardActions}>
-                                <TouchableOpacity
-                                    style={styles.editButton}
-                                    onPress={() =>
-                                        editarDisponibilidade(item)
-                                    }
-                                    activeOpacity={0.7}
-                                >
-                                    <Pencil
-                                        size={16}
-                                        color="#2563EB"
-                                    />
-
-                                    <Text style={styles.editButtonText}>
-                                        Editar
-                                    </Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                    style={[
-                                        styles.statusActionButton,
-                                        item.ativo
-                                            ? styles.deactivateButton
-                                            : styles.activateButton,
-                                    ]}
-                                    onPress={() => {
-                                        if (item.ativo) {
-                                            abrirModalDesativar(item);
-                                        } else {
-                                            Alert.alert(
-                                                "Ativar disponibilidade?",
-                                                "Esta regra voltará a gerar horários disponíveis.",
-                                                [
-                                                    {
-                                                        text: "Cancelar",
-                                                        style: "cancel",
-                                                    },
-                                                    {
-                                                        text: "Ativar",
-                                                        onPress: () => alternarStatus(item.id),
-                                                    },
-                                                ]
-                                            );
-                                        }
-                                    }}
-                                    activeOpacity={0.7}
-                                >
-                                    <Text
+                                return (
+                                    <View
+                                        key={item.id}
                                         style={[
-                                            styles.statusActionText,
-                                            item.ativo
-                                                ? styles.deactivateText
-                                                : styles.activateText,
+                                            styles.availabilityCard,
+                                            processando && styles.processing,
                                         ]}
                                     >
-                                        {item.ativo ? "Desativar" : "Ativar"}
-                                    </Text>
-                                </TouchableOpacity>
+                                        <View style={styles.availabilityTop}>
+                                            <View style={styles.dayContainer}>
+                                                <View
+                                                    style={[
+                                                        styles.dayBadge,
+                                                        !ativo &&
+                                                            styles.dayBadgeInactive,
+                                                    ]}
+                                                >
+                                                    <Text
+                                                        style={[
+                                                            styles.dayBadgeText,
+                                                            !ativo &&
+                                                                styles.dayBadgeTextInactive,
+                                                        ]}
+                                                    >
+                                                        {dia?.abreviacao ?? "—"}
+                                                    </Text>
+                                                </View>
+
+                                                <View style={styles.dayInfo}>
+                                                    <Text style={styles.dayName}>
+                                                        {dia?.nome ??
+                                                            "Dia não identificado"}
+                                                    </Text>
+
+                                                    <View
+                                                        style={[
+                                                            styles.statusBadge,
+                                                            ativo
+                                                                ? styles.statusActive
+                                                                : styles.statusInactive,
+                                                        ]}
+                                                    >
+                                                        <View
+                                                            style={[
+                                                                styles.statusDot,
+                                                                ativo
+                                                                    ? styles.statusDotActive
+                                                                    : styles.statusDotInactive,
+                                                            ]}
+                                                        />
+
+                                                        <Text
+                                                            style={[
+                                                                styles.statusText,
+                                                                ativo
+                                                                    ? styles.statusTextActive
+                                                                    : styles.statusTextInactive,
+                                                            ]}
+                                                        >
+                                                            {ativo
+                                                                ? "Ativa"
+                                                                : "Inativa"}
+                                                        </Text>
+                                                    </View>
+                                                </View>
+                                            </View>
+
+                                            <TouchableOpacity
+                                                style={styles.moreButton}
+                                                onPress={() =>
+                                                    editarDisponibilidade(item)
+                                                }
+                                                disabled={processando}
+                                                activeOpacity={0.7}
+                                                accessibilityLabel="Editar disponibilidade"
+                                            >
+                                                <MoreVertical
+                                                    size={21}
+                                                    color="#64748B"
+                                                />
+                                            </TouchableOpacity>
+                                        </View>
+
+                                        <View style={styles.cardDivider} />
+
+                                        <View style={styles.timeRow}>
+                                            <View style={styles.timeIcon}>
+                                                <Clock3
+                                                    size={17}
+                                                    color="#2563EB"
+                                                />
+                                            </View>
+
+                                            <View style={styles.timeInfo}>
+                                                <Text style={styles.timeLabel}>
+                                                    Horário de atendimento
+                                                </Text>
+
+                                                <Text style={styles.timeValue}>
+                                                    {formatarHorario(
+                                                        item.hora_inicio
+                                                    )}{" "}
+                                                    às{" "}
+                                                    {formatarHorario(
+                                                        item.hora_fim
+                                                    )}
+                                                </Text>
+                                            </View>
+                                        </View>
+
+                                        <View style={styles.detailsRow}>
+                                            <View style={styles.detailItem}>
+                                                <Timer
+                                                    size={16}
+                                                    color="#64748B"
+                                                />
+
+                                                <Text style={styles.detailText}>
+                                                    Consulta:{" "}
+                                                    {
+                                                        item.duracao_consulta_minutos
+                                                    }{" "}
+                                                    min
+                                                </Text>
+                                            </View>
+
+                                            <View style={styles.detailItem}>
+                                                <Clock3
+                                                    size={16}
+                                                    color="#64748B"
+                                                />
+
+                                                <Text style={styles.detailText}>
+                                                    Intervalo:{" "}
+                                                    {item.intervalo_minutos} min
+                                                </Text>
+                                            </View>
+                                        </View>
+
+                                        <View style={styles.cardActions}>
+                                            <TouchableOpacity
+                                                style={styles.editButton}
+                                                onPress={() =>
+                                                    editarDisponibilidade(item)
+                                                }
+                                                disabled={processando}
+                                                activeOpacity={0.7}
+                                            >
+                                                <Pencil
+                                                    size={16}
+                                                    color="#2563EB"
+                                                />
+
+                                                <Text
+                                                    style={
+                                                        styles.editButtonText
+                                                    }
+                                                >
+                                                    Editar
+                                                </Text>
+                                            </TouchableOpacity>
+
+                                            <TouchableOpacity
+                                                style={[
+                                                    styles.statusActionButton,
+                                                    ativo
+                                                        ? styles.deactivateButton
+                                                        : styles.activateButton,
+                                                ]}
+                                                onPress={() =>
+                                                    abrirConfirmacao(
+                                                        item,
+                                                        !ativo
+                                                    )
+                                                }
+                                                disabled={processando}
+                                                activeOpacity={0.7}
+                                            >
+                                                {processando ? (
+                                                    <ActivityIndicator
+                                                        size="small"
+                                                        color="#64748B"
+                                                    />
+                                                ) : (
+                                                    <Text
+                                                        style={[
+                                                            styles.statusActionText,
+                                                            ativo
+                                                                ? styles.deactivateText
+                                                                : styles.activateText,
+                                                        ]}
+                                                    >
+                                                        {ativo
+                                                            ? "Desativar"
+                                                            : "Ativar"}
+                                                    </Text>
+                                                )}
+                                            </TouchableOpacity>
+                                        </View>
+                                    </View>
+                                );
+                            })
+                        ) : !erro ? (
+                            <View style={styles.emptyState}>
+                                <CalendarDays
+                                    size={35}
+                                    color="#94A3B8"
+                                />
+
+                                <Text style={styles.emptyTitle}>
+                                    Nenhuma disponibilidade encontrada
+                                </Text>
+
+                                <Text style={styles.emptyDescription}>
+                                    {disponibilidades.length === 0
+                                        ? "Este médico ainda não possui disponibilidades cadastradas. Toque em Adicionar para criar a primeira."
+                                        : "Não há regras para o filtro selecionado."}
+                                </Text>
                             </View>
+                        ) : null}
+
+                        <View style={styles.footerNote}>
+                            <CalendarClock
+                                size={16}
+                                color="#64748B"
+                            />
+
+                            <Text style={styles.footerNoteText}>
+                                As disponibilidades definem a rotina semanal
+                                de atendimento do profissional.
+                            </Text>
                         </View>
-                    ))
-                ) : (
-                    <View style={styles.emptyState}>
-                        <CalendarDays
-                            size={35}
-                            color="#94A3B8"
-                        />
-
-                        <Text style={styles.emptyTitle}>
-                            Nenhuma disponibilidade encontrada
-                        </Text>
-
-                        <Text style={styles.emptyDescription}>
-                            Não há regras para o filtro selecionado.
-                        </Text>
-                    </View>
+                    </>
                 )}
-
-                {/* Bloqueios */}
-                <TouchableOpacity
-                    style={styles.blockCard}
-                    onPress={abrirBloqueios}
-                    activeOpacity={0.8}
-                >
-                    <View style={styles.blockIcon}>
-                        <CalendarX size={23} color="#2563EB" />
-                    </View>
-
-                    <View style={styles.blockInfo}>
-                        <Text style={styles.blockTitle}>
-                            Bloqueios de agenda
-                        </Text>
-
-                        <Text style={styles.blockDescription}>
-                            Férias, ausências e horários indisponíveis
-                        </Text>
-                    </View>
-
-                    <ChevronRight
-                        size={22}
-                        color="#64748B"
-                    />
-                </TouchableOpacity>
-
-                <View style={styles.footerNote}>
-                    <CalendarClock
-                        size={16}
-                        color="#64748B"
-                    />
-
-                    <Text style={styles.footerNoteText}>
-                        As disponibilidades definem a rotina semanal
-                        de atendimento do profissional.
-                    </Text>
-                </View>
             </ScrollView>
 
-
-            {modalDesativarVisivel && disponibilidadeSelecionada && (
+            {/* Confirmação de ativar/desativar */}
+            {acaoPendente && itemConfirmacao && (
                 <View style={styles.confirmOverlay}>
                     <TouchableOpacity
                         style={styles.confirmBackdrop}
                         activeOpacity={1}
-                        onPress={fecharModalDesativar}
+                        onPress={fecharConfirmacao}
                     />
 
                     <View style={styles.confirmModal}>
                         <View style={styles.confirmHandle} />
 
                         <View style={styles.confirmIcon}>
-                            <CalendarDays size={27} color="#DC2626" />
+                            <CalendarDays
+                                size={27}
+                                color={
+                                    acaoPendente.ativar
+                                        ? "#16A34A"
+                                        : "#DC2626"
+                                }
+                            />
                         </View>
 
                         <Text style={styles.confirmTitle}>
-                            Desativar disponibilidade?
+                            {acaoPendente.ativar
+                                ? "Ativar disponibilidade?"
+                                : "Desativar disponibilidade?"}
                         </Text>
 
                         <Text style={styles.confirmDescription}>
                             A disponibilidade de{" "}
                             <Text style={styles.confirmHighlight}>
-                                {disponibilidadeSelecionada.dia ??
-                                    disponibilidadeSelecionada.dia_semana}
+                                {diaConfirmacao?.nome ?? "este dia"} (
+                                {formatarHorario(itemConfirmacao.hora_inicio)} às{" "}
+                                {formatarHorario(itemConfirmacao.hora_fim)})
                             </Text>{" "}
-                            ficará inativa. Você poderá reativá-la quando quiser.
+                            {acaoPendente.ativar
+                                ? "voltará a gerar horários disponíveis."
+                                : "ficará inativa. Você poderá reativá-la quando quiser."}
                         </Text>
 
                         <View style={styles.confirmActions}>
                             <TouchableOpacity
                                 style={styles.confirmCancelButton}
-                                onPress={fecharModalDesativar}
+                                onPress={fecharConfirmacao}
                                 activeOpacity={0.7}
                             >
                                 <Text style={styles.confirmCancelText}>
@@ -612,19 +816,25 @@ export default function GerenciarAgendaMedico({
                             </TouchableOpacity>
 
                             <TouchableOpacity
-                                style={styles.confirmDeleteButton}
-                                onPress={confirmarDesativacao}
+                                style={[
+                                    styles.confirmDeleteButton,
+                                    acaoPendente.ativar &&
+                                        styles.confirmActivateButton,
+                                ]}
+                                onPress={confirmarAcao}
                                 activeOpacity={0.8}
                             >
                                 <Text style={styles.confirmDeleteText}>
-                                    Desativar
+                                    {acaoPendente.ativar
+                                        ? "Ativar"
+                                        : "Desativar"}
                                 </Text>
                             </TouchableOpacity>
                         </View>
                     </View>
                 </View>
             )}
-
         </View>
     );
 }
+

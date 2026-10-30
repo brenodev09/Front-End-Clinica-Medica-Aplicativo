@@ -663,6 +663,64 @@ const styles = StyleSheet.create({
         color: "#FFFFFF",
     },
 
+
+     errorBox: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 8,
+        backgroundColor: "#FEF2F2",
+        borderWidth: 1,
+        borderColor: "#FECACA",
+        borderRadius: 12,
+        padding: 12,
+        marginBottom: 14,
+    },
+
+    errorContent: {
+        flex: 1,
+        gap: 6,
+    },
+
+    errorText: {
+        flex: 1,
+        fontSize: 12,
+        lineHeight: 18,
+        color: "#B91C1C",
+    },
+
+    errorTextBlock: {
+        fontSize: 12,
+        lineHeight: 18,
+        color: "#B91C1C",
+    },
+
+    retryText: {
+        fontSize: 12,
+        fontWeight: "800",
+        color: "#B91C1C",
+        textDecorationLine: "underline",
+    },
+
+    loadingBox: {
+        alignItems: "center",
+        justifyContent: "center",
+        paddingVertical: 48,
+        gap: 12,
+    },
+
+    loadingText: {
+        fontSize: 13,
+        color: "#64748B",
+    },
+
+    processing: {
+        opacity: 0.6,
+    },
+
+    confirmActivateButton: {
+        backgroundColor: "#16A34A",
+    },
+
 });
 
 export default styles;
