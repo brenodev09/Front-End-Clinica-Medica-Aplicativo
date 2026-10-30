@@ -419,7 +419,7 @@ export default function GerenciarAgendaMedico({
 
     // Navegações provisórias: as telas ainda precisam ser criadas e registradas no navigator
     const abrirCadastroBloqueio = () => {
-        navigation.navigate("CadastrarBloqueio", parametrosMedico);
+        navigation.navigate("AdicionarBloqueioAgenda", parametrosMedico);
     };
 
     const editarBloqueio = (item) => {
