@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
     View,
@@ -7,8 +6,10 @@ import {
     ScrollView,
     TouchableOpacity,
     Pressable,
-    Alert,
-    Switch
+    Switch,
+    ActivityIndicator,
+    Platform,
+    StyleSheet
 } from "react-native";
 
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -19,9 +20,11 @@ import {
     Clock,
     CalendarCheck,
     Plus,
-    BriefcaseMedical
+    BriefcaseMedical,
+    CircleAlert
 } from "lucide-react-native";
 
+import { api } from "../../services/api";
 import styles from "../../styles/Admin/adicionarBloqueioAgenda";
 
 const MOTIVOS = [
@@ -32,7 +35,98 @@ const MOTIVOS = [
     "Ausência médica"
 ];
 
-export default function AdicionarBloqueio({ navigation }) {
+// Caminho em que o router de bloqueios está montado no server.js do backend
+const ROTA_BLOQUEIOS = "/bloqueiosAgendaMedico";
+
+const doisDigitos = (valor) => String(valor).padStart(2, "0");
+
+// O backend exige "YYYY-MM-DD HH:mm:ss" no horário local (sem conversão para UTC)
+const formatarParaApi = (data, segundos = "00") =>
+    `${data.getFullYear()}-${doisDigitos(data.getMonth() + 1)}-${doisDigitos(
+        data.getDate()
+    )} ${doisDigitos(data.getHours())}:${doisDigitos(
+        data.getMinutes()
+    )}:${segundos}`;
+
+// A API responde com { erro } em algumas rotas e { mensagem } em outras
+const obterMensagemErro = (erro, padrao) => {
+    const dados = erro?.response?.data;
+
+    if (dados?.erro || dados?.mensagem) {
+        return dados.erro ?? dados.mensagem;
+    }
+
+    if (erro?.response?.status === 404) {
+        return "Rota não encontrada no servidor. Verifique o caminho de bloqueios.";
+    }
+
+    if (erro?.response) {
+        return `O servidor respondeu com erro ${erro.response.status}.`;
+    }
+
+    if (erro?.message === "Network Error") {
+        return "Não foi possível conectar ao servidor. Verifique sua conexão.";
+    }
+
+    return padrao;
+};
+
+// Valores dos inputs nativos do navegador ("YYYY-MM-DD" e "HH:mm")
+const paraValorData = (data) =>
+    `${data.getFullYear()}-${doisDigitos(data.getMonth() + 1)}-${doisDigitos(
+        data.getDate()
+    )}`;
+
+const paraValorHora = (data) =>
+    `${doisDigitos(data.getHours())}:${doisDigitos(data.getMinutes())}`;
+
+const estiloInputWeb = {
+    flex: 1,
+    minWidth: 0,
+    border: "none",
+    outline: "none",
+    background: "transparent",
+    fontFamily: "inherit",
+    fontSize: 14,
+    fontWeight: 600,
+    color: "#1E293B",
+    cursor: "pointer",
+};
+
+// Aviso de erro exibido acima do botão de cadastrar
+const estilosErro = StyleSheet.create({
+    caixa: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 8,
+        backgroundColor: "#FEF2F2",
+        borderWidth: 1,
+        borderColor: "#FECACA",
+        borderRadius: 12,
+        padding: 12,
+        marginBottom: 14
+    },
+
+    texto: {
+        flex: 1,
+        fontSize: 13,
+        lineHeight: 19,
+        fontWeight: "600",
+        color: "#DC2626"
+    }
+});
+
+
+/*
+ * Parâmetros esperados na navegação (enviados pela tela Gerenciar agenda):
+ * navigation.navigate("CadastrarBloqueio", { medicoId, nome, especialidade, crm, uf })
+ */
+export default function AdicionarBloqueio({ navigation, route }) {
+
+    const medicoId = Number(
+        route?.params?.medicoId ?? route?.params?.id
+    );
+    const medicoIdentificado = Number.isInteger(medicoId) && medicoId > 0;
 
     const hoje = new Date();
 
@@ -50,6 +144,8 @@ export default function AdicionarBloqueio({ navigation }) {
 
     const [diaInteiro, setDiaInteiro] = useState(false);
     const [seletorAberto, setSeletorAberto] = useState(null);
+    const [salvando, setSalvando] = useState(false);
+    const [erro, setErro] = useState(null);
 
     // Formatação de datas e horários
     const formatarData = (data) => {
@@ -97,6 +193,11 @@ export default function AdicionarBloqueio({ navigation }) {
     const duracaoHoras = Math.floor(duracaoMinutos / 60);
     const duracaoRestante = duracaoMinutos % 60;
 
+    const alterarMotivo = (valor) => {
+        setMotivo(valor);
+        setErro(null);
+    };
+
     // Seleção de data e horário
     const abrirSeletor = (tipo) => {
         setSeletorAberto(tipo);
@@ -107,6 +208,8 @@ export default function AdicionarBloqueio({ navigation }) {
     };
 
     const alterarData = (tipo, novaData) => {
+        setErro(null);
+
         if (tipo === "dataInicio") {
             setDataInicio(novaData);
 
@@ -121,6 +224,8 @@ export default function AdicionarBloqueio({ navigation }) {
     };
 
     const alterarHorario = (tipo, novoHorario) => {
+        setErro(null);
+
         if (tipo === "horaInicio") {
             setHoraInicio(novoHorario);
         } else {
@@ -133,15 +238,56 @@ export default function AdicionarBloqueio({ navigation }) {
     // Alternância de dia inteiro
     const alterarDiaInteiro = (valor) => {
         setDiaInteiro(valor);
+        setErro(null);
     };
 
-    // Validação e cadastro demonstrativo
-    const cadastrarBloqueio = () => {
-        if (!motivo.trim()) {
-            Alert.alert(
-                "Campo obrigatório",
-                "Informe o motivo do bloqueio."
+    // Envia o bloqueio para a API (POST /bloqueiosAgendaMedico)
+    const enviarBloqueio = async () => {
+        if (salvando) return;
+
+        setSalvando(true);
+
+        try {
+            await api.post(ROTA_BLOQUEIOS, {
+                id_medico: medicoId,
+                data_hora_inicio: formatarParaApi(inicioBloqueio),
+                data_hora_fim: formatarParaApi(
+                    fimBloqueio,
+                    diaInteiro ? "59" : "00"
+                ),
+                motivo: motivo.trim()
+            });
+
+            navigation?.goBack?.();
+        } catch (e) {
+            console.error(
+                "Erro ao cadastrar bloqueio:",
+                e.response?.status,
+                e.response?.data ?? e.message
             );
+
+            setErro(
+                obterMensagemErro(
+                    e,
+                    "Ocorreu um erro ao cadastrar o bloqueio."
+                )
+            );
+        } finally {
+            setSalvando(false);
+        }
+    };
+
+    // Valida os campos e cadastra o bloqueio
+    const cadastrarBloqueio = () => {
+        setErro(null);
+
+        if (!medicoIdentificado) {
+            setErro("Volte à tela de agenda e selecione um médico.");
+            return;
+        }
+
+        if (!motivo.trim()) {
+            setErro("Informe o motivo do bloqueio.");
             return;
         }
 
@@ -150,45 +296,93 @@ export default function AdicionarBloqueio({ navigation }) {
             hoje.getMonth(),
             hoje.getDate()
         )) {
-            Alert.alert(
-                "Data inválida",
-                "Não é possível cadastrar um bloqueio em uma data passada."
-            );
+            setErro("Não é possível cadastrar um bloqueio em uma data passada.");
             return;
         }
 
         if (inicioBloqueio >= fimBloqueio) {
-            Alert.alert(
-                "Período inválido",
-                "A data e o horário finais devem ser posteriores aos iniciais."
-            );
+            setErro("A data e o horário finais devem ser posteriores aos iniciais.");
             return;
         }
 
-        Alert.alert(
-            "Confirmar bloqueio",
-            `Deseja cadastrar este bloqueio?\n\nMotivo: ${motivo}\nInício: ${formatarData(dataInicio)} às ${formatarHora(inicioBloqueio)}\nTérmino: ${formatarData(dataFim)} às ${formatarHora(fimBloqueio)}`,
-            [
-                {
-                    text: "Cancelar",
-                    style: "cancel"
-                },
-                {
-                    text: "Cadastrar",
-                    onPress: () => {
-                        Alert.alert(
-                            "Sucesso!",
-                            "Bloqueio cadastrado com sucesso.",
-                            [
-                                {
-                                    text: "OK",
-                                    onPress: () => navigation?.goBack?.()
-                                }
-                            ]
-                        );
-                    }
+        enviarBloqueio();
+    };
+
+    // Campo de data/hora: seletor nativo no celular e input do navegador na web
+    const renderSeletor = (campo) => {
+        const configuracao = {
+            dataInicio: {
+                Icone: CalendarDays,
+                texto: formatarData(dataInicio),
+                tipo: "date",
+                valor: paraValorData(dataInicio),
+                minimo: paraValorData(hoje)
+            },
+            dataFim: {
+                Icone: CalendarDays,
+                texto: formatarData(dataFim),
+                tipo: "date",
+                valor: paraValorData(dataFim),
+                minimo: paraValorData(dataInicio)
+            },
+            horaInicio: {
+                Icone: Clock,
+                texto: formatarHora(horaInicio),
+                tipo: "time",
+                valor: paraValorHora(horaInicio)
+            },
+            horaFim: {
+                Icone: Clock,
+                texto: formatarHora(horaFim),
+                tipo: "time",
+                valor: paraValorHora(horaFim)
+            }
+        }[campo];
+
+        const { Icone } = configuracao;
+
+        if (Platform.OS === "web") {
+            const aoAlterarWeb = (evento) => {
+                const valor = evento.target.value;
+
+                if (!valor) return;
+
+                if (configuracao.tipo === "date") {
+                    const [ano, mes, dia] = valor.split("-").map(Number);
+                    alterarData(campo, new Date(ano, mes - 1, dia));
+                } else {
+                    const [horas, minutos] = valor.split(":").map(Number);
+                    const novoHorario = new Date();
+                    novoHorario.setHours(horas, minutos, 0, 0);
+                    alterarHorario(campo, novoHorario);
                 }
-            ]
+            };
+
+            return (
+                <View style={styles.seletor}>
+                    <Icone size={18} color="#2563EB" />
+
+                    <input
+                        type={configuracao.tipo}
+                        value={configuracao.valor}
+                        min={configuracao.minimo}
+                        onChange={aoAlterarWeb}
+                        style={estiloInputWeb}
+                    />
+                </View>
+            );
+        }
+
+        return (
+            <TouchableOpacity
+                style={styles.seletor}
+                onPress={() => abrirSeletor(campo)}
+            >
+                <Icone size={18} color="#2563EB" />
+                <Text style={styles.valorSeletor}>
+                    {configuracao.texto}
+                </Text>
+            </TouchableOpacity>
         );
     };
 
@@ -241,7 +435,7 @@ export default function AdicionarBloqueio({ navigation }) {
                         placeholder="Ex.: Férias, reunião, compromisso..."
                         placeholderTextColor="#94A3B8"
                         value={motivo}
-                        onChangeText={setMotivo}
+                        onChangeText={alterarMotivo}
                         maxLength={255}
                     />
 
@@ -257,7 +451,7 @@ export default function AdicionarBloqueio({ navigation }) {
                                     styles.sugestao,
                                     motivo === item && styles.sugestaoSelecionada
                                 ]}
-                                onPress={() => setMotivo(item)}
+                                onPress={() => alterarMotivo(item)}
                             >
                                 <Text
                                     style={[
@@ -290,15 +484,7 @@ export default function AdicionarBloqueio({ navigation }) {
                                 Data inicial
                             </Text>
 
-                            <TouchableOpacity
-                                style={styles.seletor}
-                                onPress={() => abrirSeletor("dataInicio")}
-                            >
-                                <CalendarDays size={18} color="#2563EB" />
-                                <Text style={styles.valorSeletor}>
-                                    {formatarData(dataInicio)}
-                                </Text>
-                            </TouchableOpacity>
+                            {renderSeletor("dataInicio")}
                         </View>
 
                         <View style={styles.campoData}>
@@ -306,15 +492,7 @@ export default function AdicionarBloqueio({ navigation }) {
                                 Data final
                             </Text>
 
-                            <TouchableOpacity
-                                style={styles.seletor}
-                                onPress={() => abrirSeletor("dataFim")}
-                            >
-                                <CalendarDays size={18} color="#2563EB" />
-                                <Text style={styles.valorSeletor}>
-                                    {formatarData(dataFim)}
-                                </Text>
-                            </TouchableOpacity>
+                            {renderSeletor("dataFim")}
                         </View>
 
                     </View>
@@ -366,15 +544,7 @@ export default function AdicionarBloqueio({ navigation }) {
                                     Horário inicial
                                 </Text>
 
-                                <TouchableOpacity
-                                    style={styles.seletor}
-                                    onPress={() => abrirSeletor("horaInicio")}
-                                >
-                                    <Clock size={18} color="#2563EB" />
-                                    <Text style={styles.valorSeletor}>
-                                        {formatarHora(horaInicio)}
-                                    </Text>
-                                </TouchableOpacity>
+                                {renderSeletor("horaInicio")}
                             </View>
 
                             <View style={styles.campoData}>
@@ -382,15 +552,7 @@ export default function AdicionarBloqueio({ navigation }) {
                                     Horário final
                                 </Text>
 
-                                <TouchableOpacity
-                                    style={styles.seletor}
-                                    onPress={() => abrirSeletor("horaFim")}
-                                >
-                                    <Clock size={18} color="#2563EB" />
-                                    <Text style={styles.valorSeletor}>
-                                        {formatarHora(horaFim)}
-                                    </Text>
-                                </TouchableOpacity>
+                                {renderSeletor("horaFim")}
                             </View>
 
                         </View>
@@ -441,22 +603,42 @@ export default function AdicionarBloqueio({ navigation }) {
 
                 </View>
 
+                {/* ERRO */}
+                {erro && (
+                    <View style={estilosErro.caixa}>
+                        <CircleAlert size={18} color="#DC2626" />
+
+                        <Text style={estilosErro.texto}>
+                            {erro}
+                        </Text>
+                    </View>
+                )}
+
                 {/* BOTÕES */}
                 <View style={styles.acoes}>
 
                     <TouchableOpacity
-                        style={styles.botaoCadastrar}
+                        style={[
+                            styles.botaoCadastrar,
+                            salvando && { opacity: 0.6 }
+                        ]}
                         onPress={cadastrarBloqueio}
+                        disabled={salvando}
                     >
-                        <Plus size={20} color="#FFFFFF" />
+                        {salvando ? (
+                            <ActivityIndicator size="small" color="#FFFFFF" />
+                        ) : (
+                            <Plus size={20} color="#FFFFFF" />
+                        )}
                         <Text style={styles.textoBotaoCadastrar}>
-                            Cadastrar bloqueio
+                            {salvando ? "Cadastrando..." : "Cadastrar bloqueio"}
                         </Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
                         style={styles.botaoCancelar}
                         onPress={() => navigation?.goBack?.()}
+                        disabled={salvando}
                     >
                         <Text style={styles.textoBotaoCancelar}>
                             Cancelar
@@ -468,7 +650,7 @@ export default function AdicionarBloqueio({ navigation }) {
             </ScrollView>
 
             {/* SELETORES NATIVOS */}
-            {seletorAberto && (
+            {Platform.OS !== "web" && seletorAberto && (
                 <DateTimePicker
                     value={
                         seletorAberto === "dataInicio" ? dataInicio :
