@@ -474,7 +474,7 @@ export default function GerenciarAgendaMedico({
     };
 
     const editarBloqueio = (item) => {
-        navigation.navigate("EditarBloqueio", {
+        navigation.navigate("EditarBloqueioAgenda", {
             bloqueio: item,
             ...parametrosMedico,
         });
