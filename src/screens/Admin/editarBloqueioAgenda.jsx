@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   View,
@@ -7,9 +6,10 @@ import {
   TouchableOpacity,
   ScrollView,
   Switch,
-  Alert,
   Platform,
   StatusBar,
+  ActivityIndicator,
+  StyleSheet,
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import {
@@ -22,7 +22,13 @@ import {
   Stethoscope,
 } from "lucide-react-native";
 
+import { api } from "../../services/api";
 import styles from "../../styles/Admin/editarBloqueioAgenda";
+
+// Caminho em que o router de bloqueios de agenda está montado no index.js do backend
+const ROTA_BLOQUEIOS = "/bloqueiosAgendaMedico";
+
+const ehWeb = Platform.OS === "web";
 
 const motivosSugeridos = [
   "Compromisso pessoal",
@@ -32,21 +38,54 @@ const motivosSugeridos = [
   "Indisponibilidade",
 ];
 
-const bloqueioExemplo = {
-  id: 24,
-  motivo: "Compromisso pessoal",
-  data_hora_inicio: "2026-11-10 08:00:00",
-  data_hora_fim: "2026-11-10 12:00:00",
-  ativo: true,
+const estilosLocais = StyleSheet.create({
+  erroCaixa: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    backgroundColor: "#FEF2F2",
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+  },
+  erroTexto: {
+    flex: 1,
+    color: "#B91C1C",
+    fontSize: 13,
+    lineHeight: 18,
+  },
+});
+
+// Estilo dos <input> nativos do navegador (usados apenas na web)
+const estiloInputWeb = {
+  flex: 1,
+  minWidth: 0,
+  border: "none",
+  outline: "none",
+  background: "transparent",
+  padding: 0,
+  fontSize: 15,
+  fontFamily: "inherit",
+  color: "#0F172A",
 };
 
+const dois = (n) => String(n).padStart(2, "0");
+
+// Aceita "2026-11-10 08:00:00" e ISO com fuso ("2026-11-10T11:00:00.000Z")
 function converterData(valor) {
   if (!valor) return new Date();
 
+  const texto = String(valor);
+
+  if (/Z$|[+-]\d{2}:\d{2}$/.test(texto)) {
+    return new Date(texto);
+  }
+
   // Evita interpretações de fuso horário ao receber DATETIME do MySQL.
-  const partes = String(valor).replace("T", " ").split(" ");
-  const [ano, mes, dia] = partes[0].split("-").map(Number);
-  const [hora = "00:00:00"] = partes.slice(1);
+  const [data, hora = "00:00:00"] = texto.replace("T", " ").split(" ");
+  const [ano, mes, dia] = data.split("-").map(Number);
   const [h, m, s] = hora.split(":").map(Number);
 
   return new Date(ano, mes - 1, dia, h || 0, m || 0, s || 0);
@@ -54,12 +93,7 @@ function converterData(valor) {
 
 function combinarDataHora(data, hora) {
   const resultado = new Date(data);
-  resultado.setHours(
-    hora.getHours(),
-    hora.getMinutes(),
-    0,
-    0
-  );
+  resultado.setHours(hora.getHours(), hora.getMinutes(), 0, 0);
   return resultado;
 }
 
@@ -79,75 +113,133 @@ function formatarDataHora(data) {
 }
 
 function formatarParaBanco(data) {
-  const ano = data.getFullYear();
-  const mes = String(data.getMonth() + 1).padStart(2, "0");
-  const dia = String(data.getDate()).padStart(2, "0");
-  const hora = String(data.getHours()).padStart(2, "0");
-  const minuto = String(data.getMinutes()).padStart(2, "0");
-  const segundo = String(data.getSeconds()).padStart(2, "0");
+  return (
+    `${data.getFullYear()}-${dois(data.getMonth() + 1)}-${dois(data.getDate())} ` +
+    `${dois(data.getHours())}:${dois(data.getMinutes())}:${dois(data.getSeconds())}`
+  );
+}
 
-  return `${ano}-${mes}-${dia} ${hora}:${minuto}:${segundo}`;
+// Formatos exigidos pelos <input type="date"> e <input type="time"> do navegador
+const paraInputData = (data) =>
+  `${data.getFullYear()}-${dois(data.getMonth() + 1)}-${dois(data.getDate())}`;
+
+const paraInputHora = (data) => `${dois(data.getHours())}:${dois(data.getMinutes())}`;
+
+function inicioDoDia(data) {
+  const resultado = new Date(data);
+  resultado.setHours(0, 0, 0, 0);
+  return resultado;
+}
+
+// A API responde com { erro } em algumas rotas e { mensagem } em outras
+function obterMensagemErro(erro, padrao) {
+  const dados = erro?.response?.data;
+
+  if (dados?.erro || dados?.mensagem) {
+    return dados.erro ?? dados.mensagem;
+  }
+
+  if (erro?.response) {
+    return `O servidor respondeu com erro ${erro.response.status}.`;
+  }
+
+  if (erro?.message === "Network Error") {
+    return "Não foi possível conectar ao servidor. Verifique sua conexão.";
+  }
+
+  return padrao;
+}
+
+// Campo de data/hora para o navegador (o DateTimePicker não funciona na web)
+function InputWeb({ tipo, valor, minimo, aoAlterar }) {
+  const alterar = (evento) => {
+    const texto = evento.target.value;
+
+    if (!texto) return;
+
+    const novo = new Date(valor);
+
+    if (tipo === "date") {
+      const [ano, mes, dia] = texto.split("-").map(Number);
+      novo.setFullYear(ano, mes - 1, dia);
+    } else {
+      const [hora, minuto] = texto.split(":").map(Number);
+      novo.setHours(hora, minuto, 0, 0);
+    }
+
+    aoAlterar(novo);
+  };
+
+  return (
+    <input
+      type={tipo}
+      value={tipo === "date" ? paraInputData(valor) : paraInputHora(valor)}
+      min={tipo === "date" && minimo ? paraInputData(minimo) : undefined}
+      onChange={alterar}
+      style={estiloInputWeb}
+    />
+  );
 }
 
 export default function EditarBloqueio({ navigation, route }) {
-  const bloqueio = route?.params?.bloqueio || bloqueioExemplo;
+  const bloqueio = route?.params?.bloqueio ?? {};
+  const nomeMedico = route?.params?.nome;
 
-  const [motivo, setMotivo] = useState("");
-  const [dataInicio, setDataInicio] = useState(new Date());
-  const [dataFim, setDataFim] = useState(new Date());
-  const [horaInicio, setHoraInicio] = useState(new Date());
-  const [horaFim, setHoraFim] = useState(new Date());
-  const [diaInteiro, setDiaInteiro] = useState(false);
+  const medicoId = Number(bloqueio.medico_id ?? route?.params?.medicoId);
+  const ativo =
+    bloqueio.ativo === 1 || bloqueio.ativo === true || bloqueio.ativo === "1";
+
+  const original = useMemo(
+    () => ({
+      inicio: converterData(bloqueio.data_hora_inicio),
+      fim: converterData(bloqueio.data_hora_fim),
+    }),
+    [bloqueio]
+  );
+
+  const [motivo, setMotivo] = useState(bloqueio.motivo || "");
+  const [dataInicio, setDataInicio] = useState(original.inicio);
+  const [dataFim, setDataFim] = useState(original.fim);
+  const [horaInicio, setHoraInicio] = useState(original.inicio);
+  const [horaFim, setHoraFim] = useState(original.fim);
+  const [diaInteiro, setDiaInteiro] = useState(
+    original.inicio.getHours() === 0 &&
+      original.inicio.getMinutes() === 0 &&
+      original.fim.getHours() === 23 &&
+      original.fim.getMinutes() === 59
+  );
 
   const [seletor, setSeletor] = useState(null);
-  const [carregado, setCarregado] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
 
+  const inicioBloqueio = useMemo(
+    () =>
+      combinarDataHora(
+        dataInicio,
+        diaInteiro ? new Date(0, 0, 0, 0, 0) : horaInicio
+      ),
+    [dataInicio, horaInicio, diaInteiro]
+  );
+
+  const fimBloqueio = useMemo(
+    () =>
+      combinarDataHora(
+        dataFim,
+        diaInteiro ? new Date(0, 0, 0, 23, 59) : horaFim
+      ),
+    [dataFim, horaFim, diaInteiro]
+  );
+
+  const alteracoes =
+    motivo.trim() !== (bloqueio.motivo || "") ||
+    inicioBloqueio.getTime() !== original.inicio.getTime() ||
+    fimBloqueio.getTime() !== original.fim.getTime();
+
+  // A mensagem de erro some assim que o usuário altera qualquer campo
   useEffect(() => {
-    const inicio = converterData(bloqueio.data_hora_inicio);
-    const fim = converterData(bloqueio.data_hora_fim);
-
-    setMotivo(bloqueio.motivo || "");
-    setDataInicio(inicio);
-    setDataFim(fim);
-    setHoraInicio(inicio);
-    setHoraFim(fim);
-
-    setDiaInteiro(
-      inicio.getHours() === 0 &&
-      inicio.getMinutes() === 0 &&
-      fim.getHours() === 23 &&
-      fim.getMinutes() === 59
-    );
-
-    setCarregado(true);
-  }, [bloqueio]);
-
-  const inicioBloqueio = useMemo(() => {
-    return combinarDataHora(
-      dataInicio,
-      diaInteiro ? new Date(0, 0, 0, 0, 0) : horaInicio
-    );
-  }, [dataInicio, horaInicio, diaInteiro]);
-
-  const fimBloqueio = useMemo(() => {
-    return combinarDataHora(
-      dataFim,
-      diaInteiro ? new Date(0, 0, 0, 23, 59) : horaFim
-    );
-  }, [dataFim, horaFim, diaInteiro]);
-
-  const alteracoes = useMemo(() => {
-    if (!carregado) return false;
-
-    const inicioOriginal = converterData(bloqueio.data_hora_inicio);
-    const fimOriginal = converterData(bloqueio.data_hora_fim);
-
-    return (
-      motivo.trim() !== (bloqueio.motivo || "") ||
-      inicioBloqueio.getTime() !== inicioOriginal.getTime() ||
-      fimBloqueio.getTime() !== fimOriginal.getTime()
-    );
-  }, [carregado, bloqueio, motivo, inicioBloqueio, fimBloqueio]);
+    setErro("");
+  }, [motivo, inicioBloqueio, fimBloqueio]);
 
   function atualizarData(valor, tipo) {
     setSeletor(null);
@@ -157,98 +249,102 @@ export default function EditarBloqueio({ navigation, route }) {
     if (tipo === "dataInicio") {
       setDataInicio(valor);
 
-      if (valor > dataFim) {
+      if (inicioDoDia(valor) > inicioDoDia(dataFim)) {
         setDataFim(valor);
       }
     }
 
-    if (tipo === "dataFim") {
-      setDataFim(valor);
-    }
-
-    if (tipo === "horaInicio") {
-      setHoraInicio(valor);
-    }
-
-    if (tipo === "horaFim") {
-      setHoraFim(valor);
-    }
+    if (tipo === "dataFim") setDataFim(valor);
+    if (tipo === "horaInicio") setHoraInicio(valor);
+    if (tipo === "horaFim") setHoraFim(valor);
   }
 
+  // Retorna a mensagem de erro, ou "" quando o formulário é válido
   function validarFormulario() {
-    if (!motivo.trim()) {
-      Alert.alert("Atenção", "Informe o motivo do bloqueio.");
-      return false;
+    if (!ativo) {
+      return "Este bloqueio está inativo. Ative-o antes de editar.";
     }
 
-    if (dataInicio < new Date(new Date().setHours(0, 0, 0, 0))) {
-      Alert.alert(
-        "Data inválida",
-        "A data inicial não pode ser anterior ao dia atual."
-      );
-      return false;
+    if (!motivo.trim()) {
+      return "Informe o motivo do bloqueio.";
+    }
+
+    // Só exige data futura se o início foi alterado (permite corrigir bloqueios em andamento)
+    if (
+      inicioBloqueio.getTime() !== original.inicio.getTime() &&
+      inicioDoDia(dataInicio) < inicioDoDia(new Date())
+    ) {
+      return "A data inicial não pode ser anterior ao dia atual.";
     }
 
     if (inicioBloqueio >= fimBloqueio) {
-      Alert.alert(
-        "Período inválido",
-        "A data e o horário de término devem ser posteriores ao início."
-      );
-      return false;
+      return "A data e o horário de término devem ser posteriores ao início.";
     }
 
-    return true;
+    if (!alteracoes) {
+      return "Você não modificou nenhuma informação deste bloqueio.";
+    }
+
+    return "";
   }
 
-  function salvarAlteracoes() {
-    if (!validarFormulario()) return;
+  async function salvarAlteracoes() {
+    if (salvando) return;
 
-    if (!alteracoes) {
-      Alert.alert(
-        "Nenhuma alteração",
-        "Você não modificou nenhuma informação deste bloqueio."
-      );
+    const mensagem = validarFormulario();
+
+    if (mensagem) {
+      setErro(mensagem);
       return;
     }
 
-    const dadosAtualizados = {
-      ...bloqueio,
-      motivo: motivo.trim(),
-      data_hora_inicio: formatarParaBanco(inicioBloqueio),
-      data_hora_fim: formatarParaBanco(fimBloqueio),
-    };
+    setSalvando(true);
+    setErro("");
 
-    Alert.alert(
-      "Salvar alterações?",
-      "Deseja realmente atualizar as informações deste bloqueio?",
-      [
-        {
-          text: "Continuar editando",
-          style: "cancel",
-        },
-        {
-          text: "Salvar",
-          onPress: () => {
-            // Simulação local. A integração com a API será feita depois.
-            Alert.alert(
-              "Alterações salvas!",
-              "As informações do bloqueio foram atualizadas.",
-              [
-                {
-                  text: "Voltar",
-                  onPress: () => navigation.goBack(),
-                },
-              ]
-            );
+    try {
+      await api.put(`${ROTA_BLOQUEIOS}/${bloqueio.id}`, {
+        id_medico: medicoId,
+        data_hora_inicio: formatarParaBanco(inicioBloqueio),
+        data_hora_fim: formatarParaBanco(fimBloqueio),
+        motivo: motivo.trim(),
+      });
 
-            console.log("Bloqueio atualizado:", dadosAtualizados);
-          },
-        },
-      ]
-    );
+      // A tela de gerenciamento recarrega a lista ao receber foco
+      navigation.goBack();
+    } catch (e) {
+      console.error(
+        "Erro ao editar bloqueio:",
+        e.response?.status,
+        e.response?.data ?? e.message
+      );
+
+      setErro(obterMensagemErro(e, "Não foi possível salvar as alterações."));
+    } finally {
+      setSalvando(false);
+    }
   }
 
-  if (!carregado) return null;
+  if (!bloqueio.id) {
+    return (
+      <View style={styles.container}>
+        <ScrollView contentContainerStyle={styles.conteudo}>
+          <View style={estilosLocais.erroCaixa}>
+            <AlertCircle size={16} color="#B91C1C" />
+            <Text style={estilosLocais.erroTexto}>
+              Bloqueio não identificado. Volte à lista e selecione um bloqueio.
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={styles.botaoCancelar}
+            onPress={() => navigation.goBack()}
+          >
+            <Text style={styles.textoBotaoCancelar}>Voltar</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -283,36 +379,32 @@ export default function EditarBloqueio({ navigation, route }) {
 
           <View style={styles.identificacaoTexto}>
             <Text style={styles.identificacaoTitulo}>
-              Bloqueio #{String(bloqueio.id || 24).padStart(3, "0")}
+              Bloqueio #{String(bloqueio.id).padStart(3, "0")}
             </Text>
-            <Text style={styles.identificacaoDescricao}>
-              Gerenciamento da agenda médica
-            </Text>
+            {nomeMedico ? (
+              <Text style={styles.identificacaoDescricao}>{nomeMedico}</Text>
+            ) : null}
           </View>
 
           <View
             style={[
               styles.status,
-              bloqueio.ativo
-                ? styles.statusAtivo
-                : styles.statusInativo,
+              ativo ? styles.statusAtivo : styles.statusInativo,
             ]}
           >
             <View
               style={[
                 styles.statusPonto,
-                bloqueio.ativo
-                  ? styles.pontoAtivo
-                  : styles.pontoInativo,
+                ativo ? styles.pontoAtivo : styles.pontoInativo,
               ]}
             />
             <Text
               style={[
                 styles.statusTexto,
-                !bloqueio.ativo && styles.statusTextoInativo,
+                !ativo && styles.statusTextoInativo,
               ]}
             >
-              {bloqueio.ativo ? "Ativo" : "Inativo"}
+              {ativo ? "Ativo" : "Inativo"}
             </Text>
           </View>
         </View>
@@ -344,9 +436,7 @@ export default function EditarBloqueio({ navigation, route }) {
             textAlignVertical="top"
           />
 
-          <Text style={styles.contador}>
-            {motivo.length}/255 caracteres
-          </Text>
+          <Text style={styles.contador}>{motivo.length}/255 caracteres</Text>
 
           <Text style={styles.labelSugestoes}>Sugestões rápidas</Text>
 
@@ -357,10 +447,7 @@ export default function EditarBloqueio({ navigation, route }) {
               return (
                 <TouchableOpacity
                   key={item}
-                  style={[
-                    styles.chip,
-                    selecionado && styles.chipSelecionado,
-                  ]}
+                  style={[styles.chip, selecionado && styles.chipSelecionado]}
                   onPress={() => setMotivo(item)}
                 >
                   <Text
@@ -393,38 +480,56 @@ export default function EditarBloqueio({ navigation, route }) {
 
           <Text style={styles.label}>Data de início</Text>
 
-          <TouchableOpacity
-            style={styles.campoData}
-            onPress={() => setSeletor("dataInicio")}
-          >
-            <CalendarDays size={19} color="#64748B" />
-            <Text style={styles.valorCampo}>
-              {formatarData(dataInicio)}
-            </Text>
-            <Text style={styles.editarCampo}>Alterar</Text>
-          </TouchableOpacity>
+          {ehWeb ? (
+            <View style={styles.campoData}>
+              <CalendarDays size={19} color="#64748B" />
+              <InputWeb
+                tipo="date"
+                valor={dataInicio}
+                minimo={new Date()}
+                aoAlterar={(valor) => atualizarData(valor, "dataInicio")}
+              />
+            </View>
+          ) : (
+            <TouchableOpacity
+              style={styles.campoData}
+              onPress={() => setSeletor("dataInicio")}
+            >
+              <CalendarDays size={19} color="#64748B" />
+              <Text style={styles.valorCampo}>{formatarData(dataInicio)}</Text>
+              <Text style={styles.editarCampo}>Alterar</Text>
+            </TouchableOpacity>
+          )}
 
           <Text style={styles.label}>Data de término</Text>
 
-          <TouchableOpacity
-            style={styles.campoData}
-            onPress={() => setSeletor("dataFim")}
-          >
-            <CalendarDays size={19} color="#64748B" />
-            <Text style={styles.valorCampo}>
-              {formatarData(dataFim)}
-            </Text>
-            <Text style={styles.editarCampo}>Alterar</Text>
-          </TouchableOpacity>
+          {ehWeb ? (
+            <View style={styles.campoData}>
+              <CalendarDays size={19} color="#64748B" />
+              <InputWeb
+                tipo="date"
+                valor={dataFim}
+                minimo={dataInicio}
+                aoAlterar={(valor) => atualizarData(valor, "dataFim")}
+              />
+            </View>
+          ) : (
+            <TouchableOpacity
+              style={styles.campoData}
+              onPress={() => setSeletor("dataFim")}
+            >
+              <CalendarDays size={19} color="#64748B" />
+              <Text style={styles.valorCampo}>{formatarData(dataFim)}</Text>
+              <Text style={styles.editarCampo}>Alterar</Text>
+            </TouchableOpacity>
+          )}
 
           <View style={styles.divisor} />
 
           {/* Dia inteiro */}
           <View style={styles.linhaDiaInteiro}>
             <View style={styles.diaInteiroTexto}>
-              <Text style={styles.tituloDiaInteiro}>
-                Bloquear dia inteiro
-              </Text>
+              <Text style={styles.tituloDiaInteiro}>Bloquear dia inteiro</Text>
               <Text style={styles.descricaoDiaInteiro}>
                 Indisponibilidade durante todo o dia
               </Text>
@@ -442,28 +547,52 @@ export default function EditarBloqueio({ navigation, route }) {
             <View style={styles.horarios}>
               <View style={styles.horarioItem}>
                 <Text style={styles.label}>Horário inicial</Text>
-                <TouchableOpacity
-                  style={styles.campoHorario}
-                  onPress={() => setSeletor("horaInicio")}
-                >
-                  <Clock3 size={18} color="#64748B" />
-                  <Text style={styles.valorCampo}>
-                    {formatarHora(horaInicio)}
-                  </Text>
-                </TouchableOpacity>
+
+                {ehWeb ? (
+                  <View style={styles.campoHorario}>
+                    <Clock3 size={18} color="#64748B" />
+                    <InputWeb
+                      tipo="time"
+                      valor={horaInicio}
+                      aoAlterar={(valor) => atualizarData(valor, "horaInicio")}
+                    />
+                  </View>
+                ) : (
+                  <TouchableOpacity
+                    style={styles.campoHorario}
+                    onPress={() => setSeletor("horaInicio")}
+                  >
+                    <Clock3 size={18} color="#64748B" />
+                    <Text style={styles.valorCampo}>
+                      {formatarHora(horaInicio)}
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
 
               <View style={styles.horarioItem}>
                 <Text style={styles.label}>Horário final</Text>
-                <TouchableOpacity
-                  style={styles.campoHorario}
-                  onPress={() => setSeletor("horaFim")}
-                >
-                  <Clock3 size={18} color="#64748B" />
-                  <Text style={styles.valorCampo}>
-                    {formatarHora(horaFim)}
-                  </Text>
-                </TouchableOpacity>
+
+                {ehWeb ? (
+                  <View style={styles.campoHorario}>
+                    <Clock3 size={18} color="#64748B" />
+                    <InputWeb
+                      tipo="time"
+                      valor={horaFim}
+                      aoAlterar={(valor) => atualizarData(valor, "horaFim")}
+                    />
+                  </View>
+                ) : (
+                  <TouchableOpacity
+                    style={styles.campoHorario}
+                    onPress={() => setSeletor("horaFim")}
+                  >
+                    <Clock3 size={18} color="#64748B" />
+                    <Text style={styles.valorCampo}>
+                      {formatarHora(horaFim)}
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
           )}
@@ -509,6 +638,14 @@ export default function EditarBloqueio({ navigation, route }) {
           )}
         </View>
 
+        {/* Erro */}
+        {erro ? (
+          <View style={estilosLocais.erroCaixa} accessibilityRole="alert">
+            <AlertCircle size={16} color="#B91C1C" />
+            <Text style={estilosLocais.erroTexto}>{erro}</Text>
+          </View>
+        ) : null}
+
         {/* Botões */}
         <TouchableOpacity
           style={[
@@ -516,29 +653,30 @@ export default function EditarBloqueio({ navigation, route }) {
             !alteracoes && styles.botaoSalvarSemAlteracao,
           ]}
           onPress={salvarAlteracoes}
+          disabled={salvando}
+          activeOpacity={0.8}
         >
-          <Check size={19} color="#FFFFFF" />
+          {salvando ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Check size={19} color="#FFFFFF" />
+          )}
           <Text style={styles.textoBotaoSalvar}>
-            Salvar alterações
+            {salvando ? "Salvando..." : "Salvar alterações"}
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.botaoCancelar}
           onPress={() => navigation.goBack()}
+          disabled={salvando}
         >
           <Text style={styles.textoBotaoCancelar}>Cancelar</Text>
         </TouchableOpacity>
-
-        <View style={styles.rodape}>
-          <Text style={styles.textoRodape}>
-            As alterações serão aplicadas à agenda do médico.
-          </Text>
-        </View>
       </ScrollView>
 
-      {/* Seletores de data e horário */}
-      {seletor && (
+      {/* Seletores de data e horário (Android e iOS) */}
+      {!ehWeb && seletor && (
         <DateTimePicker
           value={
             seletor === "dataInicio"
@@ -550,14 +688,12 @@ export default function EditarBloqueio({ navigation, route }) {
               : horaFim
           }
           mode={
-            seletor === "dataInicio" || seletor === "dataFim"
-              ? "date"
-              : "time"
+            seletor === "dataInicio" || seletor === "dataFim" ? "date" : "time"
           }
           display={Platform.OS === "ios" ? "spinner" : "default"}
           minimumDate={
             seletor === "dataInicio"
-              ? new Date(new Date().setHours(0, 0, 0, 0))
+              ? inicioDoDia(new Date())
               : seletor === "dataFim"
               ? dataInicio
               : undefined
