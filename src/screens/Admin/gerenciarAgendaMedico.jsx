@@ -33,6 +33,9 @@ import styles from "../../styles/Admin/gerenciarAgendaMedico";
 // Caminho em que o router de disponibilidades está montado no index.js do backend
 const ROTA_DISPONIBILIDADES = "/disponibilidadesMedicos";
 
+// Caminho em que o router de bloqueios de agenda está montado no index.js do backend
+const ROTA_BLOQUEIOS = "/bloqueiosAgendaMedico";
+
 // dia_semana no banco: 0 = domingo ... 6 = sábado (a lista é exibida de segunda a domingo)
 const diasSemana = [
     { valor: 1, nome: "Segunda-feira", abreviacao: "SEG" },
@@ -105,7 +108,7 @@ const obterMensagemErro = (erro, padrao) => {
     return padrao;
 };
 
-/* ---------- Bloqueios da agenda (dados fictícios, sem API) ---------- */
+/* ---------- Bloqueios da agenda ---------- */
 const abas = [
     { label: "Disponibilidades", value: "disponibilidades", icone: CalendarDays },
     { label: "Bloqueios", value: "bloqueios", icone: CalendarOff },
@@ -120,54 +123,6 @@ const filtrosBloqueio = [
 const MESES_ABREVIADOS = [
     "JAN", "FEV", "MAR", "ABR", "MAI", "JUN",
     "JUL", "AGO", "SET", "OUT", "NOV", "DEZ",
-];
-
-const bloqueiosIniciais = [
-    {
-        id: 1,
-        motivo: "Consulta médica pessoal",
-        data: "2026-11-05",
-        hora_inicio: "13:00",
-        hora_fim: "15:30",
-        dia_inteiro: false,
-        ativo: 1,
-    },
-    {
-        id: 2,
-        motivo: "Congresso de Dermatologia",
-        data: "2026-11-12",
-        hora_inicio: "08:00",
-        hora_fim: "18:00",
-        dia_inteiro: false,
-        ativo: 1,
-    },
-    {
-        id: 3,
-        motivo: "Feriado: Dia da Consciência Negra",
-        data: "2026-11-20",
-        hora_inicio: "00:00",
-        hora_fim: "23:59",
-        dia_inteiro: true,
-        ativo: 1,
-    },
-    {
-        id: 4,
-        motivo: "Manutenção do consultório",
-        data: "2026-11-27",
-        hora_inicio: "08:00",
-        hora_fim: "12:00",
-        dia_inteiro: false,
-        ativo: 0,
-    },
-    {
-        id: 5,
-        motivo: "Férias",
-        data: "2026-12-24",
-        hora_inicio: "00:00",
-        hora_fim: "23:59",
-        dia_inteiro: true,
-        ativo: 0,
-    },
 ];
 
 // "2026-11-12" -> { ano: 2026, mes: 11, dia: 12 } (sem usar Date, evita problemas de fuso)
@@ -201,12 +156,65 @@ const formatarDataComDia = (data) => {
         : formatarData(data);
 };
 
-const descreverHorarioBloqueio = (bloqueio) =>
-    bloqueio.dia_inteiro
-        ? "Dia inteiro"
-        : `${formatarHorario(bloqueio.hora_inicio)} às ${formatarHorario(
-              bloqueio.hora_fim
-          )}`;
+// Extrai { data: "YYYY-MM-DD", hora: "HH:mm" } de um DATETIME devolvido pela API.
+// Aceita "2026-11-12 08:00:00" e ISO com fuso ("2026-11-12T11:00:00.000Z").
+const extrairDataHora = (valor) => {
+    if (!valor) return null;
+
+    const texto = String(valor);
+
+    if (/Z$|[+-]\d{2}:\d{2}$/.test(texto)) {
+        const data = new Date(texto);
+
+        if (Number.isNaN(data.getTime())) return null;
+
+        const dois = (n) => String(n).padStart(2, "0");
+
+        return {
+            data: `${data.getFullYear()}-${dois(data.getMonth() + 1)}-${dois(
+                data.getDate()
+            )}`,
+            hora: `${dois(data.getHours())}:${dois(data.getMinutes())}`,
+        };
+    }
+
+    const partes = texto.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
+
+    return partes ? { data: partes[1], hora: partes[2] } : null;
+};
+
+// A API devolve data_hora_inicio / data_hora_fim; a tela trabalha com data + horários
+const normalizarBloqueio = (bloqueio) => {
+    const inicio = extrairDataHora(bloqueio.data_hora_inicio);
+    const fim = extrairDataHora(bloqueio.data_hora_fim);
+    const mesmoDia = Boolean(inicio && fim && inicio.data === fim.data);
+
+    return {
+        ...bloqueio,
+        data: inicio?.data ?? "",
+        hora_inicio: inicio?.hora ?? "",
+        data_fim: fim?.data ?? inicio?.data ?? "",
+        hora_fim: fim?.hora ?? "",
+        dia_inteiro: mesmoDia && inicio.hora === "00:00" && fim.hora === "23:59",
+    };
+};
+
+const descreverHorarioBloqueio = (bloqueio) => {
+    if (bloqueio.dia_inteiro) return "Dia inteiro";
+
+    // Bloqueio que atravessa mais de um dia
+    if (bloqueio.data_fim && bloqueio.data_fim !== bloqueio.data) {
+        return `${formatarData(bloqueio.data).slice(0, 5)} ${formatarHorario(
+            bloqueio.hora_inicio
+        )} até ${formatarData(bloqueio.data_fim).slice(0, 5)} ${formatarHorario(
+            bloqueio.hora_fim
+        )}`;
+    }
+
+    return `${formatarHorario(bloqueio.hora_inicio)} às ${formatarHorario(
+        bloqueio.hora_fim
+    )}`;
+};
 
 const ordenarBloqueios = (lista) =>
     [...lista].sort((a, b) => {
@@ -243,9 +251,13 @@ export default function GerenciarAgendaMedico({
     // Confirmação de ativar/desativar: { item, ativar }
     const [acaoPendente, setAcaoPendente] = useState(null);
 
-    // Aba ativa e estados locais da seção de bloqueios (dados fictícios)
+    // Aba ativa e estados da seção de bloqueios
     const [abaAtiva, setAbaAtiva] = useState("disponibilidades");
-    const [bloqueios, setBloqueios] = useState(bloqueiosIniciais);
+    const [bloqueios, setBloqueios] = useState([]);
+    const [carregandoBloqueios, setCarregandoBloqueios] = useState(true);
+    const [processandoBloqueioId, setProcessandoBloqueioId] = useState(null);
+    const [erroAcaoBloqueio, setErroAcaoBloqueio] = useState("");
+    const [erroBloqueios, setErroBloqueios] = useState("");
     const [filtroBloqueio, setFiltroBloqueio] = useState("todos");
     const [bloqueioPendente, setBloqueioPendente] = useState(null);
 
@@ -305,6 +317,45 @@ export default function GerenciarAgendaMedico({
         useCallback(() => {
             carregarDisponibilidades();
         }, [carregarDisponibilidades])
+    );
+
+    const carregarBloqueios = useCallback(async () => {
+        if (!medicoIdentificado) {
+            setCarregandoBloqueios(false);
+            return;
+        }
+
+        try {
+            const resposta = await api.get(ROTA_BLOQUEIOS, {
+                params: { id_medico: medicoId },
+            });
+
+            setBloqueios(
+                Array.isArray(resposta.data)
+                    ? ordenarBloqueios(resposta.data.map(normalizarBloqueio))
+                    : []
+            );
+            setErroBloqueios("");
+        } catch (e) {
+            console.error(
+                "Erro ao listar bloqueios:",
+                e.response?.status,
+                e.response?.data ?? e.message
+            );
+
+            setErroBloqueios(
+                obterMensagemErro(e, "Não foi possível carregar os bloqueios.")
+            );
+        } finally {
+            setCarregandoBloqueios(false);
+        }
+    }, [medicoId, medicoIdentificado]);
+
+    // Recarrega os bloqueios sempre que a tela volta a receber foco
+    useFocusEffect(
+        useCallback(() => {
+            carregarBloqueios();
+        }, [carregarBloqueios])
     );
 
     const disponibilidadesFiltradas = disponibilidades.filter((item) => {
@@ -408,7 +459,7 @@ export default function GerenciarAgendaMedico({
         });
     };
 
-    /* ---------- Bloqueios (estado local, sem API) ---------- */
+    /* ---------- Bloqueios ---------- */
     const parametrosMedico = {
         medicoId,
         nome: medico.nome ?? primeiraDisponibilidade?.nome_medico,
@@ -429,15 +480,37 @@ export default function GerenciarAgendaMedico({
         });
     };
 
-    const alterarStatusBloqueio = (id, ativo) => {
-        setBloqueios((atuais) =>
-            atuais.map((item) =>
-                item.id === id ? { ...item, ativo: ativo ? 1 : 0 } : item
-            )
-        );
+    // PATCH /bloqueiosAgendaMedico/:id/status  { ativo: boolean }
+    const alterarStatusBloqueio = async (id, ativo) => {
+        setProcessandoBloqueioId(id);
+        setErroAcaoBloqueio("");
+
+        try {
+            await api.patch(`${ROTA_BLOQUEIOS}/${id}/status`, { ativo });
+
+            await carregarBloqueios();
+        } catch (e) {
+            console.error(
+                `Erro ao ${ativo ? "ativar" : "desativar"} bloqueio:`,
+                e.response?.status,
+                e.response?.data ?? e.message
+            );
+
+            setErroAcaoBloqueio(
+                obterMensagemErro(
+                    e,
+                    `Não foi possível ${
+                        ativo ? "ativar" : "desativar"
+                    } o bloqueio.`
+                )
+            );
+        } finally {
+            setProcessandoBloqueioId(null);
+        }
     };
 
     const abrirConfirmacaoBloqueio = (item) => {
+        setErroAcaoBloqueio("");
         setBloqueioPendente(item);
     };
 
@@ -448,8 +521,10 @@ export default function GerenciarAgendaMedico({
     const confirmarDesativacaoBloqueio = () => {
         if (!bloqueioPendente) return;
 
-        alterarStatusBloqueio(bloqueioPendente.id, false);
+        const { id } = bloqueioPendente;
+
         setBloqueioPendente(null);
+        alterarStatusBloqueio(id, false);
     };
 
     const voltar = () => {
@@ -547,7 +622,7 @@ export default function GerenciarAgendaMedico({
                 ) : (
                     <>
                         {/* Indicadores */}
-                        {!carregando || abaBloqueios ? (
+                        {!(abaBloqueios ? carregandoBloqueios : carregando) ? (
                             <View style={styles.statsContainer}>
                                 <View style={styles.statCard}>
                                     <View style={styles.statIconBlue}>
@@ -1035,14 +1110,69 @@ export default function GerenciarAgendaMedico({
                                     })}
                                 </View>
 
+                                {erroAcaoBloqueio ? (
+                                    <View
+                                        style={styles.errorBox}
+                                        accessibilityRole="alert"
+                                    >
+                                        <Info size={16} color="#B91C1C" />
+
+                                        <Text style={styles.errorText}>
+                                            {erroAcaoBloqueio}
+                                        </Text>
+                                    </View>
+                                ) : null}
+
+                                {erroBloqueios ? (
+                                    <View
+                                        style={styles.errorBox}
+                                        accessibilityRole="alert"
+                                    >
+                                        <Info size={16} color="#B91C1C" />
+
+                                        <View style={styles.errorContent}>
+                                            <Text style={styles.errorTextBlock}>
+                                                {erroBloqueios}
+                                            </Text>
+
+                                            <TouchableOpacity
+                                                onPress={carregarBloqueios}
+                                                activeOpacity={0.7}
+                                            >
+                                                <Text style={styles.retryText}>
+                                                    Tentar novamente
+                                                </Text>
+                                            </TouchableOpacity>
+                                        </View>
+                                    </View>
+                                ) : null}
+
                                 {/* Lista de bloqueios */}
-                                {bloqueiosFiltrados.length > 0 ? (
+                                {carregandoBloqueios ? (
+                                    <View style={styles.loadingBox}>
+                                        <ActivityIndicator
+                                            size="large"
+                                            color="#2563EB"
+                                        />
+
+                                        <Text style={styles.loadingText}>
+                                            Carregando bloqueios...
+                                        </Text>
+                                    </View>
+                                ) : bloqueiosFiltrados.length > 0 ? (
                                     bloqueiosFiltrados.map((item) => {
                                         const ativo = converterAtivo(item.ativo);
                                         const { dia, mes } = separarData(item.data);
+                                        const processando = processandoBloqueioId === item.id;
 
                                         return (
-                                            <View key={item.id} style={styles.availabilityCard}>
+                                            <View
+                                                key={item.id}
+                                                style={[
+                                                    styles.availabilityCard,
+                                                    processando && styles.processing,
+                                                ]}
+                                            >
                                                 <View style={styles.availabilityTop}>
                                                     <View style={styles.dayContainer}>
                                                         <View
@@ -1167,24 +1297,32 @@ export default function GerenciarAgendaMedico({
                                                                 ? abrirConfirmacaoBloqueio(item)
                                                                 : alterarStatusBloqueio(item.id, true)
                                                         }
+                                                        disabled={processando}
                                                         activeOpacity={0.7}
                                                     >
-                                                        <Text
-                                                            style={[
-                                                                styles.statusActionText,
-                                                                ativo
-                                                                    ? styles.deactivateText
-                                                                    : styles.activateText,
-                                                            ]}
-                                                        >
-                                                            {ativo ? "Desativar" : "Ativar"}
-                                                        </Text>
+                                                        {processando ? (
+                                                            <ActivityIndicator
+                                                                size="small"
+                                                                color="#64748B"
+                                                            />
+                                                        ) : (
+                                                            <Text
+                                                                style={[
+                                                                    styles.statusActionText,
+                                                                    ativo
+                                                                        ? styles.deactivateText
+                                                                        : styles.activateText,
+                                                                ]}
+                                                            >
+                                                                {ativo ? "Desativar" : "Ativar"}
+                                                            </Text>
+                                                        )}
                                                     </TouchableOpacity>
                                                 </View>
                                             </View>
                                         );
                                     })
-                                ) : (
+                                ) : !erroBloqueios ? (
                                     <View style={styles.emptyState}>
                                         <CalendarOff size={35} color="#94A3B8" />
 
@@ -1196,7 +1334,7 @@ export default function GerenciarAgendaMedico({
                                                 : "Não há bloqueios para o filtro selecionado."}
                                         </Text>
                                     </View>
-                                )}
+                                ) : null}
 
                                 <View style={styles.footerNote}>
                                     <CalendarOff size={16} color="#64748B" />
