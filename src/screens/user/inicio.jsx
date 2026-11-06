@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,10 +6,14 @@ import {
   ScrollView,
   TouchableOpacity,
   StatusBar,
+  ActivityIndicator,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {useAuth} from "../../context/authContext.jsx"
+import { useFocusEffect } from '@react-navigation/native';
+import { useAuth } from "../../context/authContext.jsx"
+import { api } from '../../services/api.js';
+import { obterIconeEspecialidade } from "../../utils/iconsEspecialidades.js"
 import {
   Bell,
   ArrowRight,
@@ -17,12 +21,6 @@ import {
   Calendar,
   Clock,
   Heart,
-  HeartPulse,
-  Baby,
-  Sparkles,
-  Bone,
-  Brain,
-  Eye,
   Stethoscope,
   Home as HomeIcon,
   CalendarDays,
@@ -32,7 +30,7 @@ import {
   ShieldPlus,
 } from 'lucide-react-native';
 
-import styles from '../../styles/user/inicial';
+import styles from '../../styles/user/inicial.js';
 
 const BLUE = '#1E6BFF';
 const MUTED = '#8A97AB';
@@ -46,15 +44,7 @@ const IMAGES = {
     'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=300&q=80',
 };
 
-const SPECIALTIES = [
-  { id: 'cardio', label: 'Cardiologia', Icon: HeartPulse },
-  { id: 'pedia', label: 'Pediatria', Icon: Baby },
-  { id: 'derma', label: 'Dermatologia', Icon: Sparkles },
-  { id: 'orto', label: 'Ortopedia', Icon: Bone },
-  { id: 'psico', label: 'Psicologia', Icon: Brain },
-  { id: 'oftal', label: 'Oftalmologia', Icon: Eye },
-  { id: 'clinico', label: 'Clínico Geral', Icon: Stethoscope },
-];
+const urlImagem = (caminho) => (caminho ? `${api.defaults.baseURL}${caminho}` : null);
 
 const TIPS = [
   {
@@ -111,7 +101,40 @@ function RemoteImage({ uri, style, fallbackStyle, iconSize = 28 }) {
 
 export default function Home() {
   const insets = useSafeAreaInsets();
-  const {usuario} = useAuth()
+  const { usuario } = useAuth()
+
+  const [especialidades, setEspecialidades] = useState([]);
+  const [carregandoEsp, setCarregandoEsp] = useState(true);
+  const [erroEsp, setErroEsp] = useState(false);
+  const [especialidadeSelecionada, setEspecialidadeSelecionada] = useState(null);
+
+  // recarrega sempre que a tela ganha foco (ex.: admin cadastrou uma nova)
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+
+      const carregar = async () => {
+        try {
+          setErroEsp(false);
+          const { data } = await api.get('/especialidades');
+
+          if (ativo) {
+            setEspecialidades(data.filter((e) => e.ativo === 1 || e.ativo === true));
+          }
+        } catch (error) {
+          console.error(error);
+          if (ativo) setErroEsp(true);
+        } finally {
+          if (ativo) setCarregandoEsp(false);
+        }
+      };
+
+      carregar();
+
+      return () => { ativo = false; };
+    }, [])
+  );
+
 
   return (
     <View style={styles.screen}>
@@ -188,35 +211,62 @@ export default function Home() {
           <Text style={styles.sectionLink}>Ver todas</Text>
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.bleed}
-          contentContainerStyle={styles.specialtiesRow}
-        >
-          {SPECIALTIES.map(({ id, label, Icon }, index) => {
-            const active = index === 0;
-            return (
-              <View key={id} style={styles.specialtyItem}>
-                <View
-                  style={[styles.specialtyCircle, active && styles.specialtyCircleActive]}
+        {carregandoEsp ? (
+          <ActivityIndicator color={BLUE} style={styles.specialtiesState} />
+        ) : erroEsp ? (
+          <Text style={styles.specialtiesStateText}>
+            Não foi possível carregar as especialidades.
+          </Text>
+        ) : especialidades.length === 0 ? (
+          <Text style={styles.specialtiesStateText}>
+            Nenhuma especialidade disponível no momento.
+          </Text>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.bleed}
+            contentContainerStyle={styles.specialtiesRow}
+          >
+            {especialidades.map((esp) => {
+              const active = especialidadeSelecionada === esp.id;
+              const Icon = obterIconeEspecialidade(esp.nome);
+              const uri = urlImagem(esp.imagem);
+
+              return (
+                <TouchableOpacity
+                  key={esp.id}
+                  style={styles.specialtyItem}
+                  activeOpacity={0.8}
+                  onPress={() => setEspecialidadeSelecionada(active ? null : esp.id)}
                 >
-                  <Icon
-                    size={26}
-                    color={active ? '#FFFFFF' : BLUE}
-                    strokeWidth={2}
-                  />
-                </View>
-                <Text
-                  style={[styles.specialtyLabel, active && styles.specialtyLabelActive]}
-                  numberOfLines={1}
-                >
-                  {label}
-                </Text>
-              </View>
-            );
-          })}
-        </ScrollView>
+                  <View
+                    style={[styles.specialtyCircle, active && styles.specialtyCircleActive]}
+                  >
+                    {Icon ? (
+                      <Icon size={26} color={active ? '#FFFFFF' : BLUE} strokeWidth={2} />
+                    ) : uri ? (
+                      <RemoteImage
+                        uri={uri}
+                        style={styles.specialtyImage}
+                        fallbackStyle={styles.specialtyImageFallback}
+                        iconSize={26}
+                      />
+                    ) : (
+                      <Stethoscope size={26} color={active ? '#FFFFFF' : BLUE} strokeWidth={2} />
+                    )}
+                  </View>
+                  <Text
+                    style={[styles.specialtyLabel, active && styles.specialtyLabelActive]}
+                    numberOfLines={1}
+                  >
+                    {esp.nome}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        )}
 
         {/* ---------- Próxima consulta ---------- */}
         <View style={styles.sectionHeader}>

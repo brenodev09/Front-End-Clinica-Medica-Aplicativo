@@ -241,6 +241,8 @@ const styles = StyleSheet.create({
     color: '#0F1B33',
   },
 
+
+  
   /* ---------- Próxima consulta ---------- */
   appointmentCard: {
     padding: 18,
