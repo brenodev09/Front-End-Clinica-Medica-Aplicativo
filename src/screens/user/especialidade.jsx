@@ -9,6 +9,7 @@ import {
   Keyboard,
   StatusBar,
   ActivityIndicator,
+  
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -266,9 +267,12 @@ export default function MedicosEspecialidade({ navigation, route }) {
   }, [medicos, busca, filtroAtivo]);
 
   const handleAgendar = (medico) => {
-    // Integração com a próxima tela será feita depois.
-    console.log("Médico selecionado:", medico);
+    navigation.navigate("AgendarConsulta", {
+      medico,
+      especialidade,
+    });
   };
+
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
