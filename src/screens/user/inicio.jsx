@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import { useNavigation } from "@react-navigation/native";
 import {
   View,
   Text,
@@ -101,6 +102,8 @@ function RemoteImage({ uri, style, fallbackStyle, iconSize = 28 }) {
 
 export default function Home() {
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+
   const { usuario } = useAuth()
 
   const [especialidades, setEspecialidades] = useState([]);
@@ -237,8 +240,16 @@ export default function Home() {
                 <TouchableOpacity
                   key={esp.id}
                   style={styles.specialtyItem}
-                  activeOpacity={0.8}
-                  onPress={() => setEspecialidadeSelecionada(active ? null : esp.id)}
+                  onPress={() => {
+                    navigation.getParent()?.navigate("MedicosEspecialidade", {
+                      especialidade: {
+                        id: esp.id,
+                        nome: esp.nome,
+                        descricao: esp.descricao,
+                        imagem: esp.imagem,
+                      },
+                    });
+                  }}
                 >
                   <View
                     style={[styles.specialtyCircle, active && styles.specialtyCircleActive]}

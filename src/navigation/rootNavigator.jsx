@@ -8,6 +8,7 @@ import EditarPerfil from "../screens/user/editarPerfil";
 
 import AppTabsPaciente from "./appTabsPacientes";
 import AdminStack from "./adminStack";
+import PacienteStack from "./pacienteStack"
 import AppTabsMedico from "./appTabsMedico";
 
 const Stack = createNativeStackNavigator();
@@ -53,8 +54,8 @@ export default function RootNavigator() {
 
           {usuario.tipo === "paciente" && (
             <Stack.Screen
-              name="AppTabsPaciente"
-              component={AppTabsPaciente}
+              name="PacienteStack"
+              component={PacienteStack}
             />
           )}
 {/* 
