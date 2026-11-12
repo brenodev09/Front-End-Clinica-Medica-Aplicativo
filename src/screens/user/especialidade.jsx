@@ -1,5 +1,4 @@
-
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -9,65 +8,23 @@ import {
   TouchableOpacity,
   Keyboard,
   StatusBar,
+  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ArrowLeft,
   Search,
-  HeartPulse,
   CalendarDays,
   ArrowRight,
-  Clock3,
   Stethoscope,
   Check,
   SearchX,
+  User,
 } from "lucide-react-native";
 
+import { api } from "../../services/api.js";
+import { obterIconeEspecialidade } from "../../utils/iconsEspecialidades.js";
 import styles from "../../styles/user/especialidade.js";
-
-// Dados fictícios para a etapa visual
-const MEDICOS = [
-  {
-    id: 1,
-    nome: "Dr. Carlos Mendes",
-    especialidade: "Cardiologista",
-    crm: "123456-SP",
-    foto: "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&auto=format&fit=crop",
-    disponivel: true,
-    proximoHorario: "14:30",
-    diasAteConsulta: 0,
-  },
-  {
-    id: 2,
-    nome: "Dra. Mariana Oliveira",
-    especialidade: "Cardiologista",
-    crm: "234567-SP",
-    foto: "https://images.unsplash.com/photo-1594824476967-48c8b964273f?w=300&auto=format&fit=crop",
-    disponivel: true,
-    proximoHorario: "09:00",
-    diasAteConsulta: 1,
-  },
-  {
-    id: 3,
-    nome: "Dr. Felipe Costa",
-    especialidade: "Cardiologista",
-    crm: "345678-SP",
-    foto: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop",
-    disponivel: true,
-    proximoHorario: "16:00",
-    diasAteConsulta: 3,
-  },
-  {
-    id: 4,
-    nome: "Dra. Beatriz Almeida",
-    especialidade: "Cardiologista",
-    crm: "456789-SP",
-    foto: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=300&auto=format&fit=crop",
-    disponivel: false,
-    proximoHorario: null,
-    diasAteConsulta: null,
-  },
-];
 
 const FILTROS = [
   { id: "todos", label: "Todos" },
@@ -75,6 +32,28 @@ const FILTROS = [
   { id: "hoje", label: "Hoje" },
   { id: "semana", label: "Esta semana" },
 ];
+
+// monta a URL completa da foto (a API pode devolver só o caminho)
+const urlImagem = (caminho) => {
+  if (!caminho) return null;
+  if (caminho.startsWith("http")) return caminho;
+
+  return `${api.defaults.baseURL}${caminho}`;
+};
+
+// transforma o retorno da API no formato usado pelo card
+const converterMedico = (medico) => ({
+  id: medico.id,
+  nome: medico.nome,
+  especialidade: medico.especialidade,
+  crm: `${medico.crm}-${medico.uf_crm}`,
+  foto: urlImagem(medico.foto),
+  disponivel: medico.proximo_horario !== null,
+  proximoHorario: medico.proximo_horario
+    ? medico.proximo_horario.slice(11, 16)
+    : null,
+  diasAteConsulta: medico.dias_ate_consulta,
+});
 
 function formatarProximaConsulta(medico) {
   if (!medico.disponivel || !medico.proximoHorario) {
@@ -99,10 +78,25 @@ function CardMedico({ medico, onAgendar }) {
   return (
     <View style={styles.card}>
       <View style={styles.cardTopo}>
-        <Image
-          source={{ uri: medico.foto }}
-          style={styles.fotoMedico}
-        />
+        {medico.foto ? (
+          <Image
+            source={{ uri: medico.foto }}
+            style={styles.fotoMedico}
+          />
+        ) : (
+          <View
+            style={[
+              styles.fotoMedico,
+              {
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: "#E8F0FF",
+              },
+            ]}
+          >
+            <User size={30} color="#2563EB" />
+          </View>
+        )}
 
         <View style={styles.infoMedico}>
           <Text style={styles.nomeMedico} numberOfLines={2}>
@@ -194,16 +188,54 @@ function CardMedico({ medico, onAgendar }) {
 export default function MedicosEspecialidade({ navigation, route }) {
   const especialidade = route?.params?.especialidade;
 
-  const nomeEspecialidade =
-    especialidade?.nome || "Cardiologia";
+  const nomeEspecialidade = especialidade?.nome || "Especialidade";
+  const IconeEspecialidade =
+    obterIconeEspecialidade(nomeEspecialidade) || Stethoscope;
+
+  const [medicos, setMedicos] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState(false);
 
   const [busca, setBusca] = useState("");
   const [filtroAtivo, setFiltroAtivo] = useState("todos");
 
+  useEffect(() => {
+    let ativo = true;
+
+    const carregar = async () => {
+      if (!especialidade?.id) {
+        setCarregando(false);
+        return;
+      }
+
+      try {
+        setCarregando(true);
+        setErro(false);
+
+        const { data } = await api.get(
+          `/medicos/especialidade/${especialidade.id}`
+        );
+
+        if (ativo) setMedicos(data.map(converterMedico));
+      } catch (error) {
+        console.error(error);
+        if (ativo) setErro(true);
+      } finally {
+        if (ativo) setCarregando(false);
+      }
+    };
+
+    carregar();
+
+    return () => {
+      ativo = false;
+    };
+  }, [especialidade?.id]);
+
   const medicosFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
 
-    return MEDICOS.filter((medico) => {
+    return medicos.filter((medico) => {
       const correspondeBusca = medico.nome
         .toLowerCase()
         .includes(termo);
@@ -231,7 +263,7 @@ export default function MedicosEspecialidade({ navigation, route }) {
           return true;
       }
     });
-  }, [busca, filtroAtivo]);
+  }, [medicos, busca, filtroAtivo]);
 
   const handleAgendar = (medico) => {
     // Integração com a próxima tela será feita depois.
@@ -270,7 +302,7 @@ export default function MedicosEspecialidade({ navigation, route }) {
           </View>
 
           <View style={styles.headerIcone}>
-            <HeartPulse size={26} color="#2563EB" />
+            <IconeEspecialidade size={26} color="#2563EB" />
           </View>
         </View>
 
@@ -368,7 +400,26 @@ export default function MedicosEspecialidade({ navigation, route }) {
             </View>
           </View>
 
-          {medicosFiltrados.length > 0 ? (
+          {carregando ? (
+            <ActivityIndicator
+              color="#2563EB"
+              style={{ marginVertical: 40 }}
+            />
+          ) : erro ? (
+            <View style={styles.estadoVazio}>
+              <View style={styles.estadoVazioIcone}>
+                <SearchX size={32} color="#2563EB" />
+              </View>
+
+              <Text style={styles.estadoVazioTitulo}>
+                Não foi possível carregar
+              </Text>
+
+              <Text style={styles.estadoVazioTexto}>
+                Verifique sua conexão e tente novamente.
+              </Text>
+            </View>
+          ) : medicosFiltrados.length > 0 ? (
             medicosFiltrados.map((medico) => (
               <CardMedico
                 key={medico.id}
@@ -387,31 +438,26 @@ export default function MedicosEspecialidade({ navigation, route }) {
               </Text>
 
               <Text style={styles.estadoVazioTexto}>
-                Não encontramos médicos para sua busca.
-                Experimente alterar os filtros.
+                {medicos.length === 0
+                  ? "Ainda não há médicos disponíveis nesta especialidade."
+                  : "Não encontramos médicos para sua busca. Experimente alterar os filtros."}
               </Text>
 
-              <TouchableOpacity
-                style={styles.botaoLimparFiltros}
-                onPress={() => {
-                  setBusca("");
-                  setFiltroAtivo("todos");
-                }}
-              >
-                <Text style={styles.botaoLimparTexto}>
-                  Limpar filtros    
-                </Text>
-              </TouchableOpacity>
+              {medicos.length > 0 && (
+                <TouchableOpacity
+                  style={styles.botaoLimparFiltros}
+                  onPress={() => {
+                    setBusca("");
+                    setFiltroAtivo("todos");
+                  }}
+                >
+                  <Text style={styles.botaoLimparTexto}>
+                    Limpar filtros
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
-        </View>
-
-        {/* INFORMAÇÃO INFERIOR */}
-        <View style={styles.rodapeInfo}>
-          <Clock3 size={17} color="#8795AC" />
-          <Text style={styles.rodapeTexto}>
-            Os horários apresentados são ilustrativos.
-          </Text>
         </View>
       </ScrollView>
     </SafeAreaView>
