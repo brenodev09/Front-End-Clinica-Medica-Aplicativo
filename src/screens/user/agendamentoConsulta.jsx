@@ -1,5 +1,4 @@
-
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -8,6 +7,7 @@ import {
   TouchableOpacity,
   StatusBar,
   TextInput,
+  ActivityIndicator,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -18,7 +18,6 @@ import {
   Clock3,
   Stethoscope,
   Check,
-  Info,
   ChevronLeft,
   ChevronRight,
   Sun,
@@ -27,23 +26,8 @@ import {
   ClipboardPen
 } from "lucide-react-native";
 
+import { api } from "../../services/api";
 import styles from "../../styles/user/agendamentoConsulta.js";
-
-// Apenas dados visuais, sem integração com API
-const MEDICO_EXEMPLO = {
-  id: 1,
-  nome: "Dr. Carlos Mendes",
-  especialidade: "Cardiologista",
-  crm: "123456-SP",
-  foto: "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=500&auto=format&fit=crop",
-};
-
-// Horários fictícios para testar a interface
-const HORARIOS_EXEMPLO = {
-  manha: ["08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00"],
-  tarde: ["13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00"],
-  noite: ["18:00", "18:30", "19:00", "19:30", "20:00"],
-};
 
 const PERIODOS = [
   {
@@ -113,18 +97,6 @@ function formatarMes(data) {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-// Simulação visual de horários ocupados.
-// Não representa a agenda real do médico.
-function horarioOcupado(indiceData, indiceHorario, periodo) {
-  const deslocamento = {
-    manha: 1,
-    tarde: 2,
-    noite: 3,
-  }[periodo];
-
-  return (indiceData + indiceHorario + deslocamento) % 5 === 0;
-}
-
 function CardMedico({ medico }) {
   const [erroImagem, setErroImagem] = useState(false);
 
@@ -145,12 +117,14 @@ function CardMedico({ medico }) {
             {medico.nome}
           </Text>
 
-          <View style={styles.crmContainer}>
-            <Check size={14} color="#BFDBFE" />
-            <Text style={styles.crmTexto}>
-              CRM {medico.crm}
-            </Text>
-          </View>
+          {!!medico.crm && (
+            <View style={styles.crmContainer}>
+              <Check size={14} color="#BFDBFE" />
+              <Text style={styles.crmTexto}>
+                CRM {medico.crm}
+              </Text>
+            </View>
+          )}
 
           <View style={styles.tagAgendamento}>
             <CalendarDays size={13} color="#FFFFFF" />
@@ -304,14 +278,27 @@ function SeletorDatas({
 function SeletorHorarios({
   periodoAtivo,
   onPeriodoChange,
-  horarios,
+  horariosPorPeriodo,
+  carregando,
+  erro,
+  onTentarNovamente,
   horarioSelecionado,
   onHorarioChange,
-  indiceData,
 }) {
-  const horariosDisponiveis = horarios.filter(
-    (_, indice) => !horarioOcupado(indiceData, indice, periodoAtivo)
-  ).length;
+  const horarios = horariosPorPeriodo[periodoAtivo];
+
+  const totalDoDia = PERIODOS.reduce(
+    (total, periodo) => total + horariosPorPeriodo[periodo.id].length,
+    0
+  );
+
+  const estiloMensagem = {
+    textAlign: "center",
+    color: "#8795AC",
+    fontSize: 14,
+    lineHeight: 20,
+    marginVertical: 24,
+  };
 
   return (
     <View style={styles.secao}>
@@ -369,51 +356,83 @@ function SeletorHorarios({
             Horários
           </Text>
 
-          <Text style={styles.horariosQuantidade}>
-            {horariosDisponiveis} livres
-          </Text>
+          {!carregando && !erro && (
+            <Text style={styles.horariosQuantidade}>
+              {horarios.length}{" "}
+              {horarios.length === 1 ? "livre" : "livres"}
+            </Text>
+          )}
         </View>
 
-        <View style={styles.gridHorarios}>
-          {horarios.map((horario, indice) => {
-            const ocupado = horarioOcupado(
-              indiceData,
-              indice,
-              periodoAtivo
-            );
+        {carregando ? (
+          <ActivityIndicator
+            color="#2563EB"
+            style={{ marginVertical: 32 }}
+          />
+        ) : erro ? (
+          <View>
+            <Text style={estiloMensagem}>
+              Não foi possível carregar os horários.
+            </Text>
 
-            const selecionado =
-              horarioSelecionado === horario;
-
-            return (
-              <TouchableOpacity
-                key={horario}
-                disabled={ocupado}
-                onPress={() => onHorarioChange(horario)}
-                activeOpacity={0.8}
-                style={[
-                  styles.botaoHorario,
-                  ocupado && styles.horarioOcupado,
-                  selecionado && styles.horarioSelecionado,
-                ]}
+            <TouchableOpacity
+              onPress={onTentarNovamente}
+              activeOpacity={0.8}
+              style={{ alignSelf: "center", marginBottom: 16 }}
+            >
+              <Text
+                style={{
+                  color: "#2563EB",
+                  fontWeight: "700",
+                  fontSize: 14,
+                }}
               >
-                <Text
+                Tentar novamente
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : totalDoDia === 0 ? (
+          <Text style={estiloMensagem}>
+            Não há horários disponíveis nesta data.
+            Escolha outro dia.
+          </Text>
+        ) : horarios.length === 0 ? (
+          <Text style={estiloMensagem}>
+            Sem horários livres neste período.
+            Experimente outro período.
+          </Text>
+        ) : (
+          <View style={styles.gridHorarios}>
+            {horarios.map((horario) => {
+              const selecionado = horarioSelecionado === horario;
+
+              return (
+                <TouchableOpacity
+                  key={horario}
+                  onPress={() => onHorarioChange(horario)}
+                  activeOpacity={0.8}
                   style={[
-                    styles.horarioTexto,
-                    ocupado && styles.horarioTextoOcupado,
-                    selecionado && styles.horarioTextoSelecionado,
+                    styles.botaoHorario,
+                    selecionado && styles.horarioSelecionado,
                   ]}
                 >
-                  {horario}
-                </Text>
+                  <Text
+                    style={[
+                      styles.horarioTexto,
+                      selecionado && styles.horarioTextoSelecionado,
+                    ]}
+                  >
+                    {horario}
+                  </Text>
 
-                {selecionado && (
-                  <Check size={13} color="#FFFFFF" />
-                )}
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+                  {selecionado && (
+                    <Check size={13} color="#FFFFFF" />
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
 
         <View style={styles.legendaContainer}>
           <View style={styles.legendaItem}>
@@ -424,11 +443,6 @@ function SeletorHorarios({
           <View style={styles.legendaItem}>
             <View style={styles.legendaSelecionado} />
             <Text style={styles.legendaTexto}>Selecionado</Text>
-          </View>
-
-          <View style={styles.legendaItem}>
-            <View style={styles.legendaOcupado} />
-            <Text style={styles.legendaTexto}>Ocupado</Text>
           </View>
         </View>
       </View>
@@ -441,23 +455,23 @@ export default function SelecionarHorario({ navigation, route }) {
   const especialidadeRecebida = route?.params?.especialidade;
 
   const medico = {
-    id: medicoRecebido?.id ?? MEDICO_EXEMPLO.id,
+    id: medicoRecebido?.id ?? null,
     nome:
       medicoRecebido?.nome ??
       medicoRecebido?.usuario?.nome ??
-      MEDICO_EXEMPLO.nome,
+      "Médico",
     especialidade:
       medicoRecebido?.especialidade?.nome ??
       (typeof medicoRecebido?.especialidade === "string"
         ? medicoRecebido.especialidade
         : null) ??
       especialidadeRecebida?.nome ??
-      MEDICO_EXEMPLO.especialidade,
-    crm: medicoRecebido?.crm ?? MEDICO_EXEMPLO.crm,
+      "Especialidade",
+    crm: medicoRecebido?.crm ?? "",
     foto:
       medicoRecebido?.foto ??
       medicoRecebido?.foto_perfil ??
-      MEDICO_EXEMPLO.foto,
+      null,
   };
 
   const datas = useMemo(() => gerarDatas(), []);
@@ -468,11 +482,87 @@ export default function SelecionarHorario({ navigation, route }) {
   const [horarioSelecionado, setHorarioSelecionado] = useState(null);
   const [motivoConsulta, setMotivoConsulta] = useState("");
 
+  // horários livres reais do médico na data escolhida (["08:00", "08:30", ...])
+  const [horarios, setHorarios] = useState([]);
+  const [carregandoHorarios, setCarregandoHorarios] = useState(true);
+  const [erroHorarios, setErroHorarios] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
+
   const dataAtual = datas.find(
     (item) => item.id === dataSelecionada
   );
 
-  const horariosAtuais = HORARIOS_EXEMPLO[periodoAtivo];
+  // busca os horários sempre que a data muda (ou ao tentar novamente)
+  useEffect(() => {
+    let ativo = true;
+
+    const carregar = async () => {
+      if (!medico.id) {
+        setHorarios([]);
+        setCarregandoHorarios(false);
+        return;
+      }
+
+      try {
+        setCarregandoHorarios(true);
+        setErroHorarios(false);
+
+        const { data } = await api.get(
+          `/medicos/${medico.id}/horarios`,
+          { params: { data: dataSelecionada } }
+        );
+
+        if (!ativo) return;
+
+        // "2026-11-14 09:30:00" -> "09:30"
+        setHorarios(
+          data.horarios_disponiveis.map((h) => h.inicio.slice(11, 16))
+        );
+      } catch (error) {
+        console.error(error);
+
+        if (ativo) {
+          setHorarios([]);
+          setErroHorarios(true);
+        }
+      } finally {
+        if (ativo) setCarregandoHorarios(false);
+      }
+    };
+
+    carregar();
+
+    return () => {
+      ativo = false;
+    };
+  }, [medico.id, dataSelecionada, tentativa]);
+
+  // separa os horários em manhã (< 12h), tarde (12h-17h59) e noite (>= 18h)
+  const horariosPorPeriodo = useMemo(() => {
+    const grupos = { manha: [], tarde: [], noite: [] };
+
+    horarios.forEach((horario) => {
+      const hora = Number(horario.slice(0, 2));
+
+      if (hora < 12) grupos.manha.push(horario);
+      else if (hora < 18) grupos.tarde.push(horario);
+      else grupos.noite.push(horario);
+    });
+
+    return grupos;
+  }, [horarios]);
+
+  // ao carregar um dia, abre o primeiro período que tenha horários
+  useEffect(() => {
+    if (carregandoHorarios) return;
+    if (horariosPorPeriodo[periodoAtivo].length > 0) return;
+
+    const primeiro = PERIODOS.find(
+      (periodo) => horariosPorPeriodo[periodo.id].length > 0
+    );
+
+    if (primeiro) setPeriodoAtivo(primeiro.id);
+  }, [horariosPorPeriodo, carregandoHorarios]);
 
   function selecionarData(item) {
     setDataSelecionada(item.id);
@@ -491,6 +581,7 @@ export default function SelecionarHorario({ navigation, route }) {
       medicoId: medico.id,
       data: dataSelecionada,
       horario: horarioSelecionado,
+      data_hora_inicio: `${dataSelecionada} ${horarioSelecionado}:00`,
       motivo_consulta: motivoConsulta.trim() || null,
     };
 
@@ -559,10 +650,12 @@ export default function SelecionarHorario({ navigation, route }) {
         <SeletorHorarios
           periodoAtivo={periodoAtivo}
           onPeriodoChange={selecionarPeriodo}
-          horarios={horariosAtuais}
+          horariosPorPeriodo={horariosPorPeriodo}
+          carregando={carregandoHorarios}
+          erro={erroHorarios}
+          onTentarNovamente={() => setTentativa((t) => t + 1)}
           horarioSelecionado={horarioSelecionado}
           onHorarioChange={setHorarioSelecionado}
-          indiceData={dataAtual.indice}
         />
 
         {/* MOTIVO DA CONSULTA */}
@@ -642,15 +735,6 @@ export default function SelecionarHorario({ navigation, route }) {
             </Text>
           </View>
         </View>
-
-        <View style={styles.avisoContainer}>
-          <Info size={17} color="#8795AC" />
-
-          <Text style={styles.avisoTexto}>
-            Os horários exibidos são fictícios nesta
-            versão de demonstração.
-          </Text>
-        </View>
       </ScrollView>
 
       {/* RODAPÉ FIXO */}
@@ -699,4 +783,4 @@ export default function SelecionarHorario({ navigation, route }) {
       </View>
     </SafeAreaView>
   );
-}
+} 
