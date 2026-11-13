@@ -26,9 +26,14 @@ const shadow = Platform.select({
   web: {
     boxShadow: "0px 5px 18px rgba(32, 56, 100, 0.06)",
   },
+  default: {},
 });
 
 export default StyleSheet.create({
+  // ========================================
+  // ESTRUTURA GERAL
+  // ========================================
+
   container: {
     flex: 1,
     backgroundColor: C.background,
@@ -45,7 +50,10 @@ export default StyleSheet.create({
     gap: 25,
   },
 
-  // HEADER
+  // ========================================
+  // CABEÇALHO
+  // ========================================
+
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -92,7 +100,57 @@ export default StyleSheet.create({
     justifyContent: "center",
   },
 
-  // CARD MÉDICO
+  // ========================================
+  // INDICADOR DE ETAPAS
+  // ========================================
+
+  etapasContainer: {
+    paddingHorizontal: 20,
+    paddingBottom: 17,
+    gap: 10,
+  },
+
+  etapasCabecalho: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  etapasLegenda: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: C.blue,
+    letterSpacing: 1.1,
+  },
+
+  etapasDescricao: {
+    fontSize: 11,
+    color: C.muted,
+  },
+
+  etapasBarras: {
+    flexDirection: "row",
+    gap: 7,
+  },
+
+  etapasBarraAtiva: {
+    flex: 1,
+    height: 5,
+    borderRadius: 10,
+    backgroundColor: C.blue,
+  },
+
+  etapasBarraInativa: {
+    flex: 1,
+    height: 5,
+    borderRadius: 10,
+    backgroundColor: "#DEE7F4",
+  },
+
+  // ========================================
+  // CARD DO MÉDICO - ETAPA 1
+  // ========================================
+
   cardMedico: {
     height: 180,
     backgroundColor: C.blue,
@@ -202,7 +260,10 @@ export default StyleSheet.create({
     justifyContent: "center",
   },
 
-  // SEÇÕES
+  // ========================================
+  // TÍTULOS DAS SEÇÕES
+  // ========================================
+
   secao: {
     gap: 13,
   },
@@ -235,7 +296,10 @@ export default StyleSheet.create({
     letterSpacing: -0.3,
   },
 
+  // ========================================
   // CALENDÁRIO
+  // ========================================
+
   calendarioContainer: {
     backgroundColor: C.white,
     borderRadius: 22,
@@ -336,7 +400,10 @@ export default StyleSheet.create({
     backgroundColor: C.white,
   },
 
-  // HORÁRIOS
+  // ========================================
+  // SELEÇÃO DE HORÁRIOS
+  // ========================================
+
   horariosContainer: {
     backgroundColor: C.white,
     borderRadius: 22,
@@ -458,71 +525,10 @@ export default StyleSheet.create({
     textDecorationLine: "line-through",
   },
 
-  // MOTIVO DA CONSULTA
+  // ========================================
+  // LEGENDA DOS HORÁRIOS
+  // ========================================
 
-  tagOpcional: {
-    backgroundColor: "#EAF1FF",
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 20,
-  },
-
-  tagOpcionalTexto: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: "#2563EB",
-  },
-
-  motivoContainer: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 22,
-    padding: 17,
-    borderWidth: 1,
-    borderColor: "#EDF1F7",
-    gap: 13,
-    ...shadow,
-  },
-
-  motivoDescricao: {
-    fontSize: 12,
-    color: "#8795AC",
-    lineHeight: 19,
-  },
-
-  motivoInput: {
-    backgroundColor: "#F5F7FC",
-    borderWidth: 1,
-    borderColor: "#E7EDF5",
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    minHeight: 110,
-    fontSize: 13,
-    color: "#18243B",
-    lineHeight: 20,
-  },
-
-  motivoRodape: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-  },
-
-  motivoDica: {
-    flex: 1,
-    fontSize: 10,
-    color: "#9AA8BC",
-    lineHeight: 15,
-  },
-
-  motivoContador: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: "#8795AC",
-  },
-
-  // LEGENDA
   legendaContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -569,7 +575,76 @@ export default StyleSheet.create({
     color: C.muted,
   },
 
-  // RESUMO
+  // ========================================
+  // MOTIVO DA CONSULTA
+  // ========================================
+
+  tagOpcional: {
+    backgroundColor: C.blueLight,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+
+  tagOpcionalTexto: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: C.blue,
+  },
+
+  motivoContainer: {
+    backgroundColor: C.white,
+    borderRadius: 22,
+    padding: 17,
+    borderWidth: 1,
+    borderColor: "#EDF1F7",
+    gap: 13,
+    ...shadow,
+  },
+
+  motivoDescricao: {
+    fontSize: 12,
+    color: C.muted,
+    lineHeight: 19,
+  },
+
+  motivoInput: {
+    backgroundColor: C.background,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    minHeight: 110,
+    fontSize: 13,
+    color: C.title,
+    lineHeight: 20,
+  },
+
+  motivoRodape: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+
+  motivoDica: {
+    flex: 1,
+    fontSize: 10,
+    color: "#9AA8BC",
+    lineHeight: 15,
+  },
+
+  motivoContador: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: C.muted,
+  },
+
+  // ========================================
+  // RESUMO DA ETAPA 1
+  // ========================================
+
   resumoContainer: {
     backgroundColor: C.white,
     borderRadius: 19,
@@ -620,7 +695,10 @@ export default StyleSheet.create({
     fontWeight: "500",
   },
 
-  // AVISO
+  // ========================================
+  // AVISOS
+  // ========================================
+
   avisoContainer: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -635,7 +713,320 @@ export default StyleSheet.create({
     lineHeight: 17,
   },
 
-  // RODAPÉ FIXO
+  // ========================================
+  // ETAPA 2 - CONFIRMAÇÃO
+  // ========================================
+
+  confirmacaoConteudo: {
+    gap: 17,
+  },
+
+  // Card de destaque
+  confirmacaoDestaque: {
+    backgroundColor: C.blueLight,
+    borderRadius: 23,
+    paddingHorizontal: 21,
+    paddingVertical: 24,
+    overflow: "hidden",
+    alignItems: "flex-start",
+    gap: 9,
+  },
+
+  confirmacaoDestaqueCirculo: {
+    position: "absolute",
+    backgroundColor: "#DAE6FF",
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    right: -70,
+    top: -80,
+  },
+
+  confirmacaoDestaqueIcone: {
+    width: 52,
+    height: 52,
+    borderRadius: 17,
+    backgroundColor: C.white,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+
+  confirmacaoDestaqueTitulo: {
+    color: C.title,
+    fontSize: 21,
+    lineHeight: 27,
+    fontWeight: "800",
+    letterSpacing: -0.5,
+    maxWidth: "90%",
+  },
+
+  confirmacaoDestaqueDescricao: {
+    color: C.text,
+    fontSize: 12,
+    lineHeight: 19,
+    maxWidth: "95%",
+  },
+
+  // Título e botão editar
+  confirmacaoSecaoTitulo: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 6,
+  },
+
+  confirmacaoSecaoTexto: {
+    fontSize: 17,
+    color: C.title,
+    fontWeight: "800",
+    letterSpacing: -0.3,
+  },
+
+  confirmacaoEditarBotao: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    backgroundColor: C.blueLight,
+    borderRadius: 10,
+  },
+
+  confirmacaoEditarTexto: {
+    color: C.blue,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+
+  // Cartão principal
+  confirmacaoCartao: {
+    padding: 17,
+    backgroundColor: C.white,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "#EDF1F7",
+    gap: 17,
+    ...shadow,
+  },
+
+  // Médico
+  confirmacaoMedico: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+
+  confirmacaoFotoBox: {
+    width: 68,
+    height: 72,
+    backgroundColor: C.blueLight,
+    borderRadius: 17,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  confirmacaoFoto: {
+    width: "100%",
+    height: "100%",
+  },
+
+  confirmacaoMedicoTextos: {
+    flex: 1,
+    gap: 5,
+  },
+
+  confirmacaoMedicoNome: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: C.title,
+  },
+
+  confirmacaoEspecialidadeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+
+  confirmacaoMedicoEspecialidade: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: C.blue,
+    flexShrink: 1,
+  },
+
+  confirmacaoMedicoCrm: {
+    fontSize: 11,
+    color: C.muted,
+  },
+
+  confirmacaoCheck: {
+    alignSelf: "flex-start",
+  },
+
+  // Divisor
+  confirmacaoDivisor: {
+    height: 1,
+    backgroundColor: C.border,
+  },
+
+  // Linhas de informação
+  confirmacaoLinha: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+
+  confirmacaoLinhaIcone: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: C.blueLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  confirmacaoLinhaTexto: {
+    flex: 1,
+    gap: 4,
+  },
+
+  confirmacaoRotulo: {
+    fontSize: 11,
+    color: C.muted,
+  },
+
+  confirmacaoValor: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: C.title,
+    textTransform: "capitalize",
+  },
+
+  // Motivo da consulta
+  confirmacaoObservacoes: {
+    borderWidth: 1,
+    borderColor: "#EDF1F7",
+    borderRadius: 20,
+    backgroundColor: C.white,
+    padding: 17,
+    gap: 12,
+    ...shadow,
+  },
+
+  confirmacaoObservacoesTopo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+
+  confirmacaoObservacoesIcone: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: C.blueLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  confirmacaoObservacoesTitulo: {
+    color: C.title,
+    fontWeight: "800",
+    fontSize: 13,
+  },
+
+  confirmacaoObservacoesTexto: {
+    fontSize: 13,
+    lineHeight: 21,
+    color: C.text,
+  },
+
+  confirmacaoObservacoesVazio: {
+    fontSize: 13,
+    lineHeight: 21,
+    color: C.muted,
+    fontStyle: "italic",
+  },
+
+  // Aviso informativo
+  confirmacaoAviso: {
+    flexDirection: "row",
+    gap: 11,
+    backgroundColor: "#EEF5FF",
+    borderRadius: 16,
+    padding: 14,
+    alignItems: "flex-start",
+  },
+
+  confirmacaoAvisoTexto: {
+    flex: 1,
+    color: "#526884",
+    fontSize: 11,
+    lineHeight: 18,
+  },
+
+  // Lembrete
+  confirmacaoLembrete: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    paddingHorizontal: 3,
+  },
+
+  confirmacaoLembreteTexto: {
+    flex: 1,
+    color: C.muted,
+    fontSize: 11,
+    lineHeight: 17,
+  },
+
+  // Resumo no rodapé
+  confirmacaoFooterResumo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
+    marginBottom: 14,
+  },
+
+  confirmacaoFooterIcone: {
+    height: 39,
+    width: 39,
+    borderRadius: 12,
+    backgroundColor: C.blueLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  confirmacaoFooterData: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: C.title,
+  },
+
+  // Mensagem de confirmação informativa
+  confirmacaoMensagem: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    padding: 14,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+    backgroundColor: "#EFF6FF",
+  },
+
+  confirmacaoMensagemTexto: {
+    flex: 1,
+    fontSize: 12,
+    color: C.blueDark,
+    lineHeight: 18,
+  },
+
+  // ========================================
+  // RODAPÉ FIXO - AMBAS AS ETAPAS
+  // ========================================
+
   footer: {
     backgroundColor: C.white,
     paddingHorizontal: 20,
