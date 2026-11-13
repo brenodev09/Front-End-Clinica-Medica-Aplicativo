@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity, StatusBar } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, Modal } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ArrowLeft, ArrowRight, CalendarDays, ClipboardCheck, CheckCircle2, Clock3 } from "lucide-react-native";
+import { ArrowLeft, ArrowRight, CalendarDays, ClipboardCheck, CheckCircle2, Clock3, CircleCheck } from "lucide-react-native";
 import { api } from "../../services/api";
 import styles from "../../styles/user/agendamentoConsulta.js";
-import SelecionarHorarioStep from "../../components/Agendamento/selecionarHorarioStep.jsx";
-import ConfirmarAgendamentoStep from "../../components/Agendamento/confirmarAgendamentoStep.jsx";
+import SelecionarHorarioStep from "../../components/Agendamento/selecionarHorarioStep";
+import ConfirmarAgendamentoStep from "../../components/Agendamento/confirmarAgendamentoStep";
 
 const PERIODOS = ["manha", "tarde", "noite"];
 const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -23,6 +23,21 @@ function gerarDatas() {
   });
 }
 
+
+function formatarDataCompleta(data) {
+  if (!(data instanceof Date) || isNaN(data.getTime())) {
+    return "Data não disponível";
+  }
+
+  return data.toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+
 export default function AgendamentoConsulta({ navigation, route }) {
   const medicoRecebido = route?.params?.medico;
   const especialidadeRecebida = route?.params?.especialidade;
@@ -39,6 +54,9 @@ export default function AgendamentoConsulta({ navigation, route }) {
   const datas = useMemo(gerarDatas, []);
   const [etapa, setEtapa] = useState(1);
   const [avisoConfirmacao, setAvisoConfirmacao] = useState("");
+  const [confirmando, setConfirmando] = useState(false);
+  const [agendamentoCriado, setAgendamentoCriado] = useState(null);
+  const envioEmAndamento = useRef(false);
   const [dataSelecionada, setDataSelecionada] = useState(datas[0].id);
   const [indiceInicio, setIndiceInicio] = useState(0);
   const [periodoAtivo, setPeriodoAtivo] = useState("manha");
@@ -118,6 +136,7 @@ export default function AgendamentoConsulta({ navigation, route }) {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }
   function voltar() {
+    if (confirmando || agendamentoCriado) return;
     if (etapa === 2) mudarEtapa(1);
     else navigation?.goBack();
   }
@@ -133,24 +152,61 @@ export default function AgendamentoConsulta({ navigation, route }) {
     if (!horarioValido) return;
     mudarEtapa(2);
   }
-  function confirmar() {
-    if (!horarioValido || !slotSelecionado) {
-      mudarEtapa(1);
-      setAvisoConfirmacao("Selecione novamente um horário disponível.");
+  async function confirmar() {
+    if (envioEmAndamento.current || confirmando || agendamentoCriado) return;
+
+    if (!horarioValido || !slotSelecionado || !medico.id) {
+      setAvisoConfirmacao("Esse horário não está mais disponível. Volte e escolha outro.");
       return;
     }
-    // Ação propositalmente não salva agendamento: o POST ainda precisa ser validado.
-    // Payload preparado para o próximo passo:
-    // { medico_id: medico.id, data_hora_inicio: slotSelecionado.inicio,
-    //   data_hora_fim: slotSelecionado.fim, motivo_consulta: motivoConsulta.trim() || null }
-    setAvisoConfirmacao("Revisão concluída! Esta versão ainda não registra a consulta. Falta integrar o POST /agendamentos.");
+
+    envioEmAndamento.current = true;
+    setConfirmando(true);
+    setAvisoConfirmacao("");
+
+    try {
+      const payload = {
+        medico_id: medico.id,
+        data_hora_inicio: slotSelecionado.inicio,
+        motivo_consulta: motivoConsulta.trim() || null,
+      };
+
+      // O paciente é identificado pelo token JWT na API.
+      const { data } = await api.post("/agendamentos", payload);
+      setAgendamentoCriado(data.agendamento);
+    } catch (error) {
+      const codigo = error?.response?.status;
+      const mensagemAPI = error?.response?.data?.erro;
+
+      if (codigo === 409 || codigo === 400) {
+        setAvisoConfirmacao(mensagemAPI || "Não foi possível reservar esse horário. Escolha outro.");
+        // Mostra o erro e permite escolher novamente. Atualiza as vagas reais.
+        setEtapa(1);
+        setTentativa((valor) => valor + 1);
+      } else if (codigo === 401 || codigo === 403) {
+        setAvisoConfirmacao("Sua sessão expirou ou não possui permissão. Entre na sua conta e tente novamente.");
+      } else if (codigo === 503) {
+        setAvisoConfirmacao(mensagemAPI || "A agenda está ocupada no momento. Tente novamente.");
+      } else {
+        setAvisoConfirmacao(mensagemAPI || "Não foi possível confirmar. Verifique sua conexão e tente novamente.");
+      }
+    } finally {
+      envioEmAndamento.current = false;
+      setConfirmando(false);
+    }
+  }
+
+  function finalizarFluxo() {
+    setAgendamentoCriado(null);
+    // Retorna à tela anterior após a confirmação real no servidor.
+    navigation?.goBack();
   }
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <StatusBar backgroundColor="#F5F7FC" barStyle="dark-content" />
       <View style={styles.header}>
-        <TouchableOpacity style={styles.botaoVoltar} onPress={voltar} activeOpacity={0.7} accessibilityLabel="Voltar">
+        <TouchableOpacity style={styles.botaoVoltar} onPress={voltar} disabled={confirmando} activeOpacity={0.7} accessibilityLabel="Voltar">
           <ArrowLeft size={22} color="#1C2A44" />
         </TouchableOpacity>
         <View style={styles.headerCentro}>
@@ -181,24 +237,31 @@ export default function AgendamentoConsulta({ navigation, route }) {
         keyboardShouldPersistTaps="handled"
       >
         {etapa === 1 ? (
-          <SelecionarHorarioStep
-            medico={medico}
-            datas={datas}
-            dataSelecionada={dataSelecionada}
-            indiceInicio={indiceInicio}
-            setIndiceInicio={setIndiceInicio}
-            periodoAtivo={periodoAtivo}
-            onPeriodoChange={selecionarPeriodo}
-            horariosPorPeriodo={horariosPorPeriodo}
-            carregandoHorarios={carregandoHorarios}
-            erroHorarios={erroHorarios}
-            onTentarNovamente={() => setTentativa((t) => t + 1)}
-            horarioSelecionado={horarioSelecionado}
-            onHorarioChange={setHorarioSelecionado}
-            motivoConsulta={motivoConsulta}
-            setMotivoConsulta={setMotivoConsulta}
-            onSelecionarData={selecionarData}
-          />
+          <>
+            {!!avisoConfirmacao && (
+              <View style={styles.confirmacaoMensagem}>
+                <Text style={styles.confirmacaoMensagemTexto}>{avisoConfirmacao}</Text>
+              </View>
+            )}
+            <SelecionarHorarioStep
+              medico={medico}
+              datas={datas}
+              dataSelecionada={dataSelecionada}
+              indiceInicio={indiceInicio}
+              setIndiceInicio={setIndiceInicio}
+              periodoAtivo={periodoAtivo}
+              onPeriodoChange={selecionarPeriodo}
+              horariosPorPeriodo={horariosPorPeriodo}
+              carregandoHorarios={carregandoHorarios}
+              erroHorarios={erroHorarios}
+              onTentarNovamente={() => setTentativa((t) => t + 1)}
+              horarioSelecionado={horarioSelecionado}
+              onHorarioChange={setHorarioSelecionado}
+              motivoConsulta={motivoConsulta}
+              setMotivoConsulta={setMotivoConsulta}
+              onSelecionarData={selecionarData}
+            />
+          </>
         ) : (
           <ConfirmarAgendamentoStep
             medico={medico}
@@ -207,6 +270,7 @@ export default function AgendamentoConsulta({ navigation, route }) {
             motivoConsulta={motivoConsulta}
             onEditar={() => mudarEtapa(1)}
             avisoConfirmacao={avisoConfirmacao}
+            bloqueado={confirmando}
           />
         )}
       </ScrollView>
@@ -244,13 +308,84 @@ export default function AgendamentoConsulta({ navigation, route }) {
               </View>
               <CheckCircle2 size={21} color="#2563EB" />
             </View>
-            <TouchableOpacity style={styles.botaoContinuar} onPress={confirmar} activeOpacity={0.85}>
-              <Text style={styles.botaoContinuarTexto}>Confirmar agendamento</Text>
-              <ArrowRight size={20} color="#FFFFFF" />
+            <TouchableOpacity
+              style={[styles.botaoContinuar, confirmando && styles.botaoContinuarDesativado]}
+              onPress={confirmar}
+              disabled={confirmando}
+              activeOpacity={0.85}
+            >
+              {confirmando ? <ActivityIndicator color="#FFFFFF" /> : <ArrowRight size={20} color="#FFFFFF" />}
+              <Text style={styles.botaoContinuarTexto}>
+                {confirmando ? "Confirmando..." : "Confirmar agendamento"}
+              </Text>
             </TouchableOpacity>
           </>
         )}
       </View>
+
+      <Modal
+        visible={!!agendamentoCriado}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => { }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+
+            {/* Ícone de sucesso */}
+            <View style={styles.modalIconeContainer}>
+              <CheckCircle2
+                size={38}
+                color="#16A34A"
+                strokeWidth={2}
+              />
+            </View>
+
+            {/* Informações */}
+            <Text style={styles.modalTitulo}>
+              Consulta agendada!
+            </Text>
+
+            <Text style={styles.modalDescricao}>
+              Seu agendamento foi registrado com sucesso.
+            </Text>
+
+            <View style={styles.modalResumo}>
+              <Text style={styles.modalResumoTexto}>
+                {medico.nome}
+              </Text>
+
+              <Text style={styles.modalResumoData}>
+                {formatarDataCompleta(dataAtual.data)}
+                {" às "}
+                {horarioSelecionado}
+              </Text>
+
+              {agendamentoCriado?.id && (
+                <Text style={styles.modalProtocolo}>
+                  Agendamento #{agendamentoCriado.id}
+                </Text>
+              )}
+            </View>
+
+            {/* Botão */}
+            <TouchableOpacity
+              style={styles.modalBotao}
+              activeOpacity={0.85}
+              onPress={() => navigation.goBack()}
+            >
+              <Text style={styles.modalBotaoTexto}>
+                Concluir
+              </Text>
+
+              <CheckCircle2 size={20} color="#FFFFFF" />
+            </TouchableOpacity>
+
+          </View>
+        </View>
+      </Modal>
+
     </SafeAreaView>
   );
 }

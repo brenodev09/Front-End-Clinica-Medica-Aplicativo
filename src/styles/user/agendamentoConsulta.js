@@ -1090,4 +1090,107 @@ export default StyleSheet.create({
     fontSize: 15,
     fontWeight: "800",
   },
+
+
+
+  // ========================================
+  // MODAL DE AGENDAMENTO CONCLUÍDO
+  // ========================================
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(15, 23, 42, 0.60)",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 24,
+  },
+
+  modalCard: {
+    width: "100%",
+    maxWidth: 390,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 26,
+    paddingHorizontal: 24,
+    paddingTop: 30,
+    paddingBottom: 24,
+    alignItems: "center",
+
+    ...shadow,
+  },
+
+  modalIconeContainer: {
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: "#DCFCE7",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 20,
+  },
+
+  modalTitulo: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: "#18243B",
+    textAlign: "center",
+    letterSpacing: -0.5,
+    marginBottom: 10,
+  },
+
+  modalDescricao: {
+    fontSize: 13,
+    color: "#8795AC",
+    lineHeight: 21,
+    textAlign: "center",
+    marginBottom: 22,
+  },
+
+  modalResumo: {
+    width: "100%",
+    backgroundColor: "#F5F7FC",
+    borderRadius: 17,
+    padding: 17,
+    alignItems: "center",
+    gap: 7,
+    marginBottom: 24,
+  },
+
+  modalResumoTexto: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: "#18243B",
+    textAlign: "center",
+  },
+
+  modalResumoData: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#42516B",
+    textAlign: "center",
+    textTransform: "capitalize",
+  },
+
+  modalProtocolo: {
+    fontSize: 11,
+    color: "#8795AC",
+    marginTop: 5,
+  },
+
+  modalBotao: {
+    width: "100%",
+    height: 53,
+    borderRadius: 15,
+    backgroundColor: "#2563EB",
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 10,
+  },
+
+  modalBotaoTexto: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: "#FFFFFF",
+  },
+
 });
