@@ -9,7 +9,7 @@ import {
 
 export const TABS_PACIENTE = [
   { label: "Início", Icon: Home, route: "Inicio" },
-  { label: "Consultas", Icon: CalendarDays, route: "Consultas" },
+  { label: "Consultas", Icon: CalendarDays, route: "MinhasConsultas" },
   { label: "Médicos", Icon: Users, route: "Medicos" },
   { label: "Perfil", Icon: User, route: "Perfil" },
 ];

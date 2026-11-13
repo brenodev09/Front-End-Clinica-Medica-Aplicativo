@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 
 import Inicio from "../screens/user/inicio.jsx";
 import Perfil from "../screens/user/perfil.jsx";
+import MinhasConsultas from "../screens/user/minhasConsultas.jsx"
 
 import BottomTabs from "../components/bottomTabs/index.jsx";
 import { TABS_PACIENTE } from "../navigation/typeTabs.js"
@@ -28,6 +29,11 @@ export default function AppTabs() {
       <Tab.Screen
         name="Perfil"
         component={Perfil}
+      />
+
+      <Tab.Screen
+        name="MinhasConsultas"
+        component={MinhasConsultas}
       />
 
     </Tab.Navigator>
