@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Clinica Médica",
-    "slug": "Clinica Médica",
+    "slug": "clinica-medica",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
