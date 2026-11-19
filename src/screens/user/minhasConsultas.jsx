@@ -9,6 +9,7 @@ import {
   StatusBar,
   ActivityIndicator,
   RefreshControl,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -16,12 +17,10 @@ import {
   CalendarDays,
   Clock3,
   Stethoscope,
-  ChevronRight,
   Pencil,
   X,
   AlertCircle,
   CalendarPlus,
-  CheckCircle2,
   CalendarX2,
   BookText
 } from "lucide-react-native";
@@ -118,7 +117,7 @@ function StatusConsulta({ status }) {
   );
 }
 
-function ConsultaCard({ consulta, onDetalhes, onEditar, onCancelar }) {
+function ConsultaCard({ consulta, onEditar, onCancelar }) {
   const podeGerenciar = consulta.status === "agendado" && `${consulta.data}T${consulta.horario}` > agoraLocal();
 
   return (
@@ -166,17 +165,8 @@ function ConsultaCard({ consulta, onDetalhes, onEditar, onCancelar }) {
 
       </View>
 
-      <View style={styles.cardRodape}>
-        <TouchableOpacity
-          style={styles.detalhesBotao}
-          onPress={() => onDetalhes(consulta)}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.detalhesTexto}>Ver detalhes</Text>
-          <ChevronRight size={17} color="#2563EB" />
-        </TouchableOpacity>
-
-        {podeGerenciar && (
+      {podeGerenciar && (
+        <View style={styles.cardRodape}>
           <View style={styles.acoesContainer}>
             <TouchableOpacity
               style={styles.editarBotao}
@@ -196,8 +186,8 @@ function ConsultaCard({ consulta, onDetalhes, onEditar, onCancelar }) {
               <Text style={styles.cancelarTexto}>Cancelar</Text>
             </TouchableOpacity>
           </View>
-        )}
-      </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -252,6 +242,7 @@ export default function MinhasConsultas({ navigation }) {
   const [carregandoConsultas, setCarregandoConsultas] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState("");
+  const [cancelando, setCancelando] = useState(false);
 
   const buscarConsultas = useCallback(async (refresh = false, ativo = () => true) => {
     if (!token) {
@@ -302,9 +293,41 @@ export default function MinhasConsultas({ navigation }) {
     });
   }, [consultas, abaAtiva]);
 
-  // Cancelamento ainda não integrado: não altera dados reais nem simula sucesso.
+  const confirmarCancelamento = async () => {
+    if (modal?.tipo !== "cancelar" || !modal.consulta || cancelando) return;
 
-  const fecharModal = () => setModal(null);
+    const consulta = modal.consulta;
+    setCancelando(true);
+
+    try {
+      // O JWT já é incluído pela instância Axios configurada no AuthProvider.
+      await api.patch(`/agendamentos/${consulta.id}/cancelar`);
+
+      // Atualiza a listagem somente após o backend confirmar o cancelamento.
+      setConsultas((anteriores) =>
+        anteriores.map((item) =>
+          item.id === consulta.id ? { ...item, status: "cancelado" } : item
+        )
+      );
+      setModal(null);
+      Alert.alert("Consulta cancelada", "Seu agendamento foi cancelado com sucesso.");
+    } catch (error) {
+      console.error("Erro ao cancelar consulta:", error.response?.data || error.message);
+      Alert.alert(
+        "Não foi possível cancelar",
+        error.response?.data?.erro ||
+          "Não foi possível cancelar sua consulta. Tente novamente."
+      );
+      // Sincroniza com o servidor caso o estado da consulta tenha mudado.
+      await buscarConsultas(true);
+    } finally {
+      setCancelando(false);
+    }
+  };
+
+  const fecharModal = () => {
+    if (!cancelando) setModal(null);
+  };
 
   const abas = [
     { id: "proximas", titulo: "Próximas" },
@@ -427,7 +450,6 @@ export default function MinhasConsultas({ navigation }) {
               <ConsultaCard
                 key={consulta.id}
                 consulta={consulta}
-                onDetalhes={(item) => setModal({ tipo: "detalhes", consulta: item })}
                 onEditar={(item) => setModal({ tipo: "editar", consulta: item })}
                 onCancelar={(item) => setModal({ tipo: "cancelar", consulta: item })}
               />
@@ -438,7 +460,7 @@ export default function MinhasConsultas({ navigation }) {
         )}
       </ScrollView>
 
-      {/* Modal de ações - apenas visual */}
+      {/* Cancelamento integrado; editar/agendar continuam ilustrativos. */}
       <Modal
         visible={modal !== null}
         transparent
@@ -450,6 +472,7 @@ export default function MinhasConsultas({ navigation }) {
             <TouchableOpacity
               style={styles.modalFechar}
               onPress={fecharModal}
+              disabled={cancelando}
             >
               <X size={21} color="#64748B" />
             </TouchableOpacity>
@@ -462,8 +485,6 @@ export default function MinhasConsultas({ navigation }) {
             >
               {modal?.tipo === "cancelar" ? (
                 <AlertCircle size={29} color="#DC2626" />
-              ) : modal?.tipo === "detalhes" ? (
-                <CheckCircle2 size={29} color="#2563EB" />
               ) : (
                 <CalendarDays size={29} color="#2563EB" />
               )}
@@ -474,19 +495,15 @@ export default function MinhasConsultas({ navigation }) {
                 ? "Cancelar consulta?"
                 : modal?.tipo === "editar"
                   ? "Editar agendamento"
-                  : modal?.tipo === "detalhes"
-                    ? "Detalhes da consulta"
-                    : "Agendar consulta"}
+                  : "Agendar consulta"}
             </Text>
 
             <Text style={styles.modalDescricao}>
               {modal?.tipo === "cancelar"
-                ? `O cancelamento de consultas ainda não está integrado. Nenhuma alteração será feita no agendamento com ${modal.consulta.medico}.`
+                ? `Tem certeza que deseja cancelar sua consulta com ${modal.consulta.medico}, marcada para ${formatarData(modal.consulta.data)} às ${modal.consulta.horario}?`
                 : modal?.tipo === "editar"
                   ? "Aqui você poderá alterar a data e o horário do seu agendamento."
-                  : modal?.tipo === "detalhes"
-                    ? `${modal.consulta.medico}\n${modal.consulta.especialidade}\n${formatarData(modal.consulta.data)} às ${modal.consulta.horario}`
-                    : "Aqui você poderá iniciar um novo agendamento."}
+                  : "Aqui você poderá iniciar um novo agendamento."}
             </Text>
 
             {modal?.tipo === "cancelar" ? (
@@ -494,6 +511,7 @@ export default function MinhasConsultas({ navigation }) {
                 <TouchableOpacity
                   style={styles.modalVoltarBotao}
                   onPress={fecharModal}
+                  disabled={cancelando}
                 >
                   <Text style={styles.modalVoltarTexto}>
                     Voltar
@@ -502,11 +520,14 @@ export default function MinhasConsultas({ navigation }) {
 
                 <TouchableOpacity
                   style={styles.modalConfirmarCancelar}
-                  onPress={fecharModal}
+                  onPress={confirmarCancelamento}
+                  disabled={cancelando}
                 >
-                  <Text style={styles.modalConfirmarTexto}>
-                    Entendi
-                  </Text>
+                  {cancelando ? (
+                    <ActivityIndicator color="#FFFFFF" size="small" />
+                  ) : (
+                    <Text style={styles.modalConfirmarTexto}>Cancelar consulta</Text>
+                  )}
                 </TouchableOpacity>
               </View>
             ) : (
