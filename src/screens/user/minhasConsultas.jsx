@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -7,13 +7,14 @@ import {
   TouchableOpacity,
   Modal,
   StatusBar,
+  ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ArrowLeft,
   CalendarDays,
   Clock3,
-  MapPin,
   Stethoscope,
   ChevronRight,
   Pencil,
@@ -22,65 +23,56 @@ import {
   CalendarPlus,
   CheckCircle2,
   CalendarX2,
+  BookText
 } from "lucide-react-native";
 
 import styles from "../../styles/user/minhasConsultas";
+import { api } from "../../services/api";
+import { useAuth } from "../../context/authContext";
+import { useFocusEffect } from "@react-navigation/native";
 
-// Dados fictícios para testar a interface
-const CONSULTAS_INICIAIS = [
-  {
-    id: 1,
-    medico: "Dr. Rafael Oliveira",
-    especialidade: "Cardiologia",
-    data: "2026-11-20",
-    horario: "09:30",
-    status: "confirmado",
-    local: "Unidade Central",
-    iniciais: "RO",
-    corAvatar: "#DCEBFF",
-  },
-  {
-    id: 2,
-    medico: "Dra. Mariana Costa",
-    especialidade: "Dermatologia",
-    data: "2026-11-25",
-    horario: "14:00",
-    status: "agendado",
-    local: "Unidade Central",
-    iniciais: "MC",
-    corAvatar: "#FCE7F3",
-  },
-  {
-    id: 3,
-    medico: "Dr. Lucas Almeida",
-    especialidade: "Ortopedia",
-    data: "2026-11-09",
-    horario: "10:00",
-    status: "concluido",
-    local: "Unidade Central",
-    iniciais: "LA",
-    corAvatar: "#D1FAE5",
-  },
-  {
-    id: 4,
-    medico: "Dra. Camila Ferreira",
-    especialidade: "Neurologia",
-    data: "2026-11-05",
-    horario: "15:30",
-    status: "cancelado",
-    local: "Unidade Central",
-    iniciais: "CF",
-    corAvatar: "#F3E8FF",
-  },
-];
+// Converte os dados da rota GET para o formato dos cards.
+// Recomenda-se DATE_FORMAT no SELECT do backend para preservar o horário da clínica.
+const extrairDataHora = (valor) => {
+  if (!valor) return { data: "", horario: "" };
+  const texto = String(valor);
+  if (texto.includes("T") && /(?:Z|[+-]\d{2}:?\d{2})$/.test(texto)) {
+    const dataObj = new Date(texto);
+    if (!Number.isNaN(dataObj.getTime())) {
+      const data = [dataObj.getFullYear(), String(dataObj.getMonth() + 1).padStart(2, "0"), String(dataObj.getDate()).padStart(2, "0")].join("-");
+      const horario = [String(dataObj.getHours()).padStart(2, "0"), String(dataObj.getMinutes()).padStart(2, "0")].join(":");
+      return { data, horario };
+    }
+  }
+  return { data: texto.slice(0, 10), horario: texto.slice(11, 16) };
+};
+
+const adaptarConsulta = (item) => {
+  const { data, horario } = extrairDataHora(item.data_hora_inicio);
+  const medico = item.nome_medico || "Médico não informado";
+  const iniciais = medico.replace(/^(Dr\.|Dra\.)\s*/i, "")
+    .trim().split(/\s+/).slice(0, 2).map((nome) => nome[0]?.toUpperCase() || "").join("");
+  return {
+    id: item.id,
+    medico,
+    especialidade: item.especialidade || "Especialidade não informada",
+    data,
+    horario,
+    status: item.status,
+    motivo: item.motivo_consulta,
+    iniciais,
+    corAvatar: "#DBEAFE",
+  };
+};
+
+const agoraLocal = () => {
+  const agora = new Date();
+  const data = [agora.getFullYear(), String(agora.getMonth() + 1).padStart(2, "0"), String(agora.getDate()).padStart(2, "0")].join("-");
+  const horario = [String(agora.getHours()).padStart(2, "0"), String(agora.getMinutes()).padStart(2, "0")].join(":");
+  return `${data}T${horario}`;
+};
 
 const CORES_STATUS = {
-  confirmado: {
-    titulo: "Confirmada",
-    fundo: "#DCFCE7",
-    texto: "#15803D",
-    ponto: "#22C55E",
-  },
   agendado: {
     titulo: "Agendada",
     fundo: "#FEF3C7",
@@ -93,6 +85,7 @@ const CORES_STATUS = {
     texto: "#64748B",
     ponto: "#94A3B8",
   },
+  faltou: { titulo: "Não compareceu", fundo: "#FFEDD5", texto: "#C2410C", ponto: "#F97316" },
   cancelado: {
     titulo: "Cancelada",
     fundo: "#FEE2E2",
@@ -102,6 +95,7 @@ const CORES_STATUS = {
 };
 
 const formatarData = (data) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data || "")) return "Data indisponível";
   const [ano, mes, dia] = data.split("-").map(Number);
 
   return new Date(ano, mes - 1, dia).toLocaleDateString("pt-BR", {
@@ -112,7 +106,7 @@ const formatarData = (data) => {
 };
 
 function StatusConsulta({ status }) {
-  const config = CORES_STATUS[status];
+  const config = CORES_STATUS[status] || CORES_STATUS.agendado;
 
   return (
     <View style={[styles.statusBadge, { backgroundColor: config.fundo }]}>
@@ -125,7 +119,7 @@ function StatusConsulta({ status }) {
 }
 
 function ConsultaCard({ consulta, onDetalhes, onEditar, onCancelar }) {
-  const podeGerenciar = ["agendado", "confirmado"].includes(consulta.status);
+  const podeGerenciar = consulta.status === "agendado" && `${consulta.data}T${consulta.horario}` > agoraLocal();
 
   return (
     <View style={styles.card}>
@@ -163,9 +157,13 @@ function ConsultaCard({ consulta, onDetalhes, onEditar, onCancelar }) {
         </View>
 
         <View style={styles.infoLinha}>
-          <MapPin size={17} color="#2563EB" />
-          <Text style={styles.infoTexto}>{consulta.local}</Text>
+          <BookText size={17} color="#2563EB" />
+          <Text style={styles.infoTexto}>
+            Motivo: {consulta.motivo || "Não informado"}
+          </Text>
         </View>
+
+
       </View>
 
       <View style={styles.cardRodape}>
@@ -247,53 +245,64 @@ function EstadoVazio({ aba, onAgendar }) {
 }
 
 export default function MinhasConsultas({ navigation }) {
+  const { token, carregando: carregandoAuth } = useAuth();
   const [abaAtiva, setAbaAtiva] = useState("proximas");
-  const [consultas, setConsultas] = useState(CONSULTAS_INICIAIS);
+  const [consultas, setConsultas] = useState([]);
   const [modal, setModal] = useState(null);
+  const [carregandoConsultas, setCarregandoConsultas] = useState(true);
+  const [atualizando, setAtualizando] = useState(false);
+  const [erro, setErro] = useState("");
+
+  const buscarConsultas = useCallback(async (refresh = false, ativo = () => true) => {
+    if (!token) {
+      if (ativo()) {
+        setConsultas([]);
+        setErro("Faça login para visualizar suas consultas.");
+        setCarregandoConsultas(false);
+        setAtualizando(false);
+      }
+      return;
+    }
+    if (refresh) setAtualizando(true);
+    else setCarregandoConsultas(true);
+    setErro("");
+    try {
+      const resposta = await api.get("/agendamentos");
+      if (!Array.isArray(resposta.data)) throw new Error("Resposta inesperada do servidor.");
+      if (ativo()) setConsultas(resposta.data.map(adaptarConsulta));
+    } catch (error) {
+      console.error("Erro ao buscar consultas:", error.response?.data || error.message);
+      if (ativo()) setErro(error.response?.data?.erro || "Não foi possível carregar suas consultas.");
+    } finally {
+      if (ativo()) {
+        setCarregandoConsultas(false);
+        setAtualizando(false);
+      }
+    }
+  }, [token]);
+
+  useFocusEffect(useCallback(() => {
+    if (carregandoAuth) return undefined;
+    let ativo = true;
+    buscarConsultas(false, () => ativo);
+    return () => { ativo = false; };
+  }, [carregandoAuth, buscarConsultas]));
 
   const consultasFiltradas = useMemo(() => {
-    const hoje = "2026-11-13"; // Data fictícia do protótipo
+    const agora = agoraLocal();
+    return consultas.filter((consulta) => {
+      const instante = `${consulta.data}T${consulta.horario}`;
+      if (abaAtiva === "canceladas") return consulta.status === "cancelado";
+      if (abaAtiva === "historico") return ["concluido", "faltou"].includes(consulta.status) || (consulta.status === "agendado" && instante < agora);
+      return consulta.status === "agendado" && instante >= agora;
+    }).sort((a, b) => {
+      const aData = `${a.data}T${a.horario}`;
+      const bData = `${b.data}T${b.horario}`;
+      return abaAtiva === "proximas" ? aData.localeCompare(bData) : bData.localeCompare(aData);
+    });
+  }, [consultas, abaAtiva]);
 
-    return consultas
-      .filter((consulta) => {
-        if (abaAtiva === "canceladas") {
-          return consulta.status === "cancelado";
-        }
-
-        if (abaAtiva === "historico") {
-          return consulta.status === "concluido" ||
-            (consulta.data < hoje &&
-              consulta.status !== "cancelado");
-        }
-
-        return (
-          ["agendado", "confirmado"].includes(consulta.status) &&
-          consulta.data >= hoje
-        );
-      })
-      .sort((a, b) => {
-        const dataA = `${a.data}T${a.horario}`;
-        const dataB = `${b.data}T${b.horario}`;
-
-        return abaAtiva === "proximas"
-          ? dataA.localeCompare(dataB)
-          : dataB.localeCompare(dataA);
-      });
-  }, [abaAtiva, consultas]);
-
-  const confirmarCancelamento = () => {
-    if (!modal?.consulta) return;
-
-    setConsultas((anteriores) =>
-      anteriores.map((consulta) =>
-        consulta.id === modal.consulta.id
-          ? { ...consulta, status: "cancelado" }
-          : consulta
-      )
-    );
-
-    setModal(null);
-  };
+  // Cancelamento ainda não integrado: não altera dados reais nem simula sucesso.
 
   const fecharModal = () => setModal(null);
 
@@ -310,6 +319,14 @@ export default function MinhasConsultas({ navigation }) {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollConteudo}
+        refreshControl={
+          <RefreshControl
+            refreshing={atualizando}
+            onRefresh={() => buscarConsultas(true)}
+            colors={["#2563EB"]}
+            tintColor="#2563EB"
+          />
+        }
       >
         {/* Cabeçalho */}
         <View style={styles.header}>
@@ -381,8 +398,8 @@ export default function MinhasConsultas({ navigation }) {
             {abaAtiva === "proximas"
               ? "Próximas consultas"
               : abaAtiva === "historico"
-              ? "Consultas anteriores"
-              : "Consultas canceladas"}
+                ? "Consultas anteriores"
+                : "Consultas canceladas"}
           </Text>
 
           <View style={styles.contador}>
@@ -392,29 +409,32 @@ export default function MinhasConsultas({ navigation }) {
           </View>
         </View>
 
-        {consultasFiltradas.length > 0 ? (
+        {carregandoConsultas ? (
+          <View style={{ paddingVertical: 45, alignItems: "center" }}>
+            <ActivityIndicator size="large" color="#2563EB" />
+            <Text style={{ marginTop: 12, color: "#64748B" }}>Carregando suas consultas...</Text>
+          </View>
+        ) : erro ? (
+          <View style={{ alignItems: "center", paddingVertical: 30 }}>
+            <Text style={{ color: "#DC2626", textAlign: "center" }}>{erro}</Text>
+            <TouchableOpacity onPress={() => buscarConsultas()} style={{ marginTop: 16 }}>
+              <Text style={{ color: "#2563EB", fontWeight: "700" }}>Tentar novamente</Text>
+            </TouchableOpacity>
+          </View>
+        ) : consultasFiltradas.length > 0 ? (
           <View style={styles.listaCards}>
             {consultasFiltradas.map((consulta) => (
               <ConsultaCard
                 key={consulta.id}
                 consulta={consulta}
-                onDetalhes={(item) =>
-                  setModal({ tipo: "detalhes", consulta: item })
-                }
-                onEditar={(item) =>
-                  setModal({ tipo: "editar", consulta: item })
-                }
-                onCancelar={(item) =>
-                  setModal({ tipo: "cancelar", consulta: item })
-                }
+                onDetalhes={(item) => setModal({ tipo: "detalhes", consulta: item })}
+                onEditar={(item) => setModal({ tipo: "editar", consulta: item })}
+                onCancelar={(item) => setModal({ tipo: "cancelar", consulta: item })}
               />
             ))}
           </View>
         ) : (
-          <EstadoVazio
-            aba={abaAtiva}
-            onAgendar={() => setModal({ tipo: "agendar" })}
-          />
+          <EstadoVazio aba={abaAtiva} onAgendar={() => setModal({ tipo: "agendar" })} />
         )}
       </ScrollView>
 
@@ -453,20 +473,20 @@ export default function MinhasConsultas({ navigation }) {
               {modal?.tipo === "cancelar"
                 ? "Cancelar consulta?"
                 : modal?.tipo === "editar"
-                ? "Editar agendamento"
-                : modal?.tipo === "detalhes"
-                ? "Detalhes da consulta"
-                : "Agendar consulta"}
+                  ? "Editar agendamento"
+                  : modal?.tipo === "detalhes"
+                    ? "Detalhes da consulta"
+                    : "Agendar consulta"}
             </Text>
 
             <Text style={styles.modalDescricao}>
               {modal?.tipo === "cancelar"
-                ? `Deseja realmente cancelar sua consulta com ${modal.consulta.medico}?`
+                ? `O cancelamento de consultas ainda não está integrado. Nenhuma alteração será feita no agendamento com ${modal.consulta.medico}.`
                 : modal?.tipo === "editar"
-                ? "Aqui você poderá alterar a data e o horário do seu agendamento."
-                : modal?.tipo === "detalhes"
-                ? `${modal.consulta.medico}\n${modal.consulta.especialidade}\n${formatarData(modal.consulta.data)} às ${modal.consulta.horario}`
-                : "Aqui você poderá iniciar um novo agendamento."}
+                  ? "Aqui você poderá alterar a data e o horário do seu agendamento."
+                  : modal?.tipo === "detalhes"
+                    ? `${modal.consulta.medico}\n${modal.consulta.especialidade}\n${formatarData(modal.consulta.data)} às ${modal.consulta.horario}`
+                    : "Aqui você poderá iniciar um novo agendamento."}
             </Text>
 
             {modal?.tipo === "cancelar" ? (
@@ -482,10 +502,10 @@ export default function MinhasConsultas({ navigation }) {
 
                 <TouchableOpacity
                   style={styles.modalConfirmarCancelar}
-                  onPress={confirmarCancelamento}
+                  onPress={fecharModal}
                 >
                   <Text style={styles.modalConfirmarTexto}>
-                    Cancelar consulta
+                    Entendi
                   </Text>
                 </TouchableOpacity>
               </View>
