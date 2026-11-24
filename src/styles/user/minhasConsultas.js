@@ -217,6 +217,7 @@ export default StyleSheet.create({
 
   statusBadge: {
     flexDirection: "row",
+    flexShrink: 1,
     alignItems: "center",
     gap: 6,
     paddingHorizontal: 10,
@@ -233,6 +234,7 @@ export default StyleSheet.create({
   statusTexto: {
     fontSize: 11,
     fontWeight: "700",
+    flexShrink: 1,
   },
 
   cardConteudo: {
@@ -341,6 +343,7 @@ export default StyleSheet.create({
     borderWidth: 1,
     borderColor: "#BFDBFE",
     borderRadius: 11,
+    paddingHorizontal: 8,
     paddingVertical: 12,
     gap: 7,
   },
@@ -349,6 +352,8 @@ export default StyleSheet.create({
     color: AZUL,
     fontSize: 12,
     fontWeight: "700",
+    flexShrink: 1,
+    textAlign: "center",
   },
 
   cancelarBotao: {
@@ -359,6 +364,7 @@ export default StyleSheet.create({
     borderWidth: 1,
     borderColor: "#FECACA",
     borderRadius: 11,
+    paddingHorizontal: 8,
     paddingVertical: 12,
     gap: 6,
   },
@@ -367,6 +373,12 @@ export default StyleSheet.create({
     color: "#DC2626",
     fontSize: 12,
     fontWeight: "700",
+    flexShrink: 1,
+    textAlign: "center",
+  },
+
+  acaoDesabilitada: {
+    opacity: 0.7,
   },
 
   // Estado vazio

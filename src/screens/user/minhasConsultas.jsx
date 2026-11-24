@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState, useCallback } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -48,6 +48,8 @@ const extrairDataHora = (valor) => {
 
 const adaptarConsulta = (item) => {
   const { data, horario } = extrairDataHora(item.data_hora_inicio);
+  const dataHora = String(item.data_hora_inicio ?? "").replace(" ", "T");
+  const inicio = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(dataHora) ? Date.parse(dataHora) : NaN;
   const medico = item.nome_medico || "Médico não informado";
   const iniciais = medico.replace(/^(Dr\.|Dra\.)\s*/i, "")
     .trim().split(/\s+/).slice(0, 2).map((nome) => nome[0]?.toUpperCase() || "").join("");
@@ -57,6 +59,7 @@ const adaptarConsulta = (item) => {
     especialidade: item.especialidade || "Especialidade não informada",
     data,
     horario,
+    inicio,
     status: item.status,
     motivo: item.motivo_consulta,
     iniciais,
@@ -64,19 +67,20 @@ const adaptarConsulta = (item) => {
   };
 };
 
-const agoraLocal = () => {
-  const agora = new Date();
-  const data = [agora.getFullYear(), String(agora.getMonth() + 1).padStart(2, "0"), String(agora.getDate()).padStart(2, "0")].join("-");
-  const horario = [String(agora.getHours()).padStart(2, "0"), String(agora.getMinutes()).padStart(2, "0")].join(":");
-  return `${data}T${horario}`;
-};
+const temStatusAtivo = (status) => status === "pendente" || status === "agendado";
 
 const CORES_STATUS = {
-  agendado: {
-    titulo: "Agendada",
+  pendente: {
+    titulo: "Aguardando confirmação",
     fundo: "#FEF3C7",
     texto: "#B45309",
     ponto: "#F59E0B",
+  },
+  agendado: {
+    titulo: "Confirmada",
+    fundo: "#DCFCE7",
+    texto: "#15803D",
+    ponto: "#22C55E",
   },
   concluido: {
     titulo: "Concluída",
@@ -105,7 +109,7 @@ const formatarData = (data) => {
 };
 
 function StatusConsulta({ status }) {
-  const config = CORES_STATUS[status] || CORES_STATUS.agendado;
+  const config = CORES_STATUS[status];
 
   return (
     <View style={[styles.statusBadge, { backgroundColor: config.fundo }]}>
@@ -117,8 +121,8 @@ function StatusConsulta({ status }) {
   );
 }
 
-function ConsultaCard({ consulta, onEditar, onCancelar }) {
-  const podeGerenciar = consulta.status === "agendado" && `${consulta.data}T${consulta.horario}` > agoraLocal();
+function ConsultaCard({ consulta, mostrarAcoes, onEditar, onCancelar }) {
+  const pendente = consulta.status === "pendente";
 
   return (
     <View style={styles.card}>
@@ -165,25 +169,29 @@ function ConsultaCard({ consulta, onEditar, onCancelar }) {
 
       </View>
 
-      {podeGerenciar && (
+      {mostrarAcoes && (
         <View style={styles.cardRodape}>
           <View style={styles.acoesContainer}>
             <TouchableOpacity
-              style={styles.editarBotao}
-              onPress={() => onEditar(consulta)}
+              style={[styles.editarBotao, !pendente && styles.acaoDesabilitada]}
+              onPress={pendente ? () => onEditar(consulta) : undefined}
+              disabled={!pendente}
+              accessibilityRole="button"
               activeOpacity={0.7}
             >
               <Pencil size={15} color="#2563EB" />
-              <Text style={styles.editarTexto}>Editar</Text>
+              <Text style={styles.editarTexto}>{pendente ? "Editar consulta" : "Solicitar reagendamento"}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.cancelarBotao}
-              onPress={() => onCancelar(consulta)}
+              style={[styles.cancelarBotao, !pendente && styles.acaoDesabilitada]}
+              onPress={pendente ? () => onCancelar(consulta) : undefined}
+              disabled={!pendente}
+              accessibilityRole="button"
               activeOpacity={0.7}
             >
               <X size={15} color="#DC2626" />
-              <Text style={styles.cancelarTexto}>Cancelar</Text>
+              <Text style={styles.cancelarTexto}>{pendente ? "Cancelar consulta" : "Solicitar cancelamento"}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -195,11 +203,11 @@ function ConsultaCard({ consulta, onEditar, onCancelar }) {
 function EstadoVazio({ aba, onAgendar }) {
   const mensagens = {
     proximas: {
-      titulo: "Nenhuma consulta agendada",
-      descricao: "Você ainda não possui consultas futuras.",
+      titulo: "Nenhuma consulta futura",
+      descricao: "Seus próximos agendamentos aparecerão aqui.",
     },
     historico: {
-      titulo: "Nenhuma consulta realizada",
+      titulo: "Nenhuma consulta anterior",
       descricao: "Seu histórico de consultas aparecerá aqui.",
     },
     canceladas: {
@@ -238,6 +246,7 @@ export default function MinhasConsultas({ navigation }) {
   const { token, carregando: carregandoAuth } = useAuth();
   const [abaAtiva, setAbaAtiva] = useState("proximas");
   const [consultas, setConsultas] = useState([]);
+  const [agora, setAgora] = useState(Date.now);
   const [modal, setModal] = useState(null);
   const [carregandoConsultas, setCarregandoConsultas] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
@@ -274,29 +283,50 @@ export default function MinhasConsultas({ navigation }) {
 
   useFocusEffect(useCallback(() => {
     if (carregandoAuth) return undefined;
+    setAgora(Date.now());
     let ativo = true;
     buscarConsultas(false, () => ativo);
     return () => { ativo = false; };
   }, [carregandoAuth, buscarConsultas]));
 
+  useEffect(() => {
+    let proximoInicio = Infinity;
+    for (const consulta of consultas) {
+      if (temStatusAtivo(consulta.status) && consulta.inicio > agora) {
+        proximoInicio = Math.min(proximoInicio, consulta.inicio);
+      }
+    }
+    if (!Number.isFinite(proximoInicio)) return;
+
+    const espera = Math.max(0, proximoInicio - Date.now());
+    const timer = setTimeout(() => setAgora(Date.now()), Math.min(espera, 2_147_483_647));
+    return () => clearTimeout(timer);
+  }, [consultas, agora]);
+
   const consultasFiltradas = useMemo(() => {
-    const agora = agoraLocal();
     return consultas.filter((consulta) => {
-      const instante = `${consulta.data}T${consulta.horario}`;
       if (abaAtiva === "canceladas") return consulta.status === "cancelado";
-      if (abaAtiva === "historico") return ["concluido", "faltou"].includes(consulta.status) || (consulta.status === "agendado" && instante < agora);
-      return consulta.status === "agendado" && instante >= agora;
+      const ativa = temStatusAtivo(consulta.status);
+      const futura = consulta.inicio > agora;
+      if (abaAtiva === "historico") {
+        return ["concluido", "faltou"].includes(consulta.status) || (ativa && !futura);
+      }
+      return ativa && futura;
     }).sort((a, b) => {
       const aData = `${a.data}T${a.horario}`;
       const bData = `${b.data}T${b.horario}`;
       return abaAtiva === "proximas" ? aData.localeCompare(bData) : bData.localeCompare(aData);
     });
-  }, [consultas, abaAtiva]);
+  }, [consultas, abaAtiva, agora]);
 
   const confirmarCancelamento = async () => {
     if (modal?.tipo !== "cancelar" || !modal.consulta || cancelando) return;
 
     const consulta = modal.consulta;
+    if (consulta.status !== "pendente" || !(consulta.inicio > Date.now())) {
+      setModal(null);
+      return;
+    }
     setCancelando(true);
 
     try {
@@ -450,6 +480,7 @@ export default function MinhasConsultas({ navigation }) {
               <ConsultaCard
                 key={consulta.id}
                 consulta={consulta}
+                mostrarAcoes={abaAtiva === "proximas"}
                 onEditar={(item) => setModal({ tipo: "editar", consulta: item })}
                 onCancelar={(item) => setModal({ tipo: "cancelar", consulta: item })}
               />
@@ -462,7 +493,7 @@ export default function MinhasConsultas({ navigation }) {
 
       {/* Cancelamento integrado; editar/agendar continuam ilustrativos. */}
       <Modal
-        visible={modal !== null}
+        visible={modal !== null && (!modal.consulta || modal.consulta.inicio > agora || cancelando)}
         transparent
         animationType="fade"
         onRequestClose={fecharModal}
