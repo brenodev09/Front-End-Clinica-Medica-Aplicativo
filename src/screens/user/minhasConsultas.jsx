@@ -55,6 +55,7 @@ const adaptarConsulta = (item) => {
     .trim().split(/\s+/).slice(0, 2).map((nome) => nome[0]?.toUpperCase() || "").join("");
   return {
     id: item.id,
+    medicoId: item.medico_id,
     medico,
     especialidade: item.especialidade || "Especialidade não informada",
     data,
@@ -173,9 +174,8 @@ function ConsultaCard({ consulta, mostrarAcoes, onEditar, onCancelar }) {
         <View style={styles.cardRodape}>
           <View style={styles.acoesContainer}>
             <TouchableOpacity
-              style={[styles.editarBotao, !pendente && styles.acaoDesabilitada]}
-              onPress={pendente ? () => onEditar(consulta) : undefined}
-              disabled={!pendente}
+              style={styles.editarBotao}
+              onPress={() => onEditar(consulta)}
               accessibilityRole="button"
               activeOpacity={0.7}
             >
@@ -481,7 +481,9 @@ export default function MinhasConsultas({ navigation }) {
                 key={consulta.id}
                 consulta={consulta}
                 mostrarAcoes={abaAtiva === "proximas"}
-                onEditar={(item) => setModal({ tipo: "editar", consulta: item })}
+                onEditar={(item) => {
+                  if (item.inicio > Date.now()) navigation.navigate("EditarConsulta", { consulta: item });
+                }}
                 onCancelar={(item) => setModal({ tipo: "cancelar", consulta: item })}
               />
             ))}
@@ -491,7 +493,6 @@ export default function MinhasConsultas({ navigation }) {
         )}
       </ScrollView>
 
-      {/* Cancelamento integrado; editar/agendar continuam ilustrativos. */}
       <Modal
         visible={modal !== null && (!modal.consulta || modal.consulta.inicio > agora || cancelando)}
         transparent
@@ -524,17 +525,13 @@ export default function MinhasConsultas({ navigation }) {
             <Text style={styles.modalTitulo}>
               {modal?.tipo === "cancelar"
                 ? "Cancelar consulta?"
-                : modal?.tipo === "editar"
-                  ? "Editar agendamento"
-                  : "Agendar consulta"}
+                : "Agendar consulta"}
             </Text>
 
             <Text style={styles.modalDescricao}>
               {modal?.tipo === "cancelar"
                 ? `Tem certeza que deseja cancelar sua consulta com ${modal.consulta.medico}, marcada para ${formatarData(modal.consulta.data)} às ${modal.consulta.horario}?`
-                : modal?.tipo === "editar"
-                  ? "Aqui você poderá alterar a data e o horário do seu agendamento."
-                  : "Aqui você poderá iniciar um novo agendamento."}
+                : "Aqui você poderá iniciar um novo agendamento."}
             </Text>
 
             {modal?.tipo === "cancelar" ? (

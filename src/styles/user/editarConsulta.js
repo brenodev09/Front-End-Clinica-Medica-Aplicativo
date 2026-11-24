@@ -117,6 +117,7 @@ export default StyleSheet.create({
 
   badge: {
     flexDirection: "row",
+    flexShrink: 1,
     alignItems: "center",
     backgroundColor: "#FEF3C7",
     paddingHorizontal: 10,
@@ -136,7 +137,12 @@ export default StyleSheet.create({
     color: "#B45309",
     fontSize: 11,
     fontWeight: "700",
+    flexShrink: 1,
   },
+
+  badgeConfirmada: { backgroundColor: "#DCFCE7" },
+  badgePontoConfirmada: { backgroundColor: "#22C55E" },
+  badgeTextoConfirmada: { color: "#15803D" },
 
   cardConsulta: {
     backgroundColor: "#FFFFFF",
@@ -433,6 +439,29 @@ export default StyleSheet.create({
     lineHeight: 19,
   },
 
+  estadoHorarios: {
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 12,
+  },
+
+  erroTexto: {
+    color: "#B91C1C",
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: "center",
+  },
+
+  tentarNovamenteTexto: {
+    color: AZUL,
+    fontWeight: "700",
+    padding: 6,
+  },
+
+  erroEnvio: {
+    marginBottom: 10,
+  },
+
   horarioAtualNota: {
     color: MUTED,
     marginTop: 12,
@@ -667,6 +696,15 @@ export default StyleSheet.create({
     justifyContent: "center",
     minHeight: 46,
     paddingHorizontal: 6,
+  },
+
+  modalConcluir: {
+    width: "100%",
+    minHeight: 46,
+    backgroundColor: AZUL,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   modalConfirmarTexto: {

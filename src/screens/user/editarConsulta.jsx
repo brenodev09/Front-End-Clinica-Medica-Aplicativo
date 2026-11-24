@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   StatusBar,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -28,27 +29,15 @@ import {
   CalendarClock,
 } from "lucide-react-native";
 import styles from "../../styles/user/editarConsulta";
-
-// PROTÓTIPO VISUAL: sem requisições à API e sem gravação no banco.
-// É possível enviar a consulta real ao navegar:
-// navigation.navigate("EditarConsulta", { consulta: item });
-// Campos esperados: medico, especialidade, data (YYYY-MM-DD), horario (HH:mm), motivo.
-const CONSULTA_EXEMPLO = {
-  id: 1,
-  medico: "Dra. Mariana Costa",
-  especialidade: "Dermatologia",
-  data: "2026-11-25",
-  horario: "14:00",
-  motivo: "Consulta de acompanhamento",
-  iniciais: "MC",
-};
+import { api } from "../../services/api";
 
 const MESES = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
 ];
 const DIAS = ["D", "S", "T", "Q", "Q", "S", "S"];
-const HORARIOS_EXEMPLO = ["08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00"];
+const HORARIO_ATUAL = "atual";
+const FORMATO_SLOT = /^\d{4}-\d{2}-\d{2} (?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/;
 
 const doisDigitos = (n) => String(n).padStart(2, "0");
 const paraChave = (ano, mes, dia) => `${ano}-${doisDigitos(mes + 1)}-${doisDigitos(dia)}`;
@@ -65,7 +54,8 @@ const getHoje = () => {
   const hoje = new Date();
   return paraChave(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
 };
-const horarioEhFuturo = (data, hora) => `${data}T${hora}` > `${getHoje()}T${doisDigitos(new Date().getHours())}:${doisDigitos(new Date().getMinutes())}`;
+const instanteDoSlot = (inicio) => Date.parse(inicio.replace(" ", "T"));
+const formatarHorario = (hora) => hora.slice(6) === "00" ? hora.slice(0, 5) : hora;
 
 function MesCalendario({ ano, mes, selecionada, dataOriginal, onSelecionar }) {
   const primeiroDia = new Date(ano, mes, 1).getDay();
@@ -80,7 +70,7 @@ function MesCalendario({ ano, mes, selecionada, dataOriginal, onSelecionar }) {
     <View style={styles.calendarioCard}>
       <View style={styles.calendarioLegenda}>
         <View style={styles.legendaItem}><View style={[styles.legendaPonto, { backgroundColor: "#2563EB" }]} /><Text style={styles.legendaTexto}>Selecionado</Text></View>
-        <View style={styles.legendaItem}><View style={[styles.legendaPonto, { backgroundColor: "#CBD5E1" }]} /><Text style={styles.legendaTexto}>Indisponível</Text></View>
+        <View style={styles.legendaItem}><View style={[styles.legendaPonto, { backgroundColor: "#CBD5E1" }]} /><Text style={styles.legendaTexto}>Data passada</Text></View>
       </View>
       <View style={styles.calendarioGrade}>
         {DIAS.map((dia, i) => (
@@ -89,8 +79,7 @@ function MesCalendario({ ano, mes, selecionada, dataOriginal, onSelecionar }) {
         {dias.map((dia, i) => {
           if (!dia) return <View key={`vazio-${i}`} style={styles.calendarioCelula} />;
           const chave = paraChave(ano, mes, dia);
-          // Dados fictícios: domingos e datas passadas ficam indisponíveis.
-          const indisponivel = chave < hoje || new Date(ano, mes, dia).getDay() === 0;
+          const indisponivel = chave < hoje;
           const ativo = chave === selecionada;
           const original = chave === dataOriginal;
           return (
@@ -110,45 +99,80 @@ function MesCalendario({ ano, mes, selecionada, dataOriginal, onSelecionar }) {
           );
         })}
       </View>
-      <Text style={styles.calendarioNota}>Datas e horários são demonstrativos. A disponibilidade real será consultada na API.</Text>
+      <Text style={styles.calendarioNota}>Selecione um dia para consultar os horários disponíveis do médico.</Text>
     </View>
   );
 }
 
-function Comparacao({ antigo, novo, horarioAntigo, horarioNovo, motivoAntigo, motivoNovo }) {
+function Comparacao({ antigo, novo, horarioAntigo, horarioNovo, motivoAntigo, motivoNovo, exibirMotivo }) {
   const alterouData = antigo !== novo;
   const alterouHorario = horarioAntigo !== horarioNovo;
-  const alterouMotivo = (motivoAntigo || "").trim() !== (motivoNovo || "").trim();
+  const alterouMotivo = exibirMotivo && motivoAntigo.trim() !== motivoNovo.trim();
   return (
     <View style={styles.comparacao}>
       <View style={styles.comparacaoColuna}>
         <Text style={styles.comparacaoRotulo}>ATUAL</Text>
         <Text style={styles.comparacaoData}>{formatarData(antigo)}</Text>
         <Text style={styles.comparacaoHora}>{horarioAntigo || "--:--"} h</Text>
-        <Text style={styles.comparacaoMotivo} numberOfLines={2}>Motivo: {motivoAntigo || "Não informado"}</Text>
+        {exibirMotivo && <Text style={styles.comparacaoMotivo} numberOfLines={2}>Motivo: {motivoAntigo || "Não informado"}</Text>}
       </View>
       <View style={styles.comparacaoSeta}><ArrowRight size={17} color="#2563EB" /></View>
       <View style={[styles.comparacaoColuna, styles.comparacaoColunaNova]}>
         <Text style={[styles.comparacaoRotulo, { color: "#2563EB" }]}>NOVO</Text>
         <Text style={styles.comparacaoData}>{formatarData(novo)}</Text>
         <Text style={styles.comparacaoHora}>{horarioNovo || "--:--"} h</Text>
-        <Text style={styles.comparacaoMotivo} numberOfLines={2}>Motivo: {motivoNovo || "Não informado"}</Text>
+        {exibirMotivo && <Text style={styles.comparacaoMotivo} numberOfLines={2}>Motivo: {motivoNovo || "Não informado"}</Text>}
       </View>
-      {!alterouData && !alterouHorario && !alterouMotivo && <Text style={styles.semAlteracoes}>Nenhuma alteração identificada.</Text>}
+      {horarioNovo && !alterouData && !alterouHorario && !alterouMotivo && <Text style={styles.semAlteracoes}>Nenhuma alteração identificada.</Text>}
     </View>
   );
 }
 
 export default function EditarConsulta({ navigation, route }) {
-  const consulta = route?.params?.consulta || CONSULTA_EXEMPLO;
-  const dataOriginal = consulta.data || CONSULTA_EXEMPLO.data;
-  const horarioOriginal = String(consulta.horario || CONSULTA_EXEMPLO.horario).slice(0, 5);
-  const motivoOriginal = consulta.motivo ?? consulta.motivo_consulta ?? "";
-  const [dataSelecionada, setDataSelecionada] = useState(dataOriginal >= getHoje() ? dataOriginal : "");
-  const [horarioSelecionado, setHorarioSelecionado] = useState(horarioOriginal);
-  const [motivo, setMotivo] = useState(motivoOriginal);
+  const consulta = route?.params?.consulta ?? {};
+  const reagendamento = consulta.status === "agendado";
+  const podeAlterar = Boolean(consulta.id && consulta.medicoId &&
+    (reagendamento || consulta.status === "pendente") && consulta.inicio > Date.now());
+  const dataOriginal = consulta.data ?? "";
+  const segundosOriginais = new Date(consulta.inicio).getSeconds();
+  const horarioOriginal = segundosOriginais ? `${consulta.horario}:${doisDigitos(segundosOriginais)}` : consulta.horario;
+  const motivoOriginal = consulta.motivo ?? "";
+  const [dataSelecionada, setDataSelecionada] = useState(dataOriginal);
+  const [horarioSelecionado, setHorarioSelecionado] = useState(reagendamento ? "" : HORARIO_ATUAL);
+  const [motivo, setMotivo] = useState(reagendamento ? "" : motivoOriginal);
+  const [disponibilidade, setDisponibilidade] = useState(null);
+  const [tentativa, setTentativa] = useState(0);
+  const [erroEnvio, setErroEnvio] = useState("");
+  const [salvando, setSalvando] = useState(false);
   const [mostrarConfirmacao, setMostrarConfirmacao] = useState(false);
   const [mostrarResultado, setMostrarResultado] = useState(false);
+  const envioEmAndamento = useRef(false);
+
+  useEffect(() => {
+    if (!podeAlterar || !dataSelecionada) return;
+    let ativo = true;
+
+    async function carregarHorarios() {
+      try {
+        const { data } = await api.get(`/medicos/${consulta.medicoId}/horarios`, { params: { data: dataSelecionada } });
+        if (!Array.isArray(data?.horarios_disponiveis)) throw new Error("Resposta inesperada do servidor.");
+        const horarios = data.horarios_disponiveis.map((slot) => slot?.inicio).filter((inicio) =>
+          typeof inicio === "string" && FORMATO_SLOT.test(inicio) &&
+          inicio.startsWith(`${dataSelecionada} `) && instanteDoSlot(inicio) !== consulta.inicio
+        );
+        if (ativo) setDisponibilidade({ data: dataSelecionada, horarios: [...new Set(horarios)], erro: "" });
+      } catch (erro) {
+        if (ativo) setDisponibilidade({
+          data: dataSelecionada,
+          horarios: [],
+          erro: erro.response?.data?.erro || "Não foi possível carregar os horários disponíveis.",
+        });
+      }
+    }
+
+    carregarHorarios();
+    return () => { ativo = false; };
+  }, [consulta.medicoId, consulta.inicio, dataSelecionada, podeAlterar, tentativa]);
 
   const meses = useMemo(() => {
     const hoje = new Date();
@@ -168,126 +192,232 @@ export default function EditarConsulta({ navigation, route }) {
   const nome = consulta.medico || consulta.nome_medico || "Médico não informado";
   const iniciais = consulta.iniciais || nome.replace(/^(Dr\.|Dra\.)\s*/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map((parte) => parte[0]).join("").toUpperCase();
 
-  const horarios = useMemo(() => HORARIOS_EXEMPLO.filter((horario) => dataSelecionada && horarioEhFuturo(dataSelecionada, horario)), [dataSelecionada]);
-  const alterou = dataSelecionada !== dataOriginal || horarioSelecionado !== horarioOriginal || motivo.trim() !== motivoOriginal.trim();
-  const valido = Boolean(dataSelecionada && horarioSelecionado && horarioEhFuturo(dataSelecionada, horarioSelecionado) && alterou);
+  const disponibilidadeDoDia = disponibilidade?.data === dataSelecionada ? disponibilidade : null;
+  const carregandoHorarios = Boolean(dataSelecionada && !disponibilidadeDoDia);
+  const horarios = disponibilidadeDoDia?.horarios.filter((inicio) => instanteDoSlot(inicio) > Date.now()) ?? [];
+  const podeManterHorario = !reagendamento && dataSelecionada === dataOriginal;
+  const manteveHorario = podeManterHorario && horarioSelecionado === HORARIO_ATUAL;
+  const novoInicio = horarios.find((inicio) => inicio === horarioSelecionado);
+  const horarioNovo = manteveHorario ? horarioOriginal : novoInicio ? formatarHorario(novoInicio.slice(11)) : "";
+  const motivoAlterado = !reagendamento && motivo.trim() !== motivoOriginal.trim();
+  const valido = podeAlterar && (Boolean(novoInicio) || (manteveHorario && motivoAlterado));
 
-  const selecionarData = (novaData) => {
+  function selecionarData(novaData) {
+    if (novaData === dataSelecionada) return;
     setDataSelecionada(novaData);
-    setHorarioSelecionado(novaData === dataOriginal ? horarioOriginal : "");
+    setHorarioSelecionado(!reagendamento && novaData === dataOriginal ? HORARIO_ATUAL : "");
+    setDisponibilidade(null);
+    setErroEnvio("");
+  }
+
+  function tentarNovamente() {
+    setDisponibilidade(null);
+    setTentativa((valor) => valor + 1);
+  }
+
+  async function salvar() {
+    if (envioEmAndamento.current) return;
+    if (!valido || consulta.inicio <= Date.now() || (novoInicio && instanteDoSlot(novoInicio) <= Date.now())) {
+      setMostrarConfirmacao(false);
+      setErroEnvio("Revise a consulta e escolha um horário futuro disponível antes de continuar.");
+      return;
+    }
+
+    envioEmAndamento.current = true;
+    setSalvando(true);
+    setErroEnvio("");
+
+    try {
+      if (reagendamento) {
+        await api.post("/solicitacoes-agendamento", {
+          id_agendamento: consulta.id,
+          tipo: "reagendamento",
+          nova_data: novoInicio.slice(0, 10),
+          novo_horario: novoInicio.slice(11),
+          motivo: motivo.trim() || null,
+        });
+      } else {
+        const alteracoes = {};
+        if (novoInicio) alteracoes.data_hora_inicio = novoInicio;
+        if (motivoAlterado) alteracoes.motivo_consulta = motivo.trim() || null;
+        await api.patch(`/agendamentos/${consulta.id}`, alteracoes);
+      }
+      setMostrarConfirmacao(false);
+      setMostrarResultado(true);
+    } catch (erro) {
+      envioEmAndamento.current = false;
+      setMostrarConfirmacao(false);
+      setErroEnvio(erro.response?.data?.erro || (reagendamento
+        ? "Não foi possível enviar a solicitação. Tente novamente."
+        : "Não foi possível salvar as alterações. Tente novamente."));
+      if (novoInicio && [400, 409].includes(erro.response?.status)) tentarNovamente();
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  function fecharConfirmacao() {
+    if (!envioEmAndamento.current) setMostrarConfirmacao(false);
+  }
+
+  const comparacao = {
+    antigo: dataOriginal,
+    novo: dataSelecionada,
+    horarioAntigo: horarioOriginal,
+    horarioNovo,
+    motivoAntigo: motivoOriginal,
+    motivoNovo: motivo,
+    exibirMotivo: !reagendamento,
   };
+  const voltar = () => navigation.goBack();
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <StatusBar barStyle="dark-content" backgroundColor="#F7F9FC" />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.voltarBotao} onPress={() => navigation?.goBack()} accessibilityLabel="Voltar">
+          <TouchableOpacity style={styles.voltarBotao} onPress={voltar} disabled={salvando} accessibilityLabel="Voltar">
             <ArrowLeft size={21} color="#0F172A" />
           </TouchableOpacity>
           <View style={styles.headerTexto}>
-            <Text style={styles.headerTitulo}>Editar consulta</Text>
-            <Text style={styles.headerSubtitulo}>Escolha uma nova data e horário</Text>
+            <Text style={styles.headerTitulo}>{reagendamento ? "Solicitar reagendamento" : "Editar consulta"}</Text>
+            <Text style={styles.headerSubtitulo}>{reagendamento ? "Escolha uma nova data e horário" : "Altere a data, o horário ou o motivo"}</Text>
           </View>
         </View>
 
         <ScrollView style={styles.flex} contentContainerStyle={styles.conteudo} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <View style={styles.avisoTopo}>
-            <View style={styles.avisoTopoIcone}><CalendarClock size={22} color="#FFFFFF" /></View>
-            <View style={styles.flex}>
-              <Text style={styles.avisoTopoTitulo}>Seu atendimento, no seu tempo</Text>
-              <Text style={styles.avisoTopoDescricao}>Escolha uma nova data e revise as alterações antes de confirmar.</Text>
-            </View>
-          </View>
-
-          <View style={styles.tituloSecaoLinha}><Text style={styles.tituloSecao}>Consulta atual</Text><View style={styles.badge}><View style={styles.badgePonto} /><Text style={styles.badgeTexto}>Agendada</Text></View></View>
-          <View style={styles.cardConsulta}>
-            <View style={styles.medicoLinha}>
-              <View style={styles.avatar}><Text style={styles.avatarTexto}>{iniciais}</Text></View>
-              <View style={styles.flex}>
-                <Text style={styles.medicoNome}>{nome}</Text>
-                <Text style={styles.medicoEspecialidade}>{consulta.especialidade || "Especialidade não informada"}</Text>
-                <View style={styles.medicoTipo}><Stethoscope size={13} color="#94A3B8" /><Text style={styles.medicoTipoTexto}>Consulta médica</Text></View>
+          {!podeAlterar ? (
+            <Text style={styles.semHorarios}>Esta consulta não está disponível para alterações.</Text>
+          ) : (
+            <>
+              <View style={styles.avisoTopo}>
+                <View style={styles.avisoTopoIcone}><CalendarClock size={22} color="#FFFFFF" /></View>
+                <View style={styles.flex}>
+                  <Text style={styles.avisoTopoTitulo}>{reagendamento ? "Reagendamento sujeito à aprovação" : "Edite sua consulta pendente"}</Text>
+                  <Text style={styles.avisoTopoDescricao}>{reagendamento
+                    ? "O horário atual continua válido até a clínica aprovar a solicitação."
+                    : "Você pode manter o horário atual se quiser alterar apenas o motivo."}</Text>
+                </View>
               </View>
-            </View>
-            <View style={styles.linhaDivisoria} />
-            <View style={styles.metaLinha}><CalendarDays size={17} color="#2563EB" /><Text style={styles.metaTexto}>{formatarData(dataOriginal)}</Text></View>
-            <View style={styles.metaLinha}><Clock3 size={17} color="#2563EB" /><Text style={styles.metaTexto}>{horarioOriginal} h</Text></View>
-            <View style={styles.metaLinha}><FileText size={17} color="#2563EB" /><Text style={styles.metaTexto}>Motivo: {motivoOriginal || "Não informado"}</Text></View>
-          </View>
 
-          <View style={styles.secaoCabecalho}><Text style={styles.tituloSecao}>1. Escolha uma nova data</Text><Text style={styles.subtituloSecao}>Navegue pelos próximos 12 meses</Text></View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mesesLista}>
-            {meses.map((item, index) => (
-              <TouchableOpacity key={item.chave} onPress={() => setIndiceMes(index)} style={[styles.mesChip, indiceMes === index && styles.mesChipAtivo]}>
-                <Text style={[styles.mesChipNome, indiceMes === index && styles.mesChipTextoAtivo]}>{MESES[item.mes].slice(0, 3)}</Text>
-                <Text style={[styles.mesChipAno, indiceMes === index && styles.mesChipTextoAtivo]}>{item.ano}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-          <View style={styles.mesNavegacao}>
-            <TouchableOpacity disabled={indiceMes === 0} onPress={() => setIndiceMes((n) => n - 1)} style={[styles.mesSeta, indiceMes === 0 && styles.botaoInativo]} accessibilityLabel="Mês anterior"><ChevronLeft size={21} color="#334155" /></TouchableOpacity>
-            <Text style={styles.mesTitulo}>{MESES[mesAtual.mes]} de {mesAtual.ano}</Text>
-            <TouchableOpacity disabled={indiceMes === meses.length - 1} onPress={() => setIndiceMes((n) => n + 1)} style={[styles.mesSeta, indiceMes === meses.length - 1 && styles.botaoInativo]} accessibilityLabel="Próximo mês"><ChevronRight size={21} color="#334155" /></TouchableOpacity>
-          </View>
-          <MesCalendario ano={mesAtual.ano} mes={mesAtual.mes} selecionada={dataSelecionada} dataOriginal={dataOriginal} onSelecionar={selecionarData} />
-
-          <View style={styles.secaoCabecalho}><Text style={styles.tituloSecao}>2. Selecione um horário</Text><Text style={styles.subtituloSecao}>{dataSelecionada ? `Horários ilustrativos para ${formatarData(dataSelecionada)}` : "Selecione uma data no calendário"}</Text></View>
-          <View style={styles.horariosCard}>
-            {dataSelecionada && horarios.length ? (
-              <View style={styles.horariosGrade}>
-                {horarios.map((hora) => {
-                  const ativo = hora === horarioSelecionado;
-                  return <TouchableOpacity key={hora} onPress={() => setHorarioSelecionado(hora)} style={[styles.horarioBotao, ativo && styles.horarioBotaoAtivo]}><Clock3 size={14} color={ativo ? "#FFFFFF" : "#2563EB"}/><Text style={[styles.horarioTexto, ativo && styles.horarioTextoAtivo]}>{hora}</Text></TouchableOpacity>;
-                })}
+              <View style={styles.tituloSecaoLinha}>
+                <Text style={styles.tituloSecao}>Consulta atual</Text>
+                <View style={[styles.badge, reagendamento && styles.badgeConfirmada]}>
+                  <View style={[styles.badgePonto, reagendamento && styles.badgePontoConfirmada]} />
+                  <Text style={[styles.badgeTexto, reagendamento && styles.badgeTextoConfirmada]}>{reagendamento ? "Confirmada" : "Aguardando confirmação"}</Text>
+                </View>
               </View>
-            ) : <Text style={styles.semHorarios}>{dataSelecionada ? "Não há horários de exemplo restantes para este dia." : "Escolha uma data para visualizar os horários."}</Text>}
-            {dataSelecionada === dataOriginal && !horarios.includes(horarioOriginal) && horarioEhFuturo(dataOriginal, horarioOriginal) && <Text style={styles.horarioAtualNota}>Horário original: {horarioOriginal} h (não incluído na grade ilustrativa).</Text>}
-          </View>
+              <View style={styles.cardConsulta}>
+                <View style={styles.medicoLinha}>
+                  <View style={styles.avatar}><Text style={styles.avatarTexto}>{iniciais}</Text></View>
+                  <View style={styles.flex}>
+                    <Text style={styles.medicoNome}>{nome}</Text>
+                    <Text style={styles.medicoEspecialidade}>{consulta.especialidade || "Especialidade não informada"}</Text>
+                    <View style={styles.medicoTipo}><Stethoscope size={13} color="#94A3B8" /><Text style={styles.medicoTipoTexto}>Consulta médica</Text></View>
+                  </View>
+                </View>
+                <View style={styles.linhaDivisoria} />
+                <View style={styles.metaLinha}><CalendarDays size={17} color="#2563EB" /><Text style={styles.metaTexto}>{formatarData(dataOriginal)}</Text></View>
+                <View style={styles.metaLinha}><Clock3 size={17} color="#2563EB" /><Text style={styles.metaTexto}>{horarioOriginal} h</Text></View>
+                <View style={styles.metaLinha}><FileText size={17} color="#2563EB" /><Text style={styles.metaTexto}>Motivo: {motivoOriginal || "Não informado"}</Text></View>
+              </View>
 
-          <View style={styles.secaoCabecalho}><Text style={styles.tituloSecao}>3. Motivo da consulta</Text><Text style={styles.subtituloSecao}>Opcional — atualize caso necessário</Text></View>
-          <View style={styles.motivoCard}>
-            <TextInput style={styles.motivoInput} value={motivo} onChangeText={setMotivo} multiline maxLength={500} placeholder="Descreva brevemente o motivo da consulta..." placeholderTextColor="#94A3B8" textAlignVertical="top" />
-            <Text style={styles.caracteres}>{motivo.length}/500</Text>
-          </View>
+              <View style={styles.secaoCabecalho}><Text style={styles.tituloSecao}>1. Escolha uma nova data</Text><Text style={styles.subtituloSecao}>Navegue pelos próximos 12 meses</Text></View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mesesLista}>
+                {meses.map((item, index) => (
+                  <TouchableOpacity key={item.chave} onPress={() => setIndiceMes(index)} style={[styles.mesChip, indiceMes === index && styles.mesChipAtivo]}>
+                    <Text style={[styles.mesChipNome, indiceMes === index && styles.mesChipTextoAtivo]}>{MESES[item.mes].slice(0, 3)}</Text>
+                    <Text style={[styles.mesChipAno, indiceMes === index && styles.mesChipTextoAtivo]}>{item.ano}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+              <View style={styles.mesNavegacao}>
+                <TouchableOpacity disabled={indiceMes === 0} onPress={() => setIndiceMes((n) => n - 1)} style={[styles.mesSeta, indiceMes === 0 && styles.botaoInativo]} accessibilityLabel="Mês anterior"><ChevronLeft size={21} color="#334155" /></TouchableOpacity>
+                <Text style={styles.mesTitulo}>{MESES[mesAtual.mes]} de {mesAtual.ano}</Text>
+                <TouchableOpacity disabled={indiceMes === meses.length - 1} onPress={() => setIndiceMes((n) => n + 1)} style={[styles.mesSeta, indiceMes === meses.length - 1 && styles.botaoInativo]} accessibilityLabel="Próximo mês"><ChevronRight size={21} color="#334155" /></TouchableOpacity>
+              </View>
+              <MesCalendario ano={mesAtual.ano} mes={mesAtual.mes} selecionada={dataSelecionada} dataOriginal={dataOriginal} onSelecionar={selecionarData} />
 
-          <View style={styles.resumoNovo}>
-            <View style={styles.resumoTituloLinha}><ShieldCheck size={20} color="#2563EB" /><Text style={styles.resumoTitulo}>Resumo das alterações</Text></View>
-            <Comparacao antigo={dataOriginal} novo={dataSelecionada} horarioAntigo={horarioOriginal} horarioNovo={horarioSelecionado} motivoAntigo={motivoOriginal} motivoNovo={motivo} />
-          </View>
-          <View style={styles.infoRodape}><Info size={15} color="#64748B" /><Text style={styles.infoRodapeTexto}>Este é um protótipo. Nenhuma alteração será enviada ao servidor.</Text></View>
+              <View style={styles.secaoCabecalho}><Text style={styles.tituloSecao}>2. Selecione um horário</Text><Text style={styles.subtituloSecao}>Horários para {formatarData(dataSelecionada)}</Text></View>
+              <View style={styles.horariosCard}>
+                {(podeManterHorario || horarios.length > 0) && (
+                  <View style={styles.horariosGrade}>
+                    {(podeManterHorario ? [HORARIO_ATUAL, ...horarios] : horarios).map((inicio) => {
+                      const atual = inicio === HORARIO_ATUAL;
+                      const hora = atual ? horarioOriginal : formatarHorario(inicio.slice(11));
+                      const ativo = inicio === horarioSelecionado;
+                      return (
+                        <TouchableOpacity key={inicio} onPress={() => setHorarioSelecionado(inicio)}
+                          accessibilityRole="button" accessibilityLabel={atual ? `Manter horário atual, ${hora}` : hora}
+                          accessibilityState={{ selected: ativo }} style={[styles.horarioBotao, ativo && styles.horarioBotaoAtivo]}>
+                          <Clock3 size={14} color={ativo ? "#FFFFFF" : "#2563EB"} />
+                          <Text style={[styles.horarioTexto, ativo && styles.horarioTextoAtivo]}>{hora}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                )}
+                {podeManterHorario && <Text style={styles.horarioAtualNota}>Horário atual da consulta: {horarioOriginal} h.</Text>}
+                {carregandoHorarios ? (
+                  <View style={styles.estadoHorarios}><ActivityIndicator color="#2563EB" /><Text style={styles.subtituloSecao}>Buscando horários disponíveis...</Text></View>
+                ) : disponibilidadeDoDia?.erro ? (
+                  <View style={styles.estadoHorarios}>
+                    <Text style={styles.erroTexto}>{disponibilidadeDoDia.erro}</Text>
+                    <TouchableOpacity onPress={tentarNovamente} accessibilityRole="button"><Text style={styles.tentarNovamenteTexto}>Tentar novamente</Text></TouchableOpacity>
+                  </View>
+                ) : !horarios.length && <Text style={styles.semHorarios}>Nenhum novo horário disponível neste dia.</Text>}
+              </View>
+
+              <View style={styles.secaoCabecalho}><Text style={styles.tituloSecao}>{reagendamento ? "3. Motivo do reagendamento" : "3. Motivo da consulta"}</Text><Text style={styles.subtituloSecao}>Opcional</Text></View>
+              <View style={styles.motivoCard}>
+                <TextInput style={styles.motivoInput} value={motivo} onChangeText={setMotivo} multiline maxLength={500} placeholder={reagendamento ? "Descreva o motivo do reagendamento..." : "Descreva o motivo da consulta..."} placeholderTextColor="#94A3B8" textAlignVertical="top" />
+                <Text style={styles.caracteres}>{motivo.length}/500</Text>
+              </View>
+
+              <View style={styles.resumoNovo}>
+                <View style={styles.resumoTituloLinha}><ShieldCheck size={20} color="#2563EB" /><Text style={styles.resumoTitulo}>Resumo das alterações</Text></View>
+                <Comparacao {...comparacao} />
+              </View>
+              <View style={styles.infoRodape}><Info size={15} color="#64748B" /><Text style={styles.infoRodapeTexto}>{reagendamento ? "A clínica avaliará a nova data e o horário solicitados." : "Após a edição, a consulta continuará aguardando a confirmação da clínica."}</Text></View>
+            </>
+          )}
         </ScrollView>
 
         <View style={styles.footer}>
-          <TouchableOpacity style={[styles.confirmarBotao, !valido && styles.confirmarBotaoDesabilitado]} disabled={!valido} onPress={() => setMostrarConfirmacao(true)}>
-            <Check size={19} color="#FFFFFF" /><Text style={styles.confirmarTexto}>Revisar reagendamento</Text>
+          {!!erroEnvio && <Text style={[styles.erroTexto, styles.erroEnvio]} accessibilityLiveRegion="polite">{erroEnvio}</Text>}
+          <TouchableOpacity style={[styles.confirmarBotao, (!valido || salvando) && styles.confirmarBotaoDesabilitado]} disabled={!valido || salvando} onPress={() => setMostrarConfirmacao(true)}>
+            <Check size={19} color="#FFFFFF" /><Text style={styles.confirmarTexto}>{reagendamento ? "Revisar reagendamento" : "Revisar alterações"}</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
 
-      <Modal transparent visible={mostrarConfirmacao} animationType="fade" onRequestClose={() => setMostrarConfirmacao(false)}>
+      <Modal transparent visible={mostrarConfirmacao || mostrarResultado} animationType="fade" onRequestClose={mostrarResultado ? voltar : fecharConfirmacao}>
         <View style={styles.modalFundo}>
           <View style={styles.modalCard}>
-            <TouchableOpacity onPress={() => setMostrarConfirmacao(false)} style={styles.modalFechar} accessibilityLabel="Fechar"><X size={21} color="#64748B"/></TouchableOpacity>
-            <View style={styles.modalIcone}><ShieldCheck size={30} color="#2563EB" /></View>
-            <Text style={styles.modalTitulo}>Confirmar alterações?</Text>
-            <Text style={styles.modalDescricao}>Confira o agendamento atual e a nova escolha antes de continuar.</Text>
-            <Comparacao antigo={dataOriginal} novo={dataSelecionada} horarioAntigo={horarioOriginal} horarioNovo={horarioSelecionado} motivoAntigo={motivoOriginal} motivoNovo={motivo} />
-            <View style={styles.modalAcoes}>
-              <TouchableOpacity style={styles.modalVoltar} onPress={() => setMostrarConfirmacao(false)}><Text style={styles.modalVoltarTexto}>Voltar</Text></TouchableOpacity>
-              <TouchableOpacity style={styles.modalConfirmar} onPress={() => { setMostrarConfirmacao(false); setMostrarResultado(true); }}><Text style={styles.modalConfirmarTexto}>Confirmar prévia</Text></TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      <Modal transparent visible={mostrarResultado} animationType="fade" onRequestClose={() => setMostrarResultado(false)}>
-        <View style={styles.modalFundo}>
-          <View style={styles.modalCard}>
-            <View style={[styles.modalIcone, { backgroundColor: "#DCFCE7" }]}><CheckCircle2 size={32} color="#16A34A" /></View>
-            <Text style={styles.modalTitulo}>Prévia confirmada!</Text>
-            <Text style={styles.modalDescricao}>Você visualizou o resultado do reagendamento. Como esta tela ainda não está integrada, sua consulta original não foi alterada.</Text>
-            <TouchableOpacity style={[styles.modalConfirmar, { width: "100%" }]} onPress={() => setMostrarResultado(false)}><Text style={styles.modalConfirmarTexto}>Continuar editando</Text></TouchableOpacity>
+            {mostrarResultado ? (
+              <>
+                <View style={[styles.modalIcone, { backgroundColor: "#DCFCE7" }]}><CheckCircle2 size={32} color="#16A34A" /></View>
+                <Text style={styles.modalTitulo}>{reagendamento ? "Solicitação enviada" : "Consulta atualizada"}</Text>
+                <Text style={styles.modalDescricao}>{reagendamento
+                  ? "Aguarde a avaliação da clínica. Até lá, sua consulta segue no horário atual."
+                  : "As alterações foram salvas. A consulta aguarda a confirmação da clínica."}</Text>
+                <TouchableOpacity style={styles.modalConcluir} onPress={voltar}><Text style={styles.modalConfirmarTexto}>Concluir</Text></TouchableOpacity>
+              </>
+            ) : (
+              <>
+                <TouchableOpacity onPress={fecharConfirmacao} disabled={salvando} style={styles.modalFechar} accessibilityLabel="Fechar"><X size={21} color="#64748B" /></TouchableOpacity>
+                <View style={styles.modalIcone}><ShieldCheck size={30} color="#2563EB" /></View>
+                <Text style={styles.modalTitulo}>{reagendamento ? "Solicitar reagendamento?" : "Confirmar alterações?"}</Text>
+                <Text style={styles.modalDescricao}>Confira o agendamento atual e a nova escolha antes de continuar.</Text>
+                <Comparacao {...comparacao} />
+                <View style={styles.modalAcoes}>
+                  <TouchableOpacity style={styles.modalVoltar} onPress={fecharConfirmacao} disabled={salvando}><Text style={styles.modalVoltarTexto}>Voltar</Text></TouchableOpacity>
+                  <TouchableOpacity style={styles.modalConfirmar} onPress={salvar} disabled={salvando}>
+                    {salvando ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.modalConfirmarTexto}>{reagendamento ? "Enviar solicitação" : "Salvar alterações"}</Text>}
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
           </View>
         </View>
       </Modal>
