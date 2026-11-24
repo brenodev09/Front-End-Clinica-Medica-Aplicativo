@@ -42,9 +42,9 @@ export default function ConfirmarAgendamentoStep({
                 <View style={styles.confirmacaoDestaqueIcone}>
                     <ClipboardCheck size={26} color="#2563EB" />
                 </View>
-                <Text style={styles.confirmacaoDestaqueTitulo}>Tudo pronto para sua consulta?</Text>
+                <Text style={styles.confirmacaoDestaqueTitulo}>Tudo certo com sua solicitação?</Text>
                 <Text style={styles.confirmacaoDestaqueDescricao}>
-                    Confira os detalhes abaixo antes de finalizar seu agendamento.
+                    Confira os detalhes abaixo antes de solicitar o agendamento.
                 </Text>
             </View>
 
@@ -100,7 +100,7 @@ export default function ConfirmarAgendamentoStep({
             <View style={styles.confirmacaoAviso}>
                 <ShieldCheck size={20} color="#2563EB" />
                 <Text style={styles.confirmacaoAvisoTexto}>
-                    Seus dados são utilizados para organizar seu atendimento. O agendamento só será realizado após a confirmação no servidor.
+                    Seus dados são utilizados para organizar seu atendimento. Após o envio, a solicitação ficará pendente até a confirmação da clínica.
                 </Text>
             </View>
             {!!avisoConfirmacao && (
@@ -108,7 +108,7 @@ export default function ConfirmarAgendamentoStep({
             )}
             <View style={styles.confirmacaoLembrete}>
                 <Info size={16} color="#8795AC" />
-                <Text style={styles.confirmacaoLembreteTexto}>Você pode voltar e alterar a data ou o horário antes de confirmar.</Text>
+                <Text style={styles.confirmacaoLembreteTexto}>Você pode voltar e alterar a data ou o horário antes de enviar.</Text>
             </View>
         </View>
     );

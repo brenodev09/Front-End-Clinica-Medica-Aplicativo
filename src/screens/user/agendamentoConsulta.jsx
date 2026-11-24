@@ -188,18 +188,12 @@ export default function AgendamentoConsulta({ navigation, route }) {
       } else if (codigo === 503) {
         setAvisoConfirmacao(mensagemAPI || "A agenda está ocupada no momento. Tente novamente.");
       } else {
-        setAvisoConfirmacao(mensagemAPI || "Não foi possível confirmar. Verifique sua conexão e tente novamente.");
+        setAvisoConfirmacao(mensagemAPI || "Não foi possível enviar a solicitação. Verifique sua conexão e tente novamente.");
       }
     } finally {
       envioEmAndamento.current = false;
       setConfirmando(false);
     }
-  }
-
-  function finalizarFluxo() {
-    setAgendamentoCriado(null);
-    // Retorna à tela anterior após a confirmação real no servidor.
-    navigation?.goBack();
   }
 
   return (
@@ -210,7 +204,7 @@ export default function AgendamentoConsulta({ navigation, route }) {
           <ArrowLeft size={22} color="#1C2A44" />
         </TouchableOpacity>
         <View style={styles.headerCentro}>
-          <Text style={styles.headerTitulo}>{etapa === 1 ? "Agendar consulta" : "Confirmar consulta"}</Text>
+          <Text style={styles.headerTitulo}>{etapa === 1 ? "Agendar consulta" : "Revisar solicitação"}</Text>
           <Text style={styles.headerSubtitulo}>{etapa === 1 ? "Escolha a data e o horário" : "Revise os dados do agendamento"}</Text>
         </View>
         <View style={styles.headerIcone}>
@@ -221,7 +215,7 @@ export default function AgendamentoConsulta({ navigation, route }) {
       <View style={styles.etapasContainer}>
         <View style={styles.etapasCabecalho}>
           <Text style={styles.etapasLegenda}>ETAPA {etapa} DE 2</Text>
-          <Text style={styles.etapasDescricao}>{etapa === 1 ? "Escolha sua consulta" : "Revise e confirme"}</Text>
+          <Text style={styles.etapasDescricao}>{etapa === 1 ? "Escolha sua consulta" : "Revise e envie"}</Text>
         </View>
         <View style={styles.etapasBarras}>
           <View style={styles.etapasBarraAtiva} />
@@ -303,7 +297,7 @@ export default function AgendamentoConsulta({ navigation, route }) {
             <View style={styles.confirmacaoFooterResumo}>
               <View style={styles.confirmacaoFooterIcone}><Clock3 size={18} color="#2563EB" /></View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.footerLabel}>Sua consulta</Text>
+                <Text style={styles.footerLabel}>Horário selecionado</Text>
                 <Text style={styles.confirmacaoFooterData}>{dataAtual.dia}/{String(dataAtual.data.getMonth() + 1).padStart(2, "0")} às {horarioSelecionado}</Text>
               </View>
               <CheckCircle2 size={21} color="#2563EB" />
@@ -316,7 +310,7 @@ export default function AgendamentoConsulta({ navigation, route }) {
             >
               {confirmando ? <ActivityIndicator color="#FFFFFF" /> : <ArrowRight size={20} color="#FFFFFF" />}
               <Text style={styles.botaoContinuarTexto}>
-                {confirmando ? "Confirmando..." : "Confirmar agendamento"}
+                {confirmando ? "Enviando..." : "Solicitar agendamento"}
               </Text>
             </TouchableOpacity>
           </>
@@ -344,11 +338,11 @@ export default function AgendamentoConsulta({ navigation, route }) {
 
             {/* Informações */}
             <Text style={styles.modalTitulo}>
-              Consulta agendada!
+              Consulta solicitada!
             </Text>
 
             <Text style={styles.modalDescricao}>
-              Seu agendamento foi registrado com sucesso.
+              Sua solicitação foi enviada e aguarda confirmação da clínica.
             </Text>
 
             <View style={styles.modalResumo}>
