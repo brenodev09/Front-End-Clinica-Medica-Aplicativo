@@ -180,6 +180,21 @@ export default StyleSheet.create({
     fontWeight: "700",
   },
 
+  mensagemCancelamento: {
+    backgroundColor: "#EFF6FF",
+    color: TEXTO,
+    borderRadius: 11,
+    padding: 12,
+    marginBottom: 17,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+
+  mensagemCancelamentoErro: {
+    backgroundColor: "#FEF2F2",
+    color: "#B91C1C",
+  },
+
   // Cards de consultas
   listaCards: {
     gap: 17,
@@ -377,10 +392,6 @@ export default StyleSheet.create({
     textAlign: "center",
   },
 
-  acaoDesabilitada: {
-    opacity: 0.7,
-  },
-
   // Estado vazio
   estadoVazio: {
     backgroundColor: "#FFFFFF",
@@ -443,6 +454,10 @@ export default StyleSheet.create({
     paddingHorizontal: 25,
   },
 
+  modalScroll: {
+    flexGrow: 0,
+  },
+
   modalConteudo: {
     backgroundColor: "#FFFFFF",
     borderRadius: 23,
@@ -484,6 +499,38 @@ export default StyleSheet.create({
     color: SECUNDARIO,
     marginTop: 11,
     marginBottom: 25,
+  },
+
+  modalMotivo: {
+    width: "100%",
+    marginBottom: 18,
+    gap: 8,
+  },
+
+  modalMotivoRotulo: {
+    color: TEXTO,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+
+  modalMotivoInput: {
+    minHeight: 72,
+    maxHeight: 128,
+    borderWidth: 1,
+    borderColor: BORDA,
+    borderRadius: 11,
+    padding: 10,
+    color: TEXTO,
+    fontSize: 13,
+    textAlignVertical: "top",
+  },
+
+  modalErro: {
+    color: "#B91C1C",
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: "center",
+    marginBottom: 14,
   },
 
   modalAcoes: {

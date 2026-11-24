@@ -1,5 +1,5 @@
 
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,9 @@ import {
   ActivityIndicator,
   RefreshControl,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
+  TextInput,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -184,9 +187,8 @@ function ConsultaCard({ consulta, mostrarAcoes, onEditar, onCancelar }) {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.cancelarBotao, !pendente && styles.acaoDesabilitada]}
-              onPress={pendente ? () => onCancelar(consulta) : undefined}
-              disabled={!pendente}
+              style={styles.cancelarBotao}
+              onPress={() => onCancelar(consulta)}
               accessibilityRole="button"
               activeOpacity={0.7}
             >
@@ -252,10 +254,17 @@ export default function MinhasConsultas({ navigation }) {
   const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState("");
   const [cancelando, setCancelando] = useState(false);
+  const [motivoCancelamento, setMotivoCancelamento] = useState("");
+  const [erroCancelamento, setErroCancelamento] = useState("");
+  const [mensagemCancelamento, setMensagemCancelamento] = useState("");
+  const envioCancelamentoEmAndamento = useRef(false);
+  const ultimaBusca = useRef(0);
 
   const buscarConsultas = useCallback(async (refresh = false, ativo = () => true) => {
+    const busca = ++ultimaBusca.current;
+    const buscaAtiva = () => busca === ultimaBusca.current && ativo();
     if (!token) {
-      if (ativo()) {
+      if (buscaAtiva()) {
         setConsultas([]);
         setErro("Faça login para visualizar suas consultas.");
         setCarregandoConsultas(false);
@@ -269,12 +278,12 @@ export default function MinhasConsultas({ navigation }) {
     try {
       const resposta = await api.get("/agendamentos");
       if (!Array.isArray(resposta.data)) throw new Error("Resposta inesperada do servidor.");
-      if (ativo()) setConsultas(resposta.data.map(adaptarConsulta));
+      if (buscaAtiva()) setConsultas(resposta.data.map(adaptarConsulta));
     } catch (error) {
       console.error("Erro ao buscar consultas:", error.response?.data || error.message);
-      if (ativo()) setErro(error.response?.data?.erro || "Não foi possível carregar suas consultas.");
+      if (buscaAtiva()) setErro(error.response?.data?.erro || "Não foi possível carregar suas consultas.");
     } finally {
-      if (ativo()) {
+      if (buscaAtiva()) {
         setCarregandoConsultas(false);
         setAtualizando(false);
       }
@@ -319,45 +328,73 @@ export default function MinhasConsultas({ navigation }) {
     });
   }, [consultas, abaAtiva, agora]);
 
-  const confirmarCancelamento = async () => {
-    if (modal?.tipo !== "cancelar" || !modal.consulta || cancelando) return;
+  const consultaCancelamento = modal?.consulta;
+  const solicitacaoCancelamento = consultaCancelamento?.status === "agendado";
+  const cancelamentoDisponivel = consultaCancelamento?.inicio > agora && consultas.some((consulta) =>
+    consulta.id === consultaCancelamento.id && temStatusAtivo(consulta.status) &&
+    consulta.status === consultaCancelamento.status && consulta.inicio === consultaCancelamento.inicio
+  );
 
-    const consulta = modal.consulta;
-    if (consulta.status !== "pendente" || !(consulta.inicio > Date.now())) {
+  const abrirCancelamento = (consulta) => {
+    if (envioCancelamentoEmAndamento.current || !temStatusAtivo(consulta.status) || !(consulta.inicio > Date.now())) return;
+    setMotivoCancelamento("");
+    setErroCancelamento("");
+    setMensagemCancelamento("");
+    setModal({ tipo: "cancelar", consulta });
+  };
+
+  const confirmarCancelamento = async () => {
+    if (!consultaCancelamento || envioCancelamentoEmAndamento.current) return;
+
+    if (!cancelamentoDisponivel || !(consultaCancelamento.inicio > Date.now())) {
       setModal(null);
       return;
     }
+    envioCancelamentoEmAndamento.current = true;
     setCancelando(true);
+    setErroCancelamento("");
 
     try {
-      // O JWT já é incluído pela instância Axios configurada no AuthProvider.
-      await api.patch(`/agendamentos/${consulta.id}/cancelar`);
-
-      // Atualiza a listagem somente após o backend confirmar o cancelamento.
-      setConsultas((anteriores) =>
-        anteriores.map((item) =>
-          item.id === consulta.id ? { ...item, status: "cancelado" } : item
-        )
-      );
+      if (solicitacaoCancelamento) {
+        await api.post("/solicitacoes-agendamento", {
+          id_agendamento: consultaCancelamento.id,
+          tipo: "cancelamento",
+          motivo: motivoCancelamento.trim() || null,
+        });
+      } else {
+        await api.patch(`/agendamentos/${consultaCancelamento.id}/cancelar`);
+        setConsultas((anteriores) => anteriores.map((item) =>
+          item.id === consultaCancelamento.id ? { ...item, status: "cancelado" } : item
+        ));
+      }
       setModal(null);
-      Alert.alert("Consulta cancelada", "Seu agendamento foi cancelado com sucesso.");
+      const titulo = solicitacaoCancelamento ? "Solicitação enviada" : "Consulta cancelada";
+      const descricao = solicitacaoCancelamento
+        ? "Sua consulta continua confirmada até a clínica aprovar o cancelamento."
+        : "Seu agendamento foi cancelado com sucesso.";
+      if (Platform.OS === "web") {
+        setMensagemCancelamento(`${titulo}. ${descricao}`);
+      } else {
+        Alert.alert(titulo, descricao);
+      }
     } catch (error) {
-      console.error("Erro ao cancelar consulta:", error.response?.data || error.message);
-      Alert.alert(
-        "Não foi possível cancelar",
-        error.response?.data?.erro ||
-          "Não foi possível cancelar sua consulta. Tente novamente."
-      );
-      // Sincroniza com o servidor caso o estado da consulta tenha mudado.
-      await buscarConsultas(true);
+      const mensagem = solicitacaoCancelamento ? "Não foi possível enviar a solicitação." : "Não foi possível cancelar a consulta.";
+      console.error(mensagem, error.response?.data || error.message);
+      setErroCancelamento(error.response?.data?.erro || `${mensagem} Tente novamente.`);
     } finally {
+      await buscarConsultas(true);
+      envioCancelamentoEmAndamento.current = false;
       setCancelando(false);
     }
   };
 
   const fecharModal = () => {
-    if (!cancelando) setModal(null);
+    if (envioCancelamentoEmAndamento.current) return;
+    setModal(null);
+    setErroCancelamento("");
   };
+
+  const erroCancelamentoNaLista = !cancelando && !cancelamentoDisponivel && erroCancelamento;
 
   const abas = [
     { id: "proximas", titulo: "Próximas" },
@@ -462,6 +499,12 @@ export default function MinhasConsultas({ navigation }) {
           </View>
         </View>
 
+        {!!(mensagemCancelamento || erroCancelamentoNaLista) && (
+          <Text style={[styles.mensagemCancelamento, erroCancelamentoNaLista && styles.mensagemCancelamentoErro]} accessibilityLiveRegion="polite">
+            {erroCancelamentoNaLista || mensagemCancelamento}
+          </Text>
+        )}
+
         {carregandoConsultas ? (
           <View style={{ paddingVertical: 45, alignItems: "center" }}>
             <ActivityIndicator size="large" color="#2563EB" />
@@ -484,7 +527,7 @@ export default function MinhasConsultas({ navigation }) {
                 onEditar={(item) => {
                   if (item.inicio > Date.now()) navigation.navigate("EditarConsulta", { consulta: item });
                 }}
-                onCancelar={(item) => setModal({ tipo: "cancelar", consulta: item })}
+                onCancelar={abrirCancelamento}
               />
             ))}
           </View>
@@ -494,82 +537,107 @@ export default function MinhasConsultas({ navigation }) {
       </ScrollView>
 
       <Modal
-        visible={modal !== null && (!modal.consulta || modal.consulta.inicio > agora || cancelando)}
+        visible={modal !== null && (!consultaCancelamento || cancelamentoDisponivel || cancelando)}
         transparent
         animationType="fade"
         onRequestClose={fecharModal}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalConteudo}>
-            <TouchableOpacity
-              style={styles.modalFechar}
-              onPress={fecharModal}
-              disabled={cancelando}
-            >
-              <X size={21} color="#64748B" />
-            </TouchableOpacity>
+        <KeyboardAvoidingView style={styles.modalOverlay} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+          <ScrollView style={styles.modalScroll} keyboardShouldPersistTaps="handled">
+            <View style={styles.modalConteudo}>
+              <TouchableOpacity
+                style={styles.modalFechar}
+                onPress={fecharModal}
+                disabled={cancelando}
+                accessibilityLabel="Fechar"
+              >
+                <X size={21} color="#64748B" />
+              </TouchableOpacity>
 
-            <View
-              style={[
-                styles.modalIcone,
-                modal?.tipo === "cancelar" && styles.modalIconeAlerta,
-              ]}
-            >
-              {modal?.tipo === "cancelar" ? (
-                <AlertCircle size={29} color="#DC2626" />
-              ) : (
-                <CalendarDays size={29} color="#2563EB" />
+              <View
+                style={[
+                  styles.modalIcone,
+                  modal?.tipo === "cancelar" && styles.modalIconeAlerta,
+                ]}
+              >
+                {modal?.tipo === "cancelar" ? (
+                  <AlertCircle size={29} color="#DC2626" />
+                ) : (
+                  <CalendarDays size={29} color="#2563EB" />
+                )}
+              </View>
+
+              <Text style={styles.modalTitulo}>
+                {consultaCancelamento
+                  ? solicitacaoCancelamento ? "Solicitar cancelamento?" : "Cancelar consulta?"
+                  : "Agendar consulta"}
+              </Text>
+
+              <Text style={styles.modalDescricao}>
+                {consultaCancelamento
+                  ? solicitacaoCancelamento
+                    ? `Consulta com ${consultaCancelamento.medico} em ${formatarData(consultaCancelamento.data)} às ${consultaCancelamento.horario}. Ela continua confirmada até a clínica aprovar o cancelamento.`
+                    : `Tem certeza que deseja cancelar sua consulta com ${consultaCancelamento.medico}, marcada para ${formatarData(consultaCancelamento.data)} às ${consultaCancelamento.horario}?`
+                  : "Aqui você poderá iniciar um novo agendamento."}
+              </Text>
+
+              {solicitacaoCancelamento && (
+                <View style={styles.modalMotivo}>
+                  <Text style={styles.modalMotivoRotulo}>Motivo do cancelamento (opcional)</Text>
+                  <TextInput
+                    style={styles.modalMotivoInput}
+                    accessibilityLabel="Motivo do cancelamento (opcional)"
+                    placeholder="Descreva o motivo do pedido"
+                    placeholderTextColor="#64748B"
+                    value={motivoCancelamento}
+                    onChangeText={setMotivoCancelamento}
+                    editable={!cancelando}
+                    multiline
+                  />
+                </View>
               )}
-            </View>
 
-            <Text style={styles.modalTitulo}>
-              {modal?.tipo === "cancelar"
-                ? "Cancelar consulta?"
-                : "Agendar consulta"}
-            </Text>
+              {!!erroCancelamento && consultaCancelamento && (
+                <Text style={styles.modalErro} accessibilityLiveRegion="polite">{erroCancelamento}</Text>
+              )}
 
-            <Text style={styles.modalDescricao}>
-              {modal?.tipo === "cancelar"
-                ? `Tem certeza que deseja cancelar sua consulta com ${modal.consulta.medico}, marcada para ${formatarData(modal.consulta.data)} às ${modal.consulta.horario}?`
-                : "Aqui você poderá iniciar um novo agendamento."}
-            </Text>
+              {modal?.tipo === "cancelar" ? (
+                <View style={styles.modalAcoes}>
+                  <TouchableOpacity
+                    style={styles.modalVoltarBotao}
+                    onPress={fecharModal}
+                    disabled={cancelando}
+                  >
+                    <Text style={styles.modalVoltarTexto}>
+                      Voltar
+                    </Text>
+                  </TouchableOpacity>
 
-            {modal?.tipo === "cancelar" ? (
-              <View style={styles.modalAcoes}>
+                  <TouchableOpacity
+                    style={styles.modalConfirmarCancelar}
+                    onPress={confirmarCancelamento}
+                    disabled={cancelando}
+                  >
+                    {cancelando ? (
+                      <ActivityIndicator color="#FFFFFF" size="small" />
+                    ) : (
+                      <Text style={styles.modalConfirmarTexto}>{solicitacaoCancelamento ? "Enviar solicitação" : "Cancelar consulta"}</Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              ) : (
                 <TouchableOpacity
-                  style={styles.modalVoltarBotao}
+                  style={styles.modalEntendiBotao}
                   onPress={fecharModal}
-                  disabled={cancelando}
                 >
-                  <Text style={styles.modalVoltarTexto}>
-                    Voltar
+                  <Text style={styles.modalEntendiTexto}>
+                    Entendi
                   </Text>
                 </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.modalConfirmarCancelar}
-                  onPress={confirmarCancelamento}
-                  disabled={cancelando}
-                >
-                  {cancelando ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
-                  ) : (
-                    <Text style={styles.modalConfirmarTexto}>Cancelar consulta</Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <TouchableOpacity
-                style={styles.modalEntendiBotao}
-                onPress={fecharModal}
-              >
-                <Text style={styles.modalEntendiTexto}>
-                  Entendi
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
+              )}
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );

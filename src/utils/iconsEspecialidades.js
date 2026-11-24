@@ -30,7 +30,7 @@ const ICONES = [
   { chaves: ['derma'], Icon: Sparkles },
   { chaves: ['ortop', 'traumat'], Icon: Bone },
   { chaves: ['psico', 'psiqui'], Icon: Brain },
-  { chaves: ['neuro'], Icon: Activity },
+  { chaves: ['neuro'], Icon: Brain },
   { chaves: ['oftalm'], Icon: Eye },
   { chaves: ['otorrino'], Icon: Ear },
   { chaves: ['odonto', 'dentist'], Icon: Smile },
