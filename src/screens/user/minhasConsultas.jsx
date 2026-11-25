@@ -17,7 +17,9 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ArrowLeft,
+  CalendarClock,
   CalendarDays,
+  ChevronRight,
   Clock3,
   Stethoscope,
   Pencil,
@@ -450,6 +452,24 @@ export default function MinhasConsultas({ navigation }) {
             </Text>
           </View>
         </View>
+
+        <TouchableOpacity
+          style={styles.solicitacoesCard}
+          onPress={() => navigation.navigate("MinhasSolicitacoes")}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+        >
+          <View style={styles.solicitacoesIcone}>
+            <CalendarClock size={20} color="#2563EB" />
+          </View>
+          <View style={styles.solicitacoesTextos}>
+            <Text style={styles.solicitacoesTitulo}>Minhas solicitações</Text>
+            <Text style={styles.solicitacoesSubtitulo}>
+              Acompanhe seus pedidos de alteração de consultas
+            </Text>
+          </View>
+          <ChevronRight size={18} color="#2563EB" />
+        </TouchableOpacity>
 
         {/* Seção e filtros */}
         <View style={styles.secaoCabecalho}>

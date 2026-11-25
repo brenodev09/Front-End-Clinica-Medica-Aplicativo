@@ -62,7 +62,7 @@ export default StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 15,
-    marginBottom: 30,
+    marginBottom: 14,
     elevation: 3,
     shadowColor: "#2563EB",
     shadowOpacity: 0.15,
@@ -94,6 +94,43 @@ export default StyleSheet.create({
     color: "#DBEAFE",
     fontSize: 12,
     lineHeight: 19,
+  },
+
+  solicitacoesCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: BORDA,
+    borderRadius: 14,
+    padding: 10,
+    marginBottom: 20,
+  },
+
+  solicitacoesIcone: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: "#EFF6FF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  solicitacoesTextos: {
+    flex: 1,
+    gap: 2,
+  },
+
+  solicitacoesTitulo: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: TEXTO,
+  },
+
+  solicitacoesSubtitulo: {
+    fontSize: 12,
+    color: SECUNDARIO,
   },
 
   // Títulos das seções
