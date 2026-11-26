@@ -93,6 +93,10 @@ const styles = StyleSheet.create({
     marginRight: 14,
     ...sombraMinima,
   },
+  botaoAtualizar: {
+    marginLeft: 8,
+    marginRight: 0,
+  },
   cabecalhoTextos: {
     flex: 1,
   },
@@ -408,10 +412,13 @@ const styles = StyleSheet.create({
     ...sombraMinima,
   },
 
-  /* ------------- Consulta (para cancelamentos) --------------------- */
+  /* ------------- Horário registrado na consulta ------------------- */
+  consultaBloco: {
+    marginTop: 16,
+    gap: 8,
+  },
   consultaLinha: {
     flexDirection: "row",
-    marginTop: 16,
     gap: 10,
   },
   consultaItem: {
@@ -430,6 +437,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     color: cores.texto,
+    flexShrink: 1,
   },
 
   cardRodape: {

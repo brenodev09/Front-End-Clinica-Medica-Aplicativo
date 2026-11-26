@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -7,8 +7,12 @@ import {
   Pressable,
   Modal,
   StatusBar,
+  ActivityIndicator,
+  RefreshControl,
+  Platform,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useFocusEffect } from "@react-navigation/native";
 import {
   ArrowLeft,
   ArrowRight,
@@ -25,125 +29,13 @@ import {
   SearchX,
   ChevronRight,
   Check,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react-native";
 
-// Ajuste o caminho conforme a pasta onde você colocar o arquivo de estilos.
+import { useAuth } from "../../context/authContext";
+import { api } from "../../services/api";
 import styles, { cores } from "../../styles/user/minhasSolicitacoes";
-
-/* ------------------------------------------------------------------ */
-/* Dados mockados (substituir pela API futuramente)                    */
-/* ------------------------------------------------------------------ */
-const SOLICITACOES_MOCK = [
-  {
-    id: "SOL-0142",
-    tipo: "reagendamento",
-    status: "pendente",
-    medico: "Dra. Helena Carvalho",
-    especialidade: "Cardiologia",
-    dataConsulta: "2026-12-02",
-    horaConsulta: "09:30",
-    novaData: "2026-12-09",
-    novaHora: "14:00",
-    enviadoEm: "2026-11-24T16:42",
-    analisadoEm: null,
-    motivo:
-      "Tenho uma viagem de trabalho marcada para a semana da consulta e não consigo comparecer no horário original.",
-    resposta: null,
-  },
-  {
-    id: "SOL-0139",
-    tipo: "cancelamento",
-    status: "pendente",
-    medico: "Dr. Rafael Menezes",
-    especialidade: "Dermatologia",
-    dataConsulta: "2026-12-04",
-    horaConsulta: "11:00",
-    novaData: null,
-    novaHora: null,
-    enviadoEm: "2026-11-23T10:15",
-    analisadoEm: null,
-    motivo:
-      "Os sintomas que motivaram a consulta desapareceram e prefiro não ocupar o horário.",
-    resposta: null,
-  },
-  {
-    id: "SOL-0131",
-    tipo: "reagendamento",
-    status: "aprovada",
-    medico: "Dra. Camila Torres",
-    especialidade: "Ginecologia",
-    dataConsulta: "2026-11-30",
-    horaConsulta: "15:00",
-    novaData: "2026-12-07",
-    novaHora: "10:30",
-    enviadoEm: "2026-11-20T09:05",
-    analisadoEm: "2026-11-21T11:40",
-    motivo: "Preciso acompanhar um familiar em um procedimento no dia original.",
-    resposta: "Novo horário confirmado. Chegue com 15 minutos de antecedência.",
-  },
-  {
-    id: "SOL-0127",
-    tipo: "cancelamento",
-    status: "aprovada",
-    medico: "Dr. André Souza",
-    especialidade: "Ortopedia",
-    dataConsulta: "2026-11-27",
-    horaConsulta: "08:00",
-    novaData: null,
-    novaHora: null,
-    enviadoEm: "2026-11-18T14:30",
-    analisadoEm: "2026-11-18T17:20",
-    motivo: "Resolvi o problema com outro profissional da minha cidade.",
-    resposta: null,
-  },
-  {
-    id: "SOL-0120",
-    tipo: "reagendamento",
-    status: "recusada",
-    medico: "Dr. Paulo Nogueira",
-    especialidade: "Neurologia",
-    dataConsulta: "2026-12-10",
-    horaConsulta: "16:00",
-    novaData: "2026-12-11",
-    novaHora: "08:00",
-    enviadoEm: "2026-11-15T19:10",
-    analisadoEm: "2026-11-16T09:30",
-    motivo: "Prefiro um horário pela manhã por causa da minha rotina de trabalho.",
-    resposta:
-      "Não há disponibilidade na agenda do médico no horário solicitado. Você pode enviar uma nova solicitação com outra data.",
-  },
-  {
-    id: "SOL-0112",
-    tipo: "cancelamento",
-    status: "recusada",
-    medico: "Dra. Beatriz Lima",
-    especialidade: "Pediatria",
-    dataConsulta: "2026-11-26",
-    horaConsulta: "10:00",
-    novaData: null,
-    novaHora: null,
-    enviadoEm: "2026-11-25T08:50",
-    analisadoEm: "2026-11-25T09:30",
-    motivo: "Meu filho está melhor e não precisaremos mais da consulta.",
-    resposta:
-      "Cancelamentos com menos de 24 horas de antecedência precisam ser combinados diretamente com a clínica.",
-  },
-  {
-    id: "SOL-0105",
-    tipo: "reagendamento",
-    status: "aprovada",
-    medico: "Dr. Lucas Ferraz",
-    especialidade: "Oftalmologia",
-    dataConsulta: "2026-11-12",
-    horaConsulta: "13:30",
-    novaData: "2026-11-19",
-    novaHora: "13:30",
-    enviadoEm: "2026-11-08T11:00",
-    analisadoEm: "2026-11-09T10:15",
-    motivo: "Estarei em exames médicos na data original.",
-    resposta: null,
-  },
-];
 
 /* ------------------------------------------------------------------ */
 /* Configurações visuais                                               */
@@ -200,18 +92,24 @@ const OPCOES_ORDEM = [
 ];
 
 const FILTROS_PADRAO = { tipo: "todos", ordem: "recentes" };
+const LISTA_VAZIA = [];
 
 const ORDENADORES = {
-  recentes: (a, b) => b.enviadoEm.localeCompare(a.enviadoEm),
-  antigas: (a, b) => a.enviadoEm.localeCompare(b.enviadoEm),
-  proximas: (a, b) =>
-    `${a.dataConsulta}T${a.horaConsulta}`.localeCompare(
-      `${b.dataConsulta}T${b.horaConsulta}`
-    ),
+  recentes: (a, b) => (b.enviadoEm?.instante ?? -Infinity) - (a.enviadoEm?.instante ?? -Infinity),
+  antigas: (a, b) => (a.enviadoEm?.instante ?? Infinity) - (b.enviadoEm?.instante ?? Infinity),
+  proximas: (a, b, agora) => {
+    if (!a.consultaAtual || !b.consultaAtual) return Number(!a.consultaAtual) - Number(!b.consultaAtual);
+    const inicioA = a.consultaAtual.instante;
+    const inicioB = b.consultaAtual.instante;
+    const passouA = inicioA < agora;
+    const passouB = inicioB < agora;
+    if (passouA !== passouB) return passouA ? 1 : -1;
+    return passouA ? inicioB - inicioA : inicioA - inicioB;
+  },
 };
 
 const TITULO_ANALISE = {
-  pendente: "Em análise pela administração",
+  pendente: "Aguardando análise da clínica",
   aprovada: "Aprovada pela administração",
   recusada: "Recusada pela administração",
 };
@@ -222,15 +120,58 @@ const TITULO_ANALISE = {
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
-function formatarData(iso) {
-  if (!iso) return "";
-  const [ano, mes, dia] = iso.slice(0, 10).split("-");
-  return `${parseInt(dia, 10)} ${MESES[parseInt(mes, 10) - 1]} ${ano}`;
+const doisDigitos = (valor) => String(valor).padStart(2, "0");
+
+function separarDataHora(valor) {
+  if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(valor)) return null;
+  const texto = valor.replace(" ", "T");
+  const instante = Date.parse(texto);
+  if (!Number.isFinite(instante)) return null;
+
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/.test(texto)) {
+    const local = new Date(instante);
+    const data = [local.getFullYear(), doisDigitos(local.getMonth() + 1), doisDigitos(local.getDate())].join("-");
+    const hora = [local.getHours(), local.getMinutes(), local.getSeconds()].map(doisDigitos).join(":");
+    return { data, hora, instante };
+  }
+
+  return { data: texto.slice(0, 10), hora: texto.slice(11, 19), instante };
 }
 
-function formatarDataHora(iso) {
-  if (!iso) return "";
-  return `${formatarData(iso)} às ${iso.slice(11, 16)}`;
+function formatarHora(hora) {
+  return hora?.endsWith(":00") && hora.length === 8 ? hora.slice(0, 5) : hora;
+}
+
+function adaptarSolicitacao(item) {
+  if (!item?.id || !Object.hasOwn(STATUS, item.status) || !Object.hasOwn(TIPOS, item.tipo)) {
+    throw new Error("Solicitação inválida na resposta do servidor.");
+  }
+
+  return {
+    id: item.id,
+    tipo: item.tipo,
+    status: item.status,
+    medico: item.nome_medico,
+    especialidade: item.especialidade,
+    consultaOriginal: separarDataHora(item.data_hora_inicio_original),
+    consultaAtual: separarDataHora(item.data_hora_inicio),
+    novaData: item.nova_data,
+    novaHora: item.novo_horario,
+    enviadoEm: separarDataHora(item.solicitado_em),
+    analisadoEm: separarDataHora(item.analisado_em),
+    motivo: item.motivo,
+  };
+}
+
+function formatarData(iso) {
+  if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "Data indisponível";
+  const [ano, mes, dia] = iso.split("-");
+  const nomeMes = MESES[Number(mes) - 1];
+  return nomeMes ? `${Number(dia)} ${nomeMes} ${ano}` : "Data indisponível";
+}
+
+function formatarDataHora(valor) {
+  return valor ? `${formatarData(valor.data)} às ${formatarHora(valor.hora)}` : "Data e horário indisponíveis";
 }
 
 function diaDaSemana(iso) {
@@ -246,20 +187,19 @@ function normalizar(texto) {
 }
 
 function iniciais(nome) {
-  const partes = nome.replace(/^(Dr|Dra)\.?\s+/i, "").split(" ");
+  const partes = (nome || "").replace(/^(Dr|Dra)\.?\s+/i, "").split(" ");
   return `${partes[0]?.[0] || ""}${partes[1]?.[0] || ""}`.toUpperCase();
 }
 
 function mensagemStatus(item) {
   const reagendamento = item.tipo === "reagendamento";
-  const original = `${formatarData(item.dataConsulta)} às ${item.horaConsulta}`;
 
   if (item.status === "pendente") {
     return {
       titulo: "Aguardando análise",
       texto: `Recebemos seu pedido de ${
         reagendamento ? "reagendamento" : "cancelamento"
-      } e a administração da clínica está analisando. Você será avisado assim que houver uma resposta. Até lá, sua consulta continua marcada para ${original}.`,
+      } e ele aguarda análise da clínica.`,
     };
   }
 
@@ -267,8 +207,10 @@ function mensagemStatus(item) {
     return {
       titulo: "Solicitação aprovada",
       texto: reagendamento
-        ? `Sua consulta foi reagendada para ${formatarData(item.novaData)} às ${item.novaHora}.`
-        : "Sua consulta foi cancelada e o horário foi liberado na agenda do médico.",
+        ? item.novaData && item.novaHora
+          ? `A clínica aprovou o horário solicitado de ${formatarDataHora({ data: item.novaData, hora: item.novaHora })}.`
+          : "A clínica aprovou o pedido de reagendamento."
+        : "A clínica aprovou o pedido e cancelou a consulta.",
     };
   }
 
@@ -276,7 +218,7 @@ function mensagemStatus(item) {
     titulo: "Solicitação recusada",
     texto: `O ${
       reagendamento ? "reagendamento" : "cancelamento"
-    } não foi aceito. Sua consulta continua marcada para ${original}.`,
+    } foi recusado pela clínica.`,
   };
 }
 
@@ -325,10 +267,10 @@ function BlocoMedico({ item }) {
       </View>
       <View style={styles.medicoInfo}>
         <Text style={styles.medicoNome} numberOfLines={1}>
-          {item.medico}
+          {item.medico || "Médico não informado"}
         </Text>
         <Text style={styles.medicoEspecialidade} numberOfLines={1}>
-          {item.especialidade}
+          {item.especialidade || "Especialidade não informada"}
         </Text>
       </View>
     </View>
@@ -341,13 +283,15 @@ function BlocoData({ rotulo, data, hora, destaque }) {
       <Text style={[styles.blocoDataRotulo, destaque && styles.blocoDataRotuloDestaque]}>
         {rotulo}
       </Text>
-      <Text style={styles.blocoDataValor}>{formatarData(data)}</Text>
-      <View style={styles.blocoDataHoraLinha}>
-        <Clock size={13} color={destaque ? cores.primaria : cores.textoSuave} />
-        <Text style={styles.blocoDataHora}>
-          {diaDaSemana(data)}, {hora}
-        </Text>
-      </View>
+      <Text style={styles.blocoDataValor}>{data ? formatarData(data) : "Indisponível"}</Text>
+      {!!(data && hora) && (
+        <View style={styles.blocoDataHoraLinha}>
+          <Clock size={13} color={destaque ? cores.primaria : cores.textoSuave} />
+          <Text style={styles.blocoDataHora}>
+            {diaDaSemana(data)}, {formatarHora(hora)}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -355,7 +299,11 @@ function BlocoData({ rotulo, data, hora, destaque }) {
 function ComparacaoDatas({ item }) {
   return (
     <View style={styles.comparacao}>
-      <BlocoData rotulo="Data original" data={item.dataConsulta} hora={item.horaConsulta} />
+      <BlocoData
+        rotulo="Horário original"
+        data={item.consultaOriginal?.data}
+        hora={item.consultaOriginal?.hora}
+      />
       <View style={styles.seta}>
         <ArrowRight size={15} color={cores.primaria} strokeWidth={2.5} />
       </View>
@@ -369,16 +317,19 @@ function ComparacaoDatas({ item }) {
   );
 }
 
-function ConsultaMarcada({ item }) {
+function ConsultaMarcada({ consulta, rotulo }) {
   return (
-    <View style={styles.consultaLinha}>
-      <View style={styles.consultaItem}>
-        <CalendarDays size={17} color={cores.primaria} />
-        <Text style={styles.consultaTexto}>{formatarData(item.dataConsulta)}</Text>
-      </View>
-      <View style={styles.consultaItem}>
-        <Clock size={17} color={cores.primaria} />
-        <Text style={styles.consultaTexto}>{item.horaConsulta}</Text>
+    <View style={styles.consultaBloco}>
+      <Text style={styles.blocoDataRotulo}>{rotulo}</Text>
+      <View style={styles.consultaLinha}>
+        <View style={styles.consultaItem}>
+          <CalendarDays size={17} color={cores.primaria} />
+          <Text style={styles.consultaTexto}>{formatarData(consulta?.data)}</Text>
+        </View>
+        <View style={styles.consultaItem}>
+          <Clock size={17} color={cores.primaria} />
+          <Text style={styles.consultaTexto}>{formatarHora(consulta?.hora) ?? "Horário indisponível"}</Text>
+        </View>
       </View>
     </View>
   );
@@ -413,19 +364,19 @@ function CartaoSolicitacao({ item, onDetalhes }) {
         <EtiquetaTipo tipo={item.tipo} />
         <SeloStatus status={item.status} />
       </View>
-      <Text style={styles.identificador}>{item.id}</Text>
+      <Text style={styles.identificador}>#{item.id}</Text>
 
       <BlocoMedico item={item} />
 
       {item.tipo === "reagendamento" ? (
         <ComparacaoDatas item={item} />
       ) : (
-        <ConsultaMarcada item={item} />
+        <ConsultaMarcada consulta={item.consultaOriginal} rotulo="Horário original" />
       )}
 
       <View style={styles.cardRodape}>
         <Text style={styles.enviadoTexto} numberOfLines={1}>
-          Enviada em {formatarData(item.enviadoEm)}
+          {item.enviadoEm ? `Enviada em ${formatarData(item.enviadoEm.data)}` : "Data de envio indisponível"}
         </Text>
         <Pressionavel
           style={styles.botaoDetalhes}
@@ -480,7 +431,7 @@ function LinhaDoTempo({ item }) {
       titulo: TITULO_ANALISE[item.status],
       detalhe: item.analisadoEm
         ? formatarDataHora(item.analisadoEm)
-        : "Aguardando resposta",
+        : item.status === "pendente" ? "Aguardando resposta" : "Data da análise indisponível",
       cor: tema.cor,
       Icone: tema.Icone,
     },
@@ -581,7 +532,7 @@ function ModalDetalhes({ visivel, item, onFechar }) {
         <EtiquetaTipo tipo={item.tipo} />
         <SeloStatus status={item.status} />
       </View>
-      <Text style={styles.detalheId}>{item.id}</Text>
+      <Text style={styles.detalheId}>#{item.id}</Text>
 
       <View style={[styles.mensagemStatus, { backgroundColor: tema.fundo }]}>
         <View style={[styles.mensagemStatusIcone, { backgroundColor: tema.cor }]}>
@@ -603,34 +554,26 @@ function ModalDetalhes({ visivel, item, onFechar }) {
               <Text style={styles.avatarTexto}>{iniciais(item.medico)}</Text>
             </View>
             <View style={styles.medicoInfo}>
-              <Text style={styles.medicoNome}>{item.medico}</Text>
-              <Text style={styles.medicoEspecialidade}>{item.especialidade}</Text>
+              <Text style={styles.medicoNome}>{item.medico || "Médico não informado"}</Text>
+              <Text style={styles.medicoEspecialidade}>{item.especialidade || "Especialidade não informada"}</Text>
             </View>
           </View>
 
           {item.tipo === "reagendamento" ? (
             <ComparacaoDatas item={item} />
           ) : (
-            <ConsultaMarcada item={item} />
+            <ConsultaMarcada consulta={item.consultaOriginal} rotulo="Horário original" />
           )}
+          <ConsultaMarcada consulta={item.consultaAtual} rotulo="Horário registrado na consulta" />
         </View>
       </View>
 
       <View style={styles.secao}>
         <Text style={styles.secaoTitulo}>Motivo informado</Text>
         <View style={styles.caixa}>
-          <Text style={styles.caixaTexto}>{item.motivo}</Text>
+          <Text style={styles.caixaTexto}>{item.motivo || "Nenhum motivo informado."}</Text>
         </View>
       </View>
-
-      {item.resposta ? (
-        <View style={styles.secao}>
-          <Text style={styles.secaoTitulo}>Resposta da administração</Text>
-          <View style={styles.caixa}>
-            <Text style={styles.caixaTexto}>{item.resposta}</Text>
-          </View>
-        </View>
-      ) : null}
 
       <View style={styles.secao}>
         <Text style={styles.secaoTitulo}>Acompanhamento</Text>
@@ -715,13 +658,55 @@ function ModalFiltros({ visivel, valores, onFechar, onAplicar }) {
 /* ------------------------------------------------------------------ */
 /* Tela                                                                */
 /* ------------------------------------------------------------------ */
-export default function MinhasSolicitacoes({ navigation, solicitacoes = SOLICITACOES_MOCK }) {
+export default function MinhasSolicitacoes({ navigation }) {
+  const { token, carregando: carregandoAuth } = useAuth();
+  const [dados, setDados] = useState(null);
+  const [falha, setFalha] = useState(null);
+  const [atualizando, setAtualizando] = useState(false);
+  const requisicao = useRef(null);
   const [busca, setBusca] = useState("");
   const [statusFiltro, setStatusFiltro] = useState("todas");
   const [filtros, setFiltros] = useState(FILTROS_PADRAO);
   const [filtrosAberto, setFiltrosAberto] = useState(false);
-  // Mantém o item mesmo após fechar, para a animação de saída não "piscar"
-  const [detalhe, setDetalhe] = useState({ visivel: false, item: null });
+  const [detalhe, setDetalhe] = useState({ visivel: false, id: null });
+
+  const carregarSolicitacoes = useCallback(async (refresh = false) => {
+    if (carregandoAuth || !token) return;
+
+    requisicao.current?.abort();
+    const controller = new AbortController();
+    requisicao.current = controller;
+    setAtualizando(refresh);
+    setFalha(null);
+
+    try {
+      const { data } = await api.get("/solicitacoes-agendamento", { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(data)) throw new Error("Resposta inesperada do servidor.");
+      setDados({ token, itens: data.map(adaptarSolicitacao) });
+    } catch (erro) {
+      if (!controller.signal.aborted) {
+        setFalha({ token, mensagem: erro.response?.data?.erro || "Não foi possível carregar suas solicitações." });
+      }
+    } finally {
+      if (requisicao.current === controller) {
+        requisicao.current = null;
+        if (!controller.signal.aborted) setAtualizando(false);
+      }
+    }
+  }, [carregandoAuth, token]);
+
+  useFocusEffect(useCallback(() => {
+    carregarSolicitacoes();
+    return () => requisicao.current?.abort();
+  }, [carregarSolicitacoes]));
+
+  const dadosAtuais = !carregandoAuth && token && dados?.token === token ? dados : null;
+  const solicitacoes = dadosAtuais?.itens ?? LISTA_VAZIA;
+  const erroApi = falha && falha.token === token ? falha.mensagem : "";
+  const erro = carregandoAuth ? "" : token ? erroApi : "Faça login para visualizar suas solicitações.";
+  const carregando = carregandoAuth || (!dadosAtuais && !erro);
+  const itemDetalhe = solicitacoes.find((item) => item.id === detalhe.id);
 
   const contadores = useMemo(
     () => ({
@@ -734,16 +719,17 @@ export default function MinhasSolicitacoes({ navigation, solicitacoes = SOLICITA
 
   const lista = useMemo(() => {
     const termo = normalizar(busca.trim());
+    const agora = Date.now();
     return solicitacoes
       .filter((s) => {
         if (statusFiltro !== "todas" && s.status !== statusFiltro) return false;
         if (filtros.tipo !== "todos" && s.tipo !== filtros.tipo) return false;
-        if (termo && !normalizar(`${s.medico} ${s.especialidade}`).includes(termo)) {
+        if (termo && !normalizar(`${s.medico ?? ""} ${s.especialidade ?? ""}`).includes(termo)) {
           return false;
         }
         return true;
       })
-      .sort(ORDENADORES[filtros.ordem]);
+      .sort((a, b) => ORDENADORES[filtros.ordem](a, b, agora));
   }, [solicitacoes, busca, statusFiltro, filtros]);
 
   const filtrosAtivos =
@@ -784,6 +770,17 @@ export default function MinhasSolicitacoes({ navigation, solicitacoes = SOLICITA
               Acompanhe seus pedidos de reagendamento e cancelamento
             </Text>
           </View>
+          {Platform.OS === "web" && (
+            <Pressionavel
+              style={[styles.botaoVoltar, styles.botaoAtualizar]}
+              onPress={() => carregarSolicitacoes(true)}
+              disabled={carregando || atualizando || !token}
+              accessibilityRole="button"
+              accessibilityLabel="Atualizar solicitações"
+            >
+              {atualizando ? <ActivityIndicator size="small" color={cores.primaria} /> : <RefreshCw size={18} color={cores.primaria} />}
+            </Pressionavel>
+          )}
         </View>
       </View>
 
@@ -792,20 +789,30 @@ export default function MinhasSolicitacoes({ navigation, solicitacoes = SOLICITA
         contentContainerStyle={styles.scrollConteudo}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={atualizando}
+            onRefresh={() => carregarSolicitacoes(true)}
+            colors={[cores.primaria]}
+            tintColor={cores.primaria}
+          />
+        }
       >
         <View style={styles.limitador}>
           {/* Resumo clicável */}
-          <View style={styles.resumoLinha}>
-            {["pendente", "aprovada", "recusada"].map((chave) => (
-              <CartaoResumo
-                key={chave}
-                chave={chave}
-                quantidade={contadores[chave]}
-                ativo={statusFiltro === chave}
-                onPress={() => alternarStatus(chave)}
-              />
-            ))}
-          </View>
+          {dadosAtuais && (
+            <View style={styles.resumoLinha}>
+              {["pendente", "aprovada", "recusada"].map((chave) => (
+                <CartaoResumo
+                  key={chave}
+                  chave={chave}
+                  quantidade={contadores[chave]}
+                  ativo={statusFiltro === chave}
+                  onPress={() => alternarStatus(chave)}
+                />
+              ))}
+            </View>
+          )}
 
           {/* Busca + filtros adicionais */}
           <View style={styles.buscaLinha}>
@@ -876,6 +883,25 @@ export default function MinhasSolicitacoes({ navigation, solicitacoes = SOLICITA
         </ScrollView>
 
         <View style={styles.limitador}>
+          {carregando && (
+            <View style={styles.vazio}>
+              <ActivityIndicator size="large" color={cores.primaria} />
+              <Text style={styles.vazioTexto} accessibilityLiveRegion="polite">Carregando solicitações...</Text>
+            </View>
+          )}
+
+          {!!erro && (
+            <View style={styles.vazio}>
+              <View style={styles.vazioIcone}><AlertCircle size={30} color={cores.vermelhoTexto} /></View>
+              <Text style={styles.vazioTexto} accessibilityLiveRegion="polite">{erro}</Text>
+              {token && (
+                <Pressionavel style={styles.vazioBotao} onPress={() => carregarSolicitacoes()} accessibilityRole="button">
+                  <Text style={styles.vazioBotaoTexto}>Tentar novamente</Text>
+                </Pressionavel>
+              )}
+            </View>
+          )}
+
           {lista.length > 0 && (
             <View style={styles.resultadosLinha}>
               <Text style={styles.resultadosTexto}>
@@ -895,11 +921,11 @@ export default function MinhasSolicitacoes({ navigation, solicitacoes = SOLICITA
                 <CartaoSolicitacao
                   key={item.id}
                   item={item}
-                  onDetalhes={(selecionado) => setDetalhe({ visivel: true, item: selecionado })}
+                  onDetalhes={(selecionado) => setDetalhe({ visivel: true, id: selecionado.id })}
                 />
               ))}
             </View>
-          ) : (
+          ) : !carregando && !erro && (
             <EstadoVazio semResultados={solicitacoes.length > 0} onLimpar={limparTudo} />
           )}
         </View>
@@ -916,8 +942,8 @@ export default function MinhasSolicitacoes({ navigation, solicitacoes = SOLICITA
       />
 
       <ModalDetalhes
-        visivel={detalhe.visivel}
-        item={detalhe.item}
+        visivel={detalhe.visivel && !!itemDetalhe}
+        item={itemDetalhe}
         onFechar={() => setDetalhe((atual) => ({ ...atual, visivel: false }))}
       />
     </SafeAreaView>
