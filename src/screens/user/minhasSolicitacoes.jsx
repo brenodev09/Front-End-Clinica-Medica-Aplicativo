@@ -34,7 +34,7 @@ import {
 } from "lucide-react-native";
 
 import { useAuth } from "../../context/authContext";
-import { api } from "../../services/api";
+import { buscarSolicitacoesAgendamento, ROTULOS_TIPO_SOLICITACAO } from "../../services/solicitacoesAgendamento";
 import styles, { cores } from "../../styles/user/minhasSolicitacoes";
 
 /* ------------------------------------------------------------------ */
@@ -68,8 +68,8 @@ const STATUS = {
 };
 
 const TIPOS = {
-  reagendamento: { label: "Reagendamento", Icone: CalendarClock },
-  cancelamento: { label: "Cancelamento", Icone: CalendarX2 },
+  reagendamento: { label: ROTULOS_TIPO_SOLICITACAO.reagendamento, Icone: CalendarClock },
+  cancelamento: { label: ROTULOS_TIPO_SOLICITACAO.cancelamento, Icone: CalendarX2 },
 };
 
 const FILTROS_STATUS = [
@@ -680,9 +680,8 @@ export default function MinhasSolicitacoes({ navigation }) {
     setFalha(null);
 
     try {
-      const { data } = await api.get("/solicitacoes-agendamento", { signal: controller.signal });
+      const data = await buscarSolicitacoesAgendamento(controller.signal);
       if (controller.signal.aborted) return;
-      if (!Array.isArray(data)) throw new Error("Resposta inesperada do servidor.");
       setDados({ token, itens: data.map(adaptarSolicitacao) });
     } catch (erro) {
       if (!controller.signal.aborted) {

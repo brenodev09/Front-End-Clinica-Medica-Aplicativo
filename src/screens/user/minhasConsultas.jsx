@@ -32,6 +32,7 @@ import {
 
 import styles from "../../styles/user/minhasConsultas";
 import { api } from "../../services/api";
+import { buscarSolicitacoesAgendamento, ROTULOS_TIPO_SOLICITACAO } from "../../services/solicitacoesAgendamento";
 import { useAuth } from "../../context/authContext";
 import { useFocusEffect } from "@react-navigation/native";
 
@@ -127,7 +128,7 @@ function StatusConsulta({ status }) {
   );
 }
 
-function ConsultaCard({ consulta, mostrarAcoes, onEditar, onCancelar }) {
+function ConsultaCard({ consulta, solicitacao, mostrarAcoes, onEditar, onCancelar, onAcompanhar }) {
   const pendente = consulta.status === "pendente";
 
   return (
@@ -175,7 +176,25 @@ function ConsultaCard({ consulta, mostrarAcoes, onEditar, onCancelar }) {
 
       </View>
 
-      {mostrarAcoes && (
+      {solicitacao && (
+        <View style={styles.cardRodape}>
+          <View style={styles.avisoSolicitacao}>
+            <CalendarClock size={18} color="#B45309" />
+            <Text style={styles.avisoSolicitacaoTexto}>
+              <Text style={styles.avisoSolicitacaoTitulo}>
+                {ROTULOS_TIPO_SOLICITACAO[solicitacao.tipo]}
+              </Text>
+              {"\n"}Aguardando análise administrativa
+            </Text>
+          </View>
+          <TouchableOpacity style={styles.detalhesBotao} onPress={onAcompanhar} accessibilityRole="button">
+            <Text style={styles.detalhesTexto}>Acompanhar solicitação</Text>
+            <ChevronRight size={16} color="#2563EB" />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {mostrarAcoes && !solicitacao && (
         <View style={styles.cardRodape}>
           <View style={styles.acoesContainer}>
             <TouchableOpacity
@@ -250,6 +269,7 @@ export default function MinhasConsultas({ navigation }) {
   const { token, carregando: carregandoAuth } = useAuth();
   const [abaAtiva, setAbaAtiva] = useState("proximas");
   const [consultas, setConsultas] = useState([]);
+  const [dadosSolicitacoes, setDadosSolicitacoes] = useState(null);
   const [agora, setAgora] = useState(Date.now);
   const [modal, setModal] = useState(null);
   const [carregandoConsultas, setCarregandoConsultas] = useState(true);
@@ -268,6 +288,7 @@ export default function MinhasConsultas({ navigation }) {
     if (!token) {
       if (buscaAtiva()) {
         setConsultas([]);
+        setDadosSolicitacoes(null);
         setErro("Faça login para visualizar suas consultas.");
         setCarregandoConsultas(false);
         setAtualizando(false);
@@ -278,7 +299,30 @@ export default function MinhasConsultas({ navigation }) {
     else setCarregandoConsultas(true);
     setErro("");
     try {
-      const resposta = await api.get("/agendamentos");
+      const [resultadoConsultas, resultadoSolicitacoes] = await Promise.allSettled([
+        api.get("/agendamentos"),
+        buscarSolicitacoesAgendamento().then((itens) => {
+          const pendentes = itens.filter((item) => item.status === "pendente");
+          if (pendentes.some((item) => item.id_agendamento == null || !Object.hasOwn(ROTULOS_TIPO_SOLICITACAO, item.tipo))) {
+            throw new Error("Solicitação pendente inválida na resposta do servidor.");
+          }
+          return pendentes;
+        }),
+      ]);
+      if (!buscaAtiva()) return;
+
+      if (resultadoSolicitacoes.status === "fulfilled") {
+        setDadosSolicitacoes({ token, pendentes: resultadoSolicitacoes.value, erro: "" });
+      } else {
+        setDadosSolicitacoes((anteriores) => ({
+          token,
+          pendentes: anteriores?.token === token ? anteriores.pendentes : null,
+          erro: "Não foi possível verificar as solicitações pendentes.",
+        }));
+      }
+
+      if (resultadoConsultas.status === "rejected") throw resultadoConsultas.reason;
+      const resposta = resultadoConsultas.value;
       if (!Array.isArray(resposta.data)) throw new Error("Resposta inesperada do servidor.");
       if (buscaAtiva()) setConsultas(resposta.data.map(adaptarConsulta));
     } catch (error) {
@@ -330,6 +374,15 @@ export default function MinhasConsultas({ navigation }) {
     });
   }, [consultas, abaAtiva, agora]);
 
+  const solicitacoesAtuais = dadosSolicitacoes?.token === token ? dadosSolicitacoes : null;
+  const pendentes = solicitacoesAtuais?.pendentes;
+  const erroSolicitacoes = solicitacoesAtuais?.erro;
+  const pendentesPorConsulta = useMemo(() => new Map(
+    pendentes?.map((item) => [String(item.id_agendamento), item])
+  ), [pendentes]);
+  const podeSolicitar = !!pendentes && !erroSolicitacoes && !carregandoConsultas && !atualizando;
+  const acompanharSolicitacoes = () => navigation.navigate("MinhasSolicitacoes");
+
   const consultaCancelamento = modal?.consulta;
   const solicitacaoCancelamento = consultaCancelamento?.status === "agendado";
   const cancelamentoDisponivel = consultaCancelamento?.inicio > agora && consultas.some((consulta) =>
@@ -348,7 +401,8 @@ export default function MinhasConsultas({ navigation }) {
   const confirmarCancelamento = async () => {
     if (!consultaCancelamento || envioCancelamentoEmAndamento.current) return;
 
-    if (!cancelamentoDisponivel || !(consultaCancelamento.inicio > Date.now())) {
+    if (!cancelamentoDisponivel || !(consultaCancelamento.inicio > Date.now()) ||
+      pendentesPorConsulta.has(String(consultaCancelamento.id)) || (solicitacaoCancelamento && !podeSolicitar)) {
       setModal(null);
       return;
     }
@@ -455,7 +509,7 @@ export default function MinhasConsultas({ navigation }) {
 
         <TouchableOpacity
           style={styles.solicitacoesCard}
-          onPress={() => navigation.navigate("MinhasSolicitacoes")}
+          onPress={acompanharSolicitacoes}
           activeOpacity={0.7}
           accessibilityRole="button"
         >
@@ -468,8 +522,26 @@ export default function MinhasConsultas({ navigation }) {
               Acompanhe seus pedidos de alteração de consultas
             </Text>
           </View>
+          {!erroSolicitacoes && pendentes?.length > 0 && (
+            <View style={styles.contador} accessible accessibilityLabel={`${pendentes.length} solicitações pendentes`}>
+              <Text style={styles.contadorTexto}>{pendentes.length}</Text>
+            </View>
+          )}
           <ChevronRight size={18} color="#2563EB" />
         </TouchableOpacity>
+
+        {!!erroSolicitacoes && (
+          <TouchableOpacity
+            style={[styles.detalhesBotao, styles.erroSolicitacoesBotao]}
+            onPress={() => buscarConsultas(true)}
+            accessibilityRole="button"
+            disabled={atualizando}
+          >
+            <Text style={styles.erroSolicitacoes} accessibilityLiveRegion="polite">
+              {erroSolicitacoes} Tentar novamente
+            </Text>
+          </TouchableOpacity>
+        )}
 
         {/* Seção e filtros */}
         <View style={styles.secaoCabecalho}>
@@ -543,7 +615,9 @@ export default function MinhasConsultas({ navigation }) {
               <ConsultaCard
                 key={consulta.id}
                 consulta={consulta}
-                mostrarAcoes={abaAtiva === "proximas"}
+                solicitacao={pendentesPorConsulta.get(String(consulta.id))}
+                mostrarAcoes={abaAtiva === "proximas" && (consulta.status === "pendente" || podeSolicitar)}
+                onAcompanhar={acompanharSolicitacoes}
                 onEditar={(item) => {
                   if (item.inicio > Date.now()) navigation.navigate("EditarConsulta", { consulta: item });
                 }}

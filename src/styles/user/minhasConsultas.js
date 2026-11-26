@@ -133,6 +133,18 @@ export default StyleSheet.create({
     color: SECUNDARIO,
   },
 
+  erroSolicitacoesBotao: {
+    marginBottom: 20,
+  },
+
+  erroSolicitacoes: {
+    color: "#B91C1C",
+    fontSize: 13,
+    textAlign: "center",
+    flexShrink: 1,
+    paddingHorizontal: 12,
+  },
+
   // Títulos das seções
   secaoCabecalho: {
     marginBottom: 18,
@@ -364,6 +376,26 @@ export default StyleSheet.create({
   cardRodape: {
     marginTop: 16,
     gap: 13,
+  },
+
+  avisoSolicitacao: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 12,
+    borderRadius: 11,
+    backgroundColor: "#FEF3C7",
+  },
+
+  avisoSolicitacaoTexto: {
+    flex: 1,
+    color: "#92400E",
+    fontSize: 13,
+    lineHeight: 19,
+  },
+
+  avisoSolicitacaoTitulo: {
+    fontWeight: "700",
   },
 
   detalhesBotao: {
