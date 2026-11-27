@@ -33,7 +33,7 @@ const INDICADORES = [
 
 // "rota" é o nome da tela que será aberta quando a navegação for ligada
 const ATALHOS = [
-  { id: 'consultas', icone: CalendarDays, rotulo: 'Consultas', rota: 'Consultas' },
+  { id: 'consultas', icone: CalendarDays, rotulo: 'Consultas', rota: 'GerenciarConsultas' },
   { id: 'pacientes', icone: Users, rotulo: 'Pacientes', rota: 'Pacientes' },
   { id: 'medicos', icone: Stethoscope, rotulo: 'Médicos', rota: 'Medicos' },
   { id: 'relatorios', icone: BarChart3, rotulo: 'Relatórios', rota: 'Relatorios' },
@@ -161,10 +161,10 @@ function ConsultaItem({ consulta, ultimo, aoPressionar }) {
 /* ---------- Tela ---------- */
 export default function HomeAdmin({ navigation }) {
 
-  // Único ponto de navegação da tela. Quando as telas existirem,
-  // basta descomentar a linha abaixo (os nomes das rotas estão nos dados acima).
   const abrirTela = (rota, parametros) => {
-    // navigation.navigate(rota, parametros);
+    if (rota === 'GerenciarConsultas') {
+      navigation.navigate(rota, parametros);
+    }
   };
 
   return (
@@ -247,7 +247,7 @@ export default function HomeAdmin({ navigation }) {
           <TituloSecao
             titulo="Próximas consultas"
             acao="Ver todas"
-            aoPressionar={() => abrirTela('Consultas')}
+            aoPressionar={() => abrirTela('GerenciarConsultas')}
           />
 
           <View style={styles.lista}>
