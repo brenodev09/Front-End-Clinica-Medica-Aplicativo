@@ -7,6 +7,7 @@ import {
   Pressable,
   Modal,
   StatusBar,
+  Animated,
   ActivityIndicator,
   RefreshControl,
   Platform,
@@ -32,6 +33,7 @@ import {
   Mail,
   Inbox,
   SearchX,
+  Check,
 } from "lucide-react-native";
 
 import { useAuth } from "../../context/authContext";
@@ -150,7 +152,7 @@ const RESUMOS = [
     Icone: Clock,
     tema: STATUS.pendente,
     preset: { status: "pendente", periodo: "todos" },
-    conta: (c, agora) => c.status === "pendente" && c.inicio > agora,
+    conta: podeConfirmarConsulta,
   },
   {
     chave: "confirmadas",
@@ -295,6 +297,10 @@ function faseDaConsulta(consulta, agora) {
   return "encerrada";
 }
 
+function podeConfirmarConsulta(consulta, agora) {
+  return consulta?.status === "pendente" && consulta.inicio > agora;
+}
+
 // Regras de negócio: quais ações a secretária vê em cada situação
 function acoesDisponiveis(consulta, fase) {
   if (consulta.status === "pendente" && fase === "futura") {
@@ -382,7 +388,7 @@ function CartaoResumo({ item, quantidade, ativo, onPress }) {
   );
 }
 
-function BotaoAcao({ chave, compacto }) {
+function BotaoAcao({ chave, compacto, onPress }) {
   const acao = ACOES[chave];
   const tom = TONS[acao.tom];
   const Icone = acao.Icone;
@@ -401,10 +407,11 @@ function BotaoAcao({ chave, compacto }) {
           ? { backgroundColor: tom.cor, borderColor: tom.cor }
           : { backgroundColor: tom.fundo, borderColor: tom.fundo },
       ]}
-      disabled
+      onPress={onPress}
+      disabled={!onPress}
       accessibilityRole="button"
       accessibilityLabel={acao.rotulo}
-      accessibilityState={{ disabled: true }}
+      accessibilityState={{ disabled: !onPress }}
     >
       <Icone size={17} color={corTexto} strokeWidth={2.4} />
       {!compacto && (
@@ -416,7 +423,7 @@ function BotaoAcao({ chave, compacto }) {
   );
 }
 
-function CartaoConsulta({ consulta, agora, onDetalhes }) {
+function CartaoConsulta({ consulta, agora, onDetalhes, onConfirmar }) {
   const fase = faseDaConsulta(consulta, agora);
   const acoes = acoesDisponiveis(consulta, fase);
   const etiqueta = etiquetaDaFase(consulta, fase, agora);
@@ -498,6 +505,7 @@ function CartaoConsulta({ consulta, agora, onDetalhes }) {
             key={chave}
             chave={chave}
             compacto={compactar && chave !== "confirmar"}
+            onPress={chave === "confirmar" && onConfirmar ? () => onConfirmar(consulta) : undefined}
           />
         ))}
       </View>
@@ -541,6 +549,105 @@ function EstadoErro({ mensagem, onTentarNovamente }) {
         <Text style={styles.vazioBotaoTexto}>Tentar novamente</Text>
       </Pressionavel>
     </View>
+  );
+}
+
+function AvisoConfirmacao() {
+  const opacidade = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animacao = Animated.timing(opacidade, { toValue: 1, duration: 180, useNativeDriver: true });
+    animacao.start();
+    return () => animacao.stop();
+  }, [opacidade]);
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      accessibilityLiveRegion="polite"
+      style={[
+        styles.aviso,
+        {
+          opacity: opacidade,
+          transform: [{ translateY: opacidade.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
+        },
+      ]}
+    >
+      <Check size={16} color="#FFFFFF" strokeWidth={3} />
+      <Text style={styles.avisoTexto}>Consulta confirmada</Text>
+    </Animated.View>
+  );
+}
+
+function ModalConfirmacao({ consulta, agora, confirmando, podeConfirmar, erro, onConfirmar, onFechar }) {
+  return (
+    <Modal
+      visible={!!consulta}
+      transparent
+      animationType="fade"
+      onRequestClose={onFechar}
+      statusBarTranslucent
+    >
+      <View style={styles.confirmaOverlay}>
+        <Pressable
+          style={styles.overlayToque}
+          onPress={onFechar}
+          disabled={confirmando}
+          accessibilityLabel="Fechar"
+        />
+        <View style={styles.confirmaCard}>
+          <View style={[styles.confirmaIcone, { backgroundColor: cores.verdeSuave }]}>
+            <CheckCircle2 size={26} color={cores.verde} strokeWidth={2.2} />
+          </View>
+          <Text style={styles.confirmaTitulo}>Confirmar consulta?</Text>
+          <Text style={styles.confirmaTexto}>A consulta ficará marcada como confirmada na agenda.</Text>
+
+          {consulta && (
+            <View style={styles.confirmaResumo}>
+              <Text style={styles.confirmaResumoNome}>{consulta.paciente}</Text>
+              <Text style={styles.confirmaResumoLinha}>
+                {consulta.medico}, {consulta.especialidade}
+              </Text>
+              <Text style={styles.confirmaResumoLinha}>
+                {formatarDiaCurto(consulta.inicio, agora)} às {formatarHora(consulta.inicio)}
+              </Text>
+            </View>
+          )}
+
+          {erro ? (
+            <Text style={[styles.confirmaTexto, { color: cores.vermelhoTexto }]} accessibilityRole="alert">
+              {erro}
+            </Text>
+          ) : null}
+
+          <View style={styles.confirmaBotoes}>
+            <Pressionavel
+              style={[styles.confirmaBotao, styles.confirmaBotaoVoltar]}
+              onPress={onFechar}
+              disabled={confirmando}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: confirmando }}
+            >
+              <Text style={styles.botaoSecundarioTexto}>Voltar</Text>
+            </Pressionavel>
+            <Pressionavel
+              style={[styles.confirmaBotao, { backgroundColor: podeConfirmar ? cores.verde : cores.cinza }]}
+              onPress={onConfirmar}
+              disabled={confirmando || !podeConfirmar}
+              accessibilityRole="button"
+              accessibilityLabel={confirmando ? "Confirmando consulta" : "Confirmar"}
+              accessibilityState={{ disabled: confirmando || !podeConfirmar, busy: confirmando }}
+            >
+              {confirmando ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.botaoPrimarioTexto} numberOfLines={1}>Confirmar</Text>
+              )}
+            </Pressionavel>
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -811,7 +918,7 @@ function ModalFiltros({ visivel, valores, especialidades, medicos, onFechar, onA
 const LISTA_VAZIA = [];
 
 export default function GerenciarConsultas({ navigation }) {
-  const { token, carregando: carregandoAuth } = useAuth();
+  const { usuario, token, carregando: carregandoAuth } = useAuth();
   const [dados, setDados] = useState(null);
   const [carregamento, setCarregamento] = useState("inicial");
   const [erro, setErro] = useState("");
@@ -823,6 +930,11 @@ export default function GerenciarConsultas({ navigation }) {
   const [resumoAtivo, setResumoAtivo] = useState(null);
   const [filtrosAberto, setFiltrosAberto] = useState(false);
   const [detalheId, setDetalheId] = useState(null);
+  const [confirmacao, setConfirmacao] = useState(null);
+  const [confirmando, setConfirmando] = useState(false);
+  const [erroConfirmacao, setErroConfirmacao] = useState("");
+  const [avisoConfirmacao, setAvisoConfirmacao] = useState(null);
+  const requisicaoConfirmacao = useRef(null);
 
   const carregarDados = useCallback(async (atualizar = false) => {
     requisicaoAtual.current?.abort();
@@ -889,11 +1001,43 @@ export default function GerenciarConsultas({ navigation }) {
     };
   }, [carregandoAuth, carregarDados]));
 
+  useEffect(() => {
+    setConfirmacao(null);
+    setConfirmando(false);
+    setAvisoConfirmacao(null);
+    return () => {
+      requisicaoConfirmacao.current?.abort();
+      requisicaoConfirmacao.current = null;
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (avisoConfirmacao === null) return;
+    const temporizador = setTimeout(() => setAvisoConfirmacao(null), 2600);
+    return () => clearTimeout(temporizador);
+  }, [avisoConfirmacao]);
+
   const dadosAtuais = dados?.token === token ? dados : null;
   const consultas = dadosAtuais?.consultas ?? LISTA_VAZIA;
   const medicos = dadosAtuais?.medicos ?? LISTA_VAZIA;
   const especialidades = dadosAtuais?.especialidades ?? LISTA_VAZIA;
   const hoje = inicioDoDia(agora);
+  const administrador = !!token && usuario?.tipo === "admin";
+  const consultaSelecionada = confirmacao ? consultas.find((c) => c.id === confirmacao.id) : null;
+  const confirmacaoDisponivel = administrador && podeConfirmarConsulta(consultaSelecionada, agora);
+
+  useFocusEffect(useCallback(() => {
+    let proximoInicio = Infinity;
+    for (const consulta of consultas) {
+      if (podeConfirmarConsulta(consulta, agora)) {
+        proximoInicio = Math.min(proximoInicio, consulta.inicio.getTime());
+      }
+    }
+    const espera = Math.max(0, proximoInicio - Date.now());
+    if (espera >= 30000) return;
+    const temporizador = setTimeout(() => setAgora(new Date()), espera);
+    return () => clearTimeout(temporizador);
+  }, [agora, consultas]));
 
   const contadores = useMemo(() => {
     const resultado = {};
@@ -956,6 +1100,66 @@ export default function GerenciarConsultas({ navigation }) {
 
   const voltar = () => {
     if (navigation?.canGoBack?.()) navigation.goBack();
+  };
+
+  const abrirConfirmacao = (consulta) => {
+    if (!administrador || requisicaoConfirmacao.current) return;
+    const momento = new Date();
+    setAgora(momento);
+    if (!podeConfirmarConsulta(consulta, momento)) return;
+    setErroConfirmacao("");
+    setConfirmacao(consulta);
+  };
+
+  const fecharConfirmacao = () => {
+    if (!requisicaoConfirmacao.current) setConfirmacao(null);
+  };
+
+  const confirmarConsulta = async () => {
+    if (!administrador || !confirmacao || requisicaoConfirmacao.current) return;
+    const momento = new Date();
+    setAgora(momento);
+    if (!podeConfirmarConsulta(consultaSelecionada, momento)) {
+      setErroConfirmacao("Esta consulta já não pode ser confirmada.");
+      return;
+    }
+
+    const { id } = consultaSelecionada;
+    const controlador = new AbortController();
+    requisicaoConfirmacao.current = controlador;
+    const { signal } = controlador;
+    setConfirmando(true);
+    setErroConfirmacao("");
+
+    try {
+      const { data } = await api.patch(`/agendamentos/${id}/status`, { status: "agendado" }, { signal });
+      if (signal.aborted) return;
+      const atualizado = data?.agendamento;
+      if (atualizado?.status !== "agendado" || String(atualizado.id) !== String(id)) {
+        throw new Error("Resposta inesperada ao confirmar agendamento.");
+      }
+
+      setDados((atuais) => atuais?.token === token ? {
+        ...atuais,
+        consultas: atuais.consultas.map((consulta) =>
+          consulta.id === id ? { ...consulta, status: atualizado.status } : consulta
+        ),
+      } : atuais);
+      setConfirmacao(null);
+      setAvisoConfirmacao(id);
+      if (navigation?.isFocused?.()) carregarDados();
+    } catch (error) {
+      if (signal.aborted) return;
+      setErroConfirmacao(error.response?.data?.erro || "Não foi possível confirmar a consulta. Tente novamente.");
+      if (navigation?.isFocused?.() && (!error.response || [400, 404, 409].includes(error.response.status))) {
+        carregarDados();
+      }
+    } finally {
+      if (requisicaoConfirmacao.current === controlador) {
+        requisicaoConfirmacao.current = null;
+        setConfirmando(false);
+      }
+    }
   };
 
   const consultaDetalhe = consultas.find((c) => c.id === detalheId) || null;
@@ -1109,6 +1313,7 @@ export default function GerenciarConsultas({ navigation }) {
                   consulta={consulta}
                   agora={agora}
                   onDetalhes={setDetalheId}
+                  onConfirmar={administrador && !confirmando ? abrirConfirmacao : undefined}
                 />
               ))}
             </View>
@@ -1118,6 +1323,8 @@ export default function GerenciarConsultas({ navigation }) {
           )}
         </View>
       </ScrollView>
+
+      {avisoConfirmacao !== null && <AvisoConfirmacao key={avisoConfirmacao} />}
 
       <ModalFiltros
         visivel={filtrosAberto}
@@ -1137,6 +1344,18 @@ export default function GerenciarConsultas({ navigation }) {
         consulta={consultaDetalhe}
         agora={agora}
         onFechar={() => setDetalheId(null)}
+      />
+
+      <ModalConfirmacao
+        consulta={consultaSelecionada ?? confirmacao}
+        agora={agora}
+        confirmando={confirmando}
+        podeConfirmar={confirmacaoDisponivel}
+        erro={erroConfirmacao || (confirmacao && !confirmando && !confirmacaoDisponivel
+          ? "Esta consulta já não pode ser confirmada."
+          : "")}
+        onConfirmar={confirmarConsulta}
+        onFechar={fecharConfirmacao}
       />
     </SafeAreaView>
   );
