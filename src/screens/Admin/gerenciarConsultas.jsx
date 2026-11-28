@@ -162,6 +162,30 @@ const CONFIRMACOES = {
     sucesso: "Consulta cancelada",
     status: "cancelado",
   },
+  concluir: {
+    podeExecutar: podeRegistrarDesfecho,
+    titulo: "Concluir consulta?",
+    descricao: "Registre que o atendimento foi realizado.",
+    rotulo: "Concluir",
+    voltar: "Voltar",
+    andamento: "Concluindo consulta",
+    indisponivel: "Esta consulta não está disponível para conclusão.",
+    erro: "Não foi possível concluir a consulta. Tente novamente.",
+    sucesso: "Consulta concluída",
+    status: "concluido",
+  },
+  falta: {
+    podeExecutar: podeRegistrarDesfecho,
+    titulo: "Registrar falta?",
+    descricao: "Registre que o paciente não compareceu à consulta.",
+    rotulo: "Registrar falta",
+    voltar: "Voltar",
+    andamento: "Registrando falta",
+    indisponivel: "Esta consulta não está disponível para registro de falta.",
+    erro: "Não foi possível registrar a falta. Tente novamente.",
+    sucesso: "Falta registrada",
+    status: "faltou",
+  },
 };
 
 const RESUMOS = [
@@ -331,6 +355,10 @@ function podeConfirmarConsulta(consulta, agora) {
 function podeCancelarConsulta(consulta, agora) {
   return podeConfirmarConsulta(consulta, agora) ||
     (consulta?.status === "agendado" && consulta.inicio > agora);
+}
+
+function podeRegistrarDesfecho(consulta, agora) {
+  return consulta?.status === "agendado" && consulta.fim <= agora;
 }
 
 // Regras de negócio: quais ações a secretária vê em cada situação
@@ -1065,13 +1093,16 @@ export default function GerenciarConsultas({ navigation }) {
   const confirmacaoDisponivel = administrador && textosConfirmacao.podeExecutar(consultaSelecionada, agora);
 
   useFocusEffect(useCallback(() => {
-    let proximoInicio = Infinity;
+    let proximaMudanca = Infinity;
     for (const consulta of consultas) {
       if (podeCancelarConsulta(consulta, agora)) {
-        proximoInicio = Math.min(proximoInicio, consulta.inicio.getTime());
+        proximaMudanca = Math.min(proximaMudanca, consulta.inicio.getTime());
+      }
+      if (consulta.status === "agendado" && consulta.fim > agora) {
+        proximaMudanca = Math.min(proximaMudanca, consulta.fim.getTime());
       }
     }
-    const espera = Math.max(0, proximoInicio - Date.now());
+    const espera = Math.max(0, proximaMudanca - Date.now());
     if (espera >= 30000) return;
     const temporizador = setTimeout(() => setAgora(new Date()), espera);
     return () => clearTimeout(temporizador);
