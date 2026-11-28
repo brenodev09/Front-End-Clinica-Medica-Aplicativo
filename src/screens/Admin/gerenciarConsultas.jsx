@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -7,9 +7,12 @@ import {
   Pressable,
   Modal,
   StatusBar,
-  Animated,
+  ActivityIndicator,
+  RefreshControl,
+  Platform,
   Linking,
 } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ArrowLeft,
@@ -29,227 +32,11 @@ import {
   Mail,
   Inbox,
   SearchX,
-  Check,
 } from "lucide-react-native";
 
+import { useAuth } from "../../context/authContext";
+import { api } from "../../services/api";
 import styles, { cores } from "../../styles/Admin/gerenciarConsultas";
-
-/* ------------------------------------------------------------------ */
-/* Dados mockados (substituir pela API futuramente)                    */
-/* As datas são relativas ao momento atual para que os estados         */
-/* "futura", "em andamento" e "encerrada" apareçam na demonstração.    */
-/* ------------------------------------------------------------------ */
-function dataRelativa(minutos) {
-  const d = new Date();
-  d.setSeconds(0, 0);
-  d.setMinutes(Math.round(d.getMinutes() / 5) * 5 + minutos);
-  return d;
-}
-
-function dataNoDia(dias, hora, minuto = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() + dias);
-  d.setHours(hora, minuto, 0, 0);
-  return d;
-}
-
-const CONSULTAS_MOCK = [
-  {
-    id: "AG-3101",
-    paciente: "Mariana Alves",
-    telefone: "(16) 99812-3345",
-    email: "mariana.alves@email.com",
-    medico: "Dra. Helena Carvalho",
-    especialidade: "Cardiologia",
-    inicio: dataRelativa(-150),
-    duracao: 30,
-    status: "concluida",
-    motivo: "Retorno para avaliação dos exames de rotina.",
-    criadoEm: dataNoDia(-12, 10, 15),
-  },
-  {
-    id: "AG-3102",
-    paciente: "Roberto Dias",
-    telefone: "(16) 99744-1020",
-    email: "roberto.dias@email.com",
-    medico: "Dr. Rafael Menezes",
-    especialidade: "Dermatologia",
-    inicio: dataRelativa(-75),
-    duracao: 30,
-    status: "confirmada",
-    motivo: "Manchas na pele que apareceram nas últimas semanas.",
-    criadoEm: dataNoDia(-6, 16, 40),
-  },
-  {
-    id: "AG-3103",
-    paciente: "Luciana Prado",
-    telefone: "(16) 99631-8872",
-    email: "luciana.prado@email.com",
-    medico: "Dra. Camila Torres",
-    especialidade: "Ginecologia",
-    inicio: dataRelativa(-15),
-    duracao: 45,
-    status: "confirmada",
-    motivo: "Consulta anual de acompanhamento.",
-    criadoEm: dataNoDia(-9, 9, 5),
-  },
-  {
-    id: "AG-3104",
-    paciente: "Felipe Andrade",
-    telefone: "(16) 99520-4417",
-    email: "felipe.andrade@email.com",
-    medico: "Dr. André Souza",
-    especialidade: "Ortopedia",
-    inicio: dataRelativa(60),
-    duracao: 30,
-    status: "confirmada",
-    motivo: "Dor persistente no joelho direito após atividade física.",
-    criadoEm: dataNoDia(-4, 11, 30),
-  },
-  {
-    id: "AG-3105",
-    paciente: "Teresa Moura",
-    telefone: "(16) 99455-2290",
-    email: "teresa.moura@email.com",
-    medico: "Dr. Paulo Nogueira",
-    especialidade: "Neurologia",
-    inicio: dataRelativa(120),
-    duracao: 40,
-    status: "pendente",
-    motivo: "Dores de cabeça frequentes há mais de um mês.",
-    criadoEm: dataNoDia(-1, 17, 20),
-  },
-  {
-    id: "AG-3106",
-    paciente: "Gustavo Pires",
-    telefone: "(16) 99388-7761",
-    email: "gustavo.pires@email.com",
-    medico: "Dra. Beatriz Lima",
-    especialidade: "Pediatria",
-    inicio: dataRelativa(180),
-    duracao: 30,
-    status: "pendente",
-    motivo: "Check-up infantil e atualização da carteira de vacinas.",
-    criadoEm: dataNoDia(-2, 8, 45),
-  },
-  {
-    id: "AG-3107",
-    paciente: "Aline Fontes",
-    telefone: "(16) 99277-3304",
-    email: "aline.fontes@email.com",
-    medico: "Dr. Lucas Ferraz",
-    especialidade: "Oftalmologia",
-    inicio: dataRelativa(90),
-    duracao: 30,
-    status: "cancelada",
-    motivo: "Visão embaçada ao ler de perto.",
-    criadoEm: dataNoDia(-7, 14, 10),
-  },
-  {
-    id: "AG-3108",
-    paciente: "Carlos Eduardo Nunes",
-    telefone: "(16) 99166-5518",
-    email: "carlos.nunes@email.com",
-    medico: "Dr. Rafael Menezes",
-    especialidade: "Dermatologia",
-    inicio: dataRelativa(-210),
-    duracao: 30,
-    status: "falta",
-    motivo: "Avaliação de alergia de pele.",
-    criadoEm: dataNoDia(-10, 13, 25),
-  },
-  {
-    id: "AG-3109",
-    paciente: "Patrícia Gomes",
-    telefone: "(16) 99055-9043",
-    email: "patricia.gomes@email.com",
-    medico: "Dra. Helena Carvalho",
-    especialidade: "Cardiologia",
-    inicio: dataNoDia(1, 9, 0),
-    duracao: 30,
-    status: "pendente",
-    motivo: "Palpitações ocasionais durante o trabalho.",
-    criadoEm: dataNoDia(-1, 15, 50),
-  },
-  {
-    id: "AG-3110",
-    paciente: "Marcos Vinícius",
-    telefone: "(16) 98944-6627",
-    email: "marcos.vinicius@email.com",
-    medico: "Dr. André Souza",
-    especialidade: "Ortopedia",
-    inicio: dataNoDia(1, 10, 30),
-    duracao: 30,
-    status: "confirmada",
-    motivo: "Retorno pós-cirúrgico do ombro esquerdo.",
-    criadoEm: dataNoDia(-8, 10, 0),
-  },
-  {
-    id: "AG-3111",
-    paciente: "Sofia Ribeiro",
-    telefone: "(16) 98833-1180",
-    email: "sofia.ribeiro@email.com",
-    medico: "Dra. Beatriz Lima",
-    especialidade: "Pediatria",
-    inicio: dataNoDia(1, 14, 0),
-    duracao: 30,
-    status: "pendente",
-    motivo: "Febre recorrente e perda de apetite.",
-    criadoEm: dataNoDia(0, 8, 30),
-  },
-  {
-    id: "AG-3112",
-    paciente: "João Pedro Santana",
-    telefone: "(16) 98722-9951",
-    email: "joao.santana@email.com",
-    medico: "Dr. Paulo Nogueira",
-    especialidade: "Neurologia",
-    inicio: dataNoDia(3, 8, 30),
-    duracao: 40,
-    status: "confirmada",
-    motivo: "Acompanhamento de enxaqueca crônica.",
-    criadoEm: dataNoDia(-5, 12, 15),
-  },
-  {
-    id: "AG-3113",
-    paciente: "Débora Lacerda",
-    telefone: "(16) 98611-4402",
-    email: "debora.lacerda@email.com",
-    medico: "Dra. Camila Torres",
-    especialidade: "Ginecologia",
-    inicio: dataNoDia(3, 16, 0),
-    duracao: 45,
-    status: "pendente",
-    motivo: "Primeira consulta de pré-natal.",
-    criadoEm: dataNoDia(0, 7, 55),
-  },
-  {
-    id: "AG-3098",
-    paciente: "Henrique Salles",
-    telefone: "(16) 98500-7736",
-    email: "henrique.salles@email.com",
-    medico: "Dr. Lucas Ferraz",
-    especialidade: "Oftalmologia",
-    inicio: dataNoDia(-1, 15, 0),
-    duracao: 30,
-    status: "concluida",
-    motivo: "Atualização do grau dos óculos.",
-    criadoEm: dataNoDia(-14, 9, 40),
-  },
-  {
-    id: "AG-3097",
-    paciente: "Vera Lúcia Campos",
-    telefone: "(16) 98499-2218",
-    email: "vera.campos@email.com",
-    medico: "Dr. Rafael Menezes",
-    especialidade: "Dermatologia",
-    inicio: dataNoDia(-1, 11, 0),
-    duracao: 30,
-    status: "cancelada",
-    motivo: "Controle de dermatite.",
-    criadoEm: dataNoDia(-11, 16, 5),
-  },
-];
 
 /* ------------------------------------------------------------------ */
 /* Configurações                                                       */
@@ -262,28 +49,28 @@ const STATUS = {
     texto: cores.ambarTexto,
     Icone: Clock,
   },
-  confirmada: {
+  agendado: {
     label: "Confirmada",
     cor: cores.verde,
     fundo: cores.verdeSuave,
     texto: cores.verdeTexto,
     Icone: CheckCircle2,
   },
-  concluida: {
+  concluido: {
     label: "Concluída",
     cor: cores.primaria,
     fundo: cores.primariaSuave,
     texto: cores.primariaEscura,
     Icone: CheckCheck,
   },
-  cancelada: {
+  cancelado: {
     label: "Cancelada",
     cor: cores.vermelho,
     fundo: cores.vermelhoSuave,
     texto: cores.vermelhoTexto,
     Icone: XCircle,
   },
-  falta: {
+  faltou: {
     label: "Falta",
     cor: cores.cinza,
     fundo: cores.cinzaSuave,
@@ -292,13 +79,20 @@ const STATUS = {
   },
 };
 
+const STATUS_DESCONHECIDO = {
+  label: "Status indisponível",
+  fundo: cores.cinzaSuave,
+  texto: cores.cinzaTexto,
+  Icone: Clock,
+};
+
 const FILTROS_STATUS = [
   { chave: "todas", label: "Todas" },
   { chave: "pendente", label: "Pendentes" },
-  { chave: "confirmada", label: "Confirmadas" },
-  { chave: "concluida", label: "Concluídas" },
-  { chave: "cancelada", label: "Canceladas" },
-  { chave: "falta", label: "Faltas" },
+  { chave: "agendado", label: "Confirmadas" },
+  { chave: "concluido", label: "Concluídas" },
+  { chave: "cancelado", label: "Canceladas" },
+  { chave: "faltou", label: "Faltas" },
 ];
 
 const OPCOES_PERIODO = [
@@ -327,68 +121,13 @@ const ORDENADORES = {
   paciente: (a, b) => a.paciente.localeCompare(b.paciente, "pt-BR"),
 };
 
-// Ações possíveis. "tom" define as cores usadas no botão e no modal de confirmação.
 const ACOES = {
-  confirmar: {
-    Icone: CheckCircle2,
-    rotulo: "Confirmar",
-    tom: "sucesso",
-    novoStatus: "confirmada",
-    aviso: "Consulta confirmada",
-    modal: {
-      titulo: "Confirmar consulta?",
-      descricao: "A consulta ficará marcada como confirmada na agenda.",
-      rotuloConfirmar: "Confirmar",
-      rotuloVoltar: "Voltar",
-    },
-  },
-  editar: {
-    Icone: Pencil,
-    rotulo: "Editar",
-    tom: "neutro",
-  },
-  cancelar: {
-    Icone: X,
-    rotulo: "Cancelar",
-    tom: "perigo",
-    novoStatus: "cancelada",
-    aviso: "Consulta cancelada",
-    modal: {
-      titulo: "Cancelar consulta?",
-      descricao:
-        "O horário será liberado na agenda do médico. Confirme apenas se o cancelamento foi solicitado ou autorizado.",
-      rotuloConfirmar: "Cancelar consulta",
-      rotuloVoltar: "Manter consulta",
-    },
-  },
-  concluir: {
-    Icone: CheckCheck,
-    rotulo: "Concluir",
-    tom: "primario",
-    novoStatus: "concluida",
-    aviso: "Consulta concluída",
-    modal: {
-      titulo: "Concluir consulta?",
-      descricao: "Registre que o atendimento foi realizado.",
-      rotuloConfirmar: "Concluir",
-      rotuloVoltar: "Voltar",
-    },
-  },
-  falta: {
-    Icone: UserX,
-    rotulo: "Marcar falta",
-    tom: "neutro",
-    novoStatus: "falta",
-    aviso: "Falta registrada",
-    modal: {
-      titulo: "Registrar falta?",
-      descricao: "Registre que o paciente não compareceu à consulta.",
-      rotuloConfirmar: "Registrar falta",
-      rotuloVoltar: "Voltar",
-    },
-  },
+  confirmar: { Icone: CheckCircle2, rotulo: "Confirmar", tom: "sucesso" },
+  editar: { Icone: Pencil, rotulo: "Editar", tom: "neutro" },
+  cancelar: { Icone: X, rotulo: "Cancelar", tom: "perigo" },
+  concluir: { Icone: CheckCheck, rotulo: "Concluir", tom: "primario" },
+  falta: { Icone: UserX, rotulo: "Marcar falta", tom: "neutro" },
 };
-
 const TONS = {
   sucesso: { cor: cores.verde, fundo: cores.verdeSuave, texto: cores.verdeTexto },
   primario: { cor: cores.primaria, fundo: cores.primariaSuave, texto: cores.primariaEscura },
@@ -401,9 +140,9 @@ const RESUMOS = [
     chave: "hoje",
     rotulo: "Consultas hoje",
     Icone: CalendarDays,
-    tema: STATUS.concluida,
+    tema: STATUS.concluido,
     preset: { status: "todas", periodo: "hoje" },
-    conta: (c, agora) => mesmoDia(c.inicio, agora),
+    conta: (c, agora, hoje) => c.status !== "cancelado" && c.dia === hoje,
   },
   {
     chave: "pendentes",
@@ -411,23 +150,23 @@ const RESUMOS = [
     Icone: Clock,
     tema: STATUS.pendente,
     preset: { status: "pendente", periodo: "todos" },
-    conta: (c) => c.status === "pendente",
+    conta: (c, agora) => c.status === "pendente" && c.inicio > agora,
   },
   {
     chave: "confirmadas",
     rotulo: "Confirmadas hoje",
     Icone: CheckCircle2,
-    tema: STATUS.confirmada,
-    preset: { status: "confirmada", periodo: "hoje" },
-    conta: (c, agora) => c.status === "confirmada" && mesmoDia(c.inicio, agora),
+    tema: STATUS.agendado,
+    preset: { status: "agendado", periodo: "hoje" },
+    conta: (c, agora, hoje) => c.status === "agendado" && c.dia === hoje,
   },
   {
     chave: "realizadas",
     rotulo: "Realizadas hoje",
     Icone: CheckCheck,
-    tema: STATUS.concluida,
-    preset: { status: "concluida", periodo: "hoje" },
-    conta: (c, agora) => c.status === "concluida" && mesmoDia(c.inicio, agora),
+    tema: STATUS.concluido,
+    preset: { status: "concluido", periodo: "hoje" },
+    conta: (c, agora, hoje) => c.status === "concluido" && c.dia === hoje,
   },
 ];
 
@@ -447,14 +186,63 @@ const DIAS_EXTENSO = [
 
 const doisDigitos = (n) => String(n).padStart(2, "0");
 
-function inicioDoDia(data) {
-  const d = new Date(data);
-  d.setHours(0, 0, 0, 0);
-  return d;
+const formatoClinica = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+// Representa o calendário da clínica em UTC para fazer cálculos de dia sem depender do aparelho.
+function calendarioDaClinica(data) {
+  const partes = Object.fromEntries(formatoClinica.formatToParts(data).map(({ type, value }) => [type, value]));
+  return new Date(Date.UTC(partes.year, partes.month - 1, partes.day, partes.hour, partes.minute, partes.second));
 }
 
-function mesmoDia(a, b) {
-  return inicioDoDia(a).getTime() === inicioDoDia(b).getTime();
+function lerDataHora(valor) {
+  if (typeof valor !== "string") return null;
+  const iso = valor.trim().replace(" ", "T");
+  const semFuso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(iso);
+  const data = new Date(semFuso ? `${iso}Z` : iso);
+  if (!Number.isFinite(data.getTime())) return null;
+  if (!semFuso) return data;
+
+  // DATETIME sem offset representa o horário local da clínica.
+  const segundo = Math.floor(data.getTime() / 1000) * 1000;
+  const deslocamento = calendarioDaClinica(data).getTime() - segundo;
+  return new Date(data.getTime() - deslocamento);
+}
+
+function adaptarConsulta(item, medicosPorId) {
+  const inicio = lerDataHora(item.data_hora_inicio);
+  const fim = lerDataHora(item.data_hora_fim);
+  if (!inicio || !fim || fim <= inicio) throw new Error("Horário de consulta inválido.");
+
+  const medicoId = String(item.medico_id);
+  return {
+    id: item.id,
+    paciente: item.nome_paciente || "Paciente não informado",
+    telefone: item.telefone_paciente,
+    email: item.email_paciente,
+    medicoId,
+    medico: item.nome_medico || "Médico não informado",
+    especialidadeId: medicosPorId.get(medicoId)?.especialidadeId,
+    especialidade: item.especialidade || "Especialidade não informada",
+    inicio,
+    fim,
+    dia: inicioDoDia(inicio),
+    status: item.status,
+    motivo: item.motivo_consulta || "Motivo não informado",
+    criadoEm: lerDataHora(item.criado_em),
+  };
+}
+
+function inicioDoDia(data) {
+  return calendarioDaClinica(data).setUTCHours(0, 0, 0, 0);
 }
 
 function diferencaEmDias(data, agora) {
@@ -462,28 +250,29 @@ function diferencaEmDias(data, agora) {
 }
 
 function formatarHora(data) {
-  return `${doisDigitos(data.getHours())}:${doisDigitos(data.getMinutes())}`;
+  const calendario = calendarioDaClinica(data);
+  return `${doisDigitos(calendario.getUTCHours())}:${doisDigitos(calendario.getUTCMinutes())}`;
 }
 
 function formatarDiaCurto(data, agora) {
   const diff = diferencaEmDias(data, agora);
-  const base = `${data.getDate()} ${MESES[data.getMonth()]}`;
+  const calendario = calendarioDaClinica(data);
+  const base = `${calendario.getUTCDate()} ${MESES[calendario.getUTCMonth()]}`;
   if (diff === 0) return `Hoje, ${base}`;
   if (diff === 1) return `Amanhã, ${base}`;
   if (diff === -1) return `Ontem, ${base}`;
-  return `${DIAS[data.getDay()]}, ${base}`;
+  return `${DIAS[calendario.getUTCDay()]}, ${base}`;
 }
 
 function formatarDataCompleta(data) {
-  return `${data.getDate()} de ${MESES_EXTENSO[data.getMonth()]} de ${data.getFullYear()}`;
+  const calendario = calendarioDaClinica(data);
+  return `${DIAS_EXTENSO[calendario.getUTCDay()]}, ${calendario.getUTCDate()} de ${MESES_EXTENSO[calendario.getUTCMonth()]} de ${calendario.getUTCFullYear()}`;
 }
 
 function formatarCriadoEm(data) {
-  return `${data.getDate()} ${MESES[data.getMonth()]} ${data.getFullYear()} às ${formatarHora(data)}`;
-}
-
-function fimDaConsulta(consulta) {
-  return new Date(consulta.inicio.getTime() + consulta.duracao * 60000);
+  if (!data) return "Não informado";
+  const calendario = calendarioDaClinica(data);
+  return `${calendario.getUTCDate()} ${MESES[calendario.getUTCMonth()]} ${calendario.getUTCFullYear()} às ${formatarHora(data)}`;
 }
 
 function normalizar(texto) {
@@ -502,7 +291,7 @@ function iniciais(nome) {
 
 function faseDaConsulta(consulta, agora) {
   if (agora < consulta.inicio) return "futura";
-  if (agora < fimDaConsulta(consulta)) return "andamento";
+  if (agora < consulta.fim) return "andamento";
   return "encerrada";
 }
 
@@ -511,7 +300,7 @@ function acoesDisponiveis(consulta, fase) {
   if (consulta.status === "pendente" && fase === "futura") {
     return ["confirmar", "editar", "cancelar"];
   }
-  if (consulta.status === "confirmada") {
+  if (consulta.status === "agendado") {
     if (fase === "futura") return ["cancelar"];
     if (fase === "encerrada") return ["concluir", "falta"];
   }
@@ -520,13 +309,13 @@ function acoesDisponiveis(consulta, fase) {
 
 // Pequeno aviso contextual que ajuda a priorizar o trabalho
 function etiquetaDaFase(consulta, fase, agora) {
-  const ativa = consulta.status === "pendente" || consulta.status === "confirmada";
+  const ativa = consulta.status === "pendente" || consulta.status === "agendado";
   if (!ativa) return null;
 
-  if (fase === "andamento" && consulta.status === "confirmada") {
+  if (fase === "andamento" && consulta.status === "agendado") {
     return { rotulo: "Em andamento", ...TONS.sucesso };
   }
-  if (fase === "encerrada" && consulta.status === "confirmada") {
+  if (fase === "encerrada" && consulta.status === "agendado") {
     return { rotulo: "Aguardando conclusão", fundo: cores.ambarSuave, texto: cores.ambarTexto };
   }
   if (fase !== "futura" && consulta.status === "pendente") {
@@ -551,7 +340,7 @@ function Pressionavel({ style, children, ...props }) {
 }
 
 function SeloStatus({ status }) {
-  const tema = STATUS[status];
+  const tema = Object.hasOwn(STATUS, status) ? STATUS[status] : STATUS_DESCONHECIDO;
   const Icone = tema.Icone;
   return (
     <View style={[styles.statusBadge, { backgroundColor: tema.fundo }]}>
@@ -593,7 +382,7 @@ function CartaoResumo({ item, quantidade, ativo, onPress }) {
   );
 }
 
-function BotaoAcao({ chave, compacto, onPress }) {
+function BotaoAcao({ chave, compacto }) {
   const acao = ACOES[chave];
   const tom = TONS[acao.tom];
   const Icone = acao.Icone;
@@ -612,9 +401,10 @@ function BotaoAcao({ chave, compacto, onPress }) {
           ? { backgroundColor: tom.cor, borderColor: tom.cor }
           : { backgroundColor: tom.fundo, borderColor: tom.fundo },
       ]}
-      onPress={onPress}
+      disabled
       accessibilityRole="button"
       accessibilityLabel={acao.rotulo}
+      accessibilityState={{ disabled: true }}
     >
       <Icone size={17} color={corTexto} strokeWidth={2.4} />
       {!compacto && (
@@ -626,7 +416,7 @@ function BotaoAcao({ chave, compacto, onPress }) {
   );
 }
 
-function CartaoConsulta({ consulta, agora, onDetalhes, onAcao }) {
+function CartaoConsulta({ consulta, agora, onDetalhes }) {
   const fase = faseDaConsulta(consulta, agora);
   const acoes = acoesDisponiveis(consulta, fase);
   const etiqueta = etiquetaDaFase(consulta, fase, agora);
@@ -637,7 +427,7 @@ function CartaoConsulta({ consulta, agora, onDetalhes, onAcao }) {
   return (
     <View style={styles.card}>
       <View style={styles.cardTopo}>
-        <Text style={styles.identificador}>{consulta.id}</Text>
+        <Text style={styles.identificador}>AG-{consulta.id}</Text>
         <SeloStatus status={consulta.status} />
       </View>
 
@@ -680,7 +470,7 @@ function CartaoConsulta({ consulta, agora, onDetalhes, onAcao }) {
           <View style={styles.painelItem}>
             <Clock size={16} color={cores.textoSuave} />
             <Text style={styles.painelItemTexto} numberOfLines={1}>
-              {formatarHora(consulta.inicio)} – {formatarHora(fimDaConsulta(consulta))}
+              {formatarHora(consulta.inicio)} – {formatarHora(consulta.fim)}
             </Text>
           </View>
         </View>
@@ -708,7 +498,6 @@ function CartaoConsulta({ consulta, agora, onDetalhes, onAcao }) {
             key={chave}
             chave={chave}
             compacto={compactar && chave !== "confirmar"}
-            onPress={() => onAcao(chave, consulta)}
           />
         ))}
       </View>
@@ -740,32 +529,18 @@ function EstadoVazio({ semResultados, onLimpar }) {
   );
 }
 
-/* Aviso rápido que confirma o resultado de uma ação */
-function Aviso({ aviso }) {
-  const opacidade = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.timing(opacidade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
-  }, [opacidade]);
-
+function EstadoErro({ mensagem, onTentarNovamente }) {
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        styles.aviso,
-        {
-          opacity: opacidade,
-          transform: [
-            {
-              translateY: opacidade.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }),
-            },
-          ],
-        },
-      ]}
-    >
-      <Check size={16} color="#FFFFFF" strokeWidth={3} />
-      <Text style={styles.avisoTexto}>{aviso.mensagem}</Text>
-    </Animated.View>
+    <View style={styles.vazio} accessibilityLiveRegion="polite">
+      <View style={styles.vazioIcone}>
+        <XCircle size={36} color={cores.primaria} strokeWidth={1.8} />
+      </View>
+      <Text style={styles.vazioTitulo}>Não foi possível carregar os dados</Text>
+      <Text style={styles.vazioTexto}>{mensagem}</Text>
+      <Pressionavel style={styles.vazioBotao} onPress={onTentarNovamente} accessibilityRole="button">
+        <Text style={styles.vazioBotaoTexto}>Tentar novamente</Text>
+      </Pressionavel>
+    </View>
   );
 }
 
@@ -842,7 +617,8 @@ function ModalDetalhes({ visivel, consulta, agora, onFechar }) {
   if (!consulta) return null;
   const fase = faseDaConsulta(consulta, agora);
   const etiqueta = etiquetaDaFase(consulta, fase, agora);
-  const duracao = `${consulta.duracao} min`;
+  const duracao = Math.round((consulta.fim - consulta.inicio) / 60000);
+  const telefone = consulta.telefone?.replace(/[^\d+]/g, "");
 
   const abrir = (url) => Linking.openURL(url).catch(() => {});
 
@@ -858,7 +634,7 @@ function ModalDetalhes({ visivel, consulta, agora, onFechar }) {
       }
     >
       <View style={styles.detalheTopo}>
-        <Text style={styles.identificador}>{consulta.id}</Text>
+        <Text style={styles.identificador}>AG-{consulta.id}</Text>
         <SeloStatus status={consulta.status} />
       </View>
       {etiqueta && (
@@ -882,15 +658,15 @@ function ModalDetalhes({ visivel, consulta, agora, onFechar }) {
           <LinhaInfo
             Icone={Phone}
             rotulo="Telefone"
-            valor={consulta.telefone}
-            onPress={() => abrir(`tel:${consulta.telefone.replace(/\D/g, "")}`)}
+            valor={consulta.telefone || "Não informado"}
+            onPress={telefone ? () => abrir(`tel:${telefone}`) : undefined}
           />
           <View style={styles.infoSeparador} />
           <LinhaInfo
             Icone={Mail}
             rotulo="E-mail"
-            valor={consulta.email}
-            onPress={() => abrir(`mailto:${consulta.email}`)}
+            valor={consulta.email || "Não informado"}
+            onPress={consulta.email ? () => abrir(`mailto:${consulta.email}`) : undefined}
           />
         </View>
       </View>
@@ -905,13 +681,13 @@ function ModalDetalhes({ visivel, consulta, agora, onFechar }) {
           <LinhaInfo
             Icone={CalendarDays}
             rotulo="Data"
-            valor={`${DIAS_EXTENSO[consulta.inicio.getDay()]}, ${formatarDataCompleta(consulta.inicio)}`}
+            valor={formatarDataCompleta(consulta.inicio)}
           />
           <View style={styles.infoSeparador} />
           <LinhaInfo
             Icone={Clock}
             rotulo="Horário"
-            valor={`${formatarHora(consulta.inicio)} às ${formatarHora(fimDaConsulta(consulta))} (${duracao})`}
+            valor={`${formatarHora(consulta.inicio)} às ${formatarHora(consulta.fim)} (${duracao} min)`}
           />
         </View>
       </View>
@@ -930,60 +706,6 @@ function ModalDetalhes({ visivel, consulta, agora, onFechar }) {
         </View>
       </View>
     </FolhaInferior>
-  );
-}
-
-/* Modal de confirmação reutilizável (confirmar, cancelar, concluir e falta) */
-function ModalConfirmacao({
-  visivel,
-  Icone,
-  tom = "primario",
-  titulo,
-  descricao,
-  rotuloConfirmar = "Confirmar",
-  rotuloVoltar = "Voltar",
-  children,
-  onConfirmar,
-  onFechar,
-}) {
-  const cor = TONS[tom];
-  return (
-    <Modal
-      visible={visivel}
-      transparent
-      animationType="fade"
-      onRequestClose={onFechar}
-      statusBarTranslucent
-    >
-      <View style={styles.confirmaOverlay}>
-        <Pressable style={styles.overlayToque} onPress={onFechar} accessibilityLabel="Fechar" />
-        <View style={styles.confirmaCard}>
-          {Icone && (
-            <View style={[styles.confirmaIcone, { backgroundColor: cor.fundo }]}>
-              <Icone size={26} color={cor.cor} strokeWidth={2.2} />
-            </View>
-          )}
-          <Text style={styles.confirmaTitulo}>{titulo}</Text>
-          <Text style={styles.confirmaTexto}>{descricao}</Text>
-
-          {children}
-
-          <View style={styles.confirmaBotoes}>
-            <Pressionavel style={[styles.confirmaBotao, styles.confirmaBotaoVoltar]} onPress={onFechar}>
-              <Text style={styles.botaoSecundarioTexto}>{rotuloVoltar}</Text>
-            </Pressionavel>
-            <Pressionavel
-              style={[styles.confirmaBotao, { backgroundColor: cor.cor }]}
-              onPress={onConfirmar}
-            >
-              <Text style={styles.botaoPrimarioTexto} numberOfLines={1}>
-                {rotuloConfirmar}
-              </Text>
-            </Pressionavel>
-          </View>
-        </View>
-      </View>
-    </Modal>
   );
 }
 
@@ -1023,14 +745,14 @@ function ModalFiltros({ visivel, valores, especialidades, medicos, onFechar, onA
 
   // Os médicos exibidos acompanham a especialidade escolhida
   const medicosVisiveis = medicos.filter(
-    (m) => rascunho.especialidade === "todas" || m.especialidade === rascunho.especialidade
+    (m) => rascunho.especialidade === "todas" || m.especialidadeId === rascunho.especialidade
   );
 
   const escolherEspecialidade = (especialidade) =>
     setRascunho((atual) => {
       const medicoAindaValido = medicos.some(
         (m) =>
-          m.nome === atual.medico && (especialidade === "todas" || m.especialidade === especialidade)
+          m.id === atual.medico && (especialidade === "todas" || m.especialidadeId === especialidade)
       );
       return {
         ...atual,
@@ -1057,13 +779,13 @@ function ModalFiltros({ visivel, valores, especialidades, medicos, onFechar, onA
     >
       <GrupoOpcoes
         titulo="Especialidade"
-        opcoes={[{ valor: "todas", label: "Todas" }, ...especialidades.map((e) => ({ valor: e, label: e }))]}
+        opcoes={[{ valor: "todas", label: "Todas" }, ...especialidades.map((e) => ({ valor: String(e.id), label: e.nome }))]}
         valor={rascunho.especialidade}
         onSelecionar={escolherEspecialidade}
       />
       <GrupoOpcoes
         titulo="Médico"
-        opcoes={[{ valor: "todos", label: "Todos" }, ...medicosVisiveis.map((m) => ({ valor: m.nome, label: m.nome }))]}
+        opcoes={[{ valor: "todos", label: "Todos" }, ...medicosVisiveis.map((m) => ({ valor: m.id, label: m.nome }))]}
         valor={rascunho.medico}
         onSelecionar={(medico) => setRascunho((atual) => ({ ...atual, medico }))}
       />
@@ -1086,67 +808,123 @@ function ModalFiltros({ visivel, valores, especialidades, medicos, onFechar, onA
 /* ------------------------------------------------------------------ */
 /* Tela                                                                */
 /* ------------------------------------------------------------------ */
-export default function GerenciarConsultas({ navigation, consultasIniciais = CONSULTAS_MOCK }) {
-  const [consultas, setConsultas] = useState(consultasIniciais);
-  const [agora, setAgora] = useState(new Date());
+const LISTA_VAZIA = [];
+
+export default function GerenciarConsultas({ navigation }) {
+  const { token, carregando: carregandoAuth } = useAuth();
+  const [dados, setDados] = useState(null);
+  const [carregamento, setCarregamento] = useState("inicial");
+  const [erro, setErro] = useState("");
+  const requisicaoAtual = useRef(null);
+  const [agora, setAgora] = useState(() => new Date());
   const [busca, setBusca] = useState("");
   const [statusFiltro, setStatusFiltro] = useState("todas");
   const [filtros, setFiltros] = useState(FILTROS_PADRAO);
+  const [resumoAtivo, setResumoAtivo] = useState(null);
   const [filtrosAberto, setFiltrosAberto] = useState(false);
-  // Guardamos só o id para o modal sempre exibir o status atualizado
-  const [detalhe, setDetalhe] = useState({ visivel: false, id: null });
-  const [confirmacao, setConfirmacao] = useState({ visivel: false, acao: null, consulta: null });
-  const [aviso, setAviso] = useState(null);
-  const temporizadorAviso = useRef(null);
+  const [detalheId, setDetalheId] = useState(null);
 
-  // Atualiza o "agora" para que as ações mudem sozinhas quando a consulta começa ou termina
-  useEffect(() => {
+  const carregarDados = useCallback(async (atualizar = false) => {
+    requisicaoAtual.current?.abort();
+    if (!token) {
+      setDados(null);
+      setErro("Faça login para visualizar os agendamentos.");
+      setCarregamento(null);
+      return;
+    }
+
+    const controlador = new AbortController();
+    requisicaoAtual.current = controlador;
+    const { signal } = controlador;
+    setCarregamento(atualizar ? "atualizando" : "inicial");
+    setErro("");
+
+    try {
+      const [agendamentos, medicos, especialidades] = await Promise.all([
+        api.get("/agendamentos", { signal }),
+        api.get("/medicos", { signal }),
+        api.get("/especialidades", { signal }),
+      ]);
+      if (signal.aborted) return;
+      if (![agendamentos.data, medicos.data, especialidades.data].every(Array.isArray)) {
+        throw new Error("Resposta inesperada do servidor.");
+      }
+
+      const catalogoMedicos = medicos.data.map((medico) => ({
+        id: String(medico.id),
+        nome: medico.nome,
+        especialidadeId: medico.especialidade_id == null ? null : String(medico.especialidade_id),
+      })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+      const medicosPorId = new Map(catalogoMedicos.map((medico) => [medico.id, medico]));
+
+      setDados({
+        token,
+        consultas: agendamentos.data.map((item) => adaptarConsulta(item, medicosPorId)),
+        medicos: catalogoMedicos,
+        especialidades: especialidades.data,
+      });
+      setAgora(new Date());
+    } catch (error) {
+      if (signal.aborted) return;
+      const status = error.response?.status;
+      if (status === 401 || status === 403) setDados(null);
+      setErro(error.response?.data?.erro || "Tente novamente em instantes.");
+    } finally {
+      if (!signal.aborted) {
+        setCarregamento(null);
+        requisicaoAtual.current = null;
+        controlador.abort();
+      }
+    }
+  }, [token]);
+
+  useFocusEffect(useCallback(() => {
+    if (carregandoAuth) return;
+    setAgora(new Date());
+    carregarDados();
     const intervalo = setInterval(() => setAgora(new Date()), 30000);
-    return () => clearInterval(intervalo);
-  }, []);
+    return () => {
+      clearInterval(intervalo);
+      requisicaoAtual.current?.abort();
+    };
+  }, [carregandoAuth, carregarDados]));
 
-  useEffect(() => () => clearTimeout(temporizadorAviso.current), []);
-
-  const especialidades = useMemo(
-    () => [...new Set(consultas.map((c) => c.especialidade))].sort((a, b) => a.localeCompare(b, "pt-BR")),
-    [consultas]
-  );
-
-  const medicos = useMemo(() => {
-    const mapa = new Map();
-    consultas.forEach((c) => mapa.set(c.medico, { nome: c.medico, especialidade: c.especialidade }));
-    return [...mapa.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  }, [consultas]);
+  const dadosAtuais = dados?.token === token ? dados : null;
+  const consultas = dadosAtuais?.consultas ?? LISTA_VAZIA;
+  const medicos = dadosAtuais?.medicos ?? LISTA_VAZIA;
+  const especialidades = dadosAtuais?.especialidades ?? LISTA_VAZIA;
+  const hoje = inicioDoDia(agora);
 
   const contadores = useMemo(() => {
     const resultado = {};
     RESUMOS.forEach((r) => {
-      resultado[r.chave] = consultas.filter((c) => r.conta(c, agora)).length;
+      resultado[r.chave] = consultas.filter((c) => r.conta(c, agora, hoje)).length;
     });
     return resultado;
-  }, [consultas, agora]);
+  }, [consultas, agora, hoje]);
 
   const lista = useMemo(() => {
     const termo = normalizar(busca.trim());
-    const hoje = inicioDoDia(agora);
-    const daqui7 = new Date(hoje);
-    daqui7.setDate(daqui7.getDate() + 7);
+    const amanha = hoje + 86400000;
+    const daqui7 = hoje + 7 * 86400000;
+    const resumo = RESUMOS.find((r) => r.chave === resumoAtivo);
 
     return consultas
       .filter((c) => {
+        if (resumo && !resumo.conta(c, agora, hoje)) return false;
         if (statusFiltro !== "todas" && c.status !== statusFiltro) return false;
-        if (filtros.especialidade !== "todas" && c.especialidade !== filtros.especialidade) return false;
-        if (filtros.medico !== "todos" && c.medico !== filtros.medico) return false;
+        if (filtros.especialidade !== "todas" && c.especialidadeId !== filtros.especialidade) return false;
+        if (filtros.medico !== "todos" && c.medicoId !== filtros.medico) return false;
 
-        if (filtros.periodo === "hoje" && !mesmoDia(c.inicio, agora)) return false;
-        if (filtros.periodo === "amanha" && diferencaEmDias(c.inicio, agora) !== 1) return false;
-        if (filtros.periodo === "semana" && (c.inicio < hoje || c.inicio >= daqui7)) return false;
+        if (filtros.periodo === "hoje" && c.dia !== hoje) return false;
+        if (filtros.periodo === "amanha" && c.dia !== amanha) return false;
+        if (filtros.periodo === "semana" && (c.dia < hoje || c.dia >= daqui7)) return false;
 
         if (termo && !normalizar(`${c.paciente} ${c.medico}`).includes(termo)) return false;
         return true;
       })
       .sort(ORDENADORES[filtros.ordem]);
-  }, [consultas, agora, busca, statusFiltro, filtros]);
+  }, [consultas, agora, hoje, busca, statusFiltro, filtros, resumoAtivo]);
 
   const filtrosAtivos =
     (filtros.especialidade !== "todas" ? 1 : 0) +
@@ -1159,69 +937,30 @@ export default function GerenciarConsultas({ navigation, consultasIniciais = CON
     statusFiltro !== "todas" ||
     filtros.especialidade !== "todas" ||
     filtros.medico !== "todos" ||
-    filtros.periodo !== "todos";
+    filtros.periodo !== "todos" ||
+    resumoAtivo !== null;
 
   const limparTudo = () => {
     setBusca("");
     setStatusFiltro("todas");
     setFiltros(FILTROS_PADRAO);
+    setResumoAtivo(null);
   };
 
-  const resumoAtivo = (preset) => statusFiltro === preset.status && filtros.periodo === preset.periodo;
-
-  const alternarResumo = (preset) => {
-    if (resumoAtivo(preset)) {
-      setStatusFiltro("todas");
-      setFiltros((atual) => ({ ...atual, periodo: "todos" }));
-    } else {
-      setStatusFiltro(preset.status);
-      setFiltros((atual) => ({ ...atual, periodo: preset.periodo }));
-    }
-  };
-
-  const mostrarAviso = (mensagem) => {
-    clearTimeout(temporizadorAviso.current);
-    setAviso({ id: Date.now(), mensagem });
-    temporizadorAviso.current = setTimeout(() => setAviso(null), 2600);
-  };
-
-  const iniciarAcao = (acao, consulta) => {
-    if (acao === "editar") {
-      // Simulação: aqui abriria o formulário de edição do agendamento
-      mostrarAviso(`Edição de ${consulta.id} (simulada)`);
-      return;
-    }
-    setConfirmacao({ visivel: true, acao, consulta });
-  };
-
-  const executarAcao = () => {
-    const { acao, consulta } = confirmacao;
-    setConfirmacao((atual) => ({ ...atual, visivel: false }));
-    if (!acao || !consulta) return;
-
-    const atual = consultas.find((c) => c.id === consulta.id);
-    const agoraReal = new Date();
-    const permitida = atual && acoesDisponiveis(atual, faseDaConsulta(atual, agoraReal)).includes(acao);
-
-    if (!permitida) {
-      setAgora(agoraReal);
-      mostrarAviso("Esta ação não está mais disponível");
-      return;
-    }
-
-    setConsultas((lista) =>
-      lista.map((c) => (c.id === consulta.id ? { ...c, status: ACOES[acao].novoStatus } : c))
-    );
-    mostrarAviso(ACOES[acao].aviso);
+  const alternarResumo = ({ chave, preset }) => {
+    const desativar = resumoAtivo === chave;
+    setResumoAtivo(desativar ? null : chave);
+    setStatusFiltro(desativar ? "todas" : preset.status);
+    setFiltros((atual) => ({ ...atual, periodo: desativar ? "todos" : preset.periodo }));
   };
 
   const voltar = () => {
     if (navigation?.canGoBack?.()) navigation.goBack();
   };
 
-  const consultaDetalhe = consultas.find((c) => c.id === detalhe.id) || null;
-  const acaoConfirmacao = confirmacao.acao ? ACOES[confirmacao.acao] : null;
-  const subtituloData = `Agenda de ${DIAS_EXTENSO[agora.getDay()]}, ${agora.getDate()} de ${MESES_EXTENSO[agora.getMonth()]}`;
+  const consultaDetalhe = consultas.find((c) => c.id === detalheId) || null;
+  const calendarioHoje = new Date(hoje);
+  const subtituloData = `Agenda de ${DIAS_EXTENSO[calendarioHoje.getUTCDay()]}, ${calendarioHoje.getUTCDate()} de ${MESES_EXTENSO[calendarioHoje.getUTCMonth()]}`;
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
@@ -1249,6 +988,14 @@ export default function GerenciarConsultas({ navigation, consultasIniciais = CON
         contentContainerStyle={styles.scrollConteudo}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        refreshControl={Platform.OS !== "web" && (
+          <RefreshControl
+            refreshing={carregamento === "atualizando"}
+            onRefresh={() => carregarDados(true)}
+            colors={[cores.primaria]}
+            tintColor={cores.primaria}
+          />
+        )}
       >
         <View style={styles.limitador}>
           {/* Resumo 2×2 clicável */}
@@ -1257,9 +1004,9 @@ export default function GerenciarConsultas({ navigation, consultasIniciais = CON
               <CartaoResumo
                 key={r.chave}
                 item={r}
-                quantidade={contadores[r.chave]}
-                ativo={resumoAtivo(r.preset)}
-                onPress={() => alternarResumo(r.preset)}
+                quantidade={dadosAtuais ? contadores[r.chave] : "—"}
+                ativo={resumoAtivo === r.chave}
+                onPress={() => alternarResumo(r)}
               />
             ))}
           </View>
@@ -1320,7 +1067,10 @@ export default function GerenciarConsultas({ navigation, consultasIniciais = CON
               <Pressionavel
                 key={f.chave}
                 style={[styles.chip, ativo && styles.chipAtivo]}
-                onPress={() => setStatusFiltro(f.chave)}
+                onPress={() => {
+                  if (f.chave !== statusFiltro) setResumoAtivo(null);
+                  setStatusFiltro(f.chave);
+                }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: ativo }}
               >
@@ -1331,6 +1081,13 @@ export default function GerenciarConsultas({ navigation, consultasIniciais = CON
         </ScrollView>
 
         <View style={styles.limitador}>
+          {erro && <EstadoErro mensagem={erro} onTentarNovamente={() => carregarDados()} />}
+          {!dadosAtuais && (carregandoAuth || carregamento) && (
+            <View style={styles.vazio} accessibilityLiveRegion="polite">
+              <ActivityIndicator size="large" color={cores.primaria} />
+              <Text style={styles.vazioTexto}>Carregando consultas…</Text>
+            </View>
+          )}
           {lista.length > 0 && (
             <View style={styles.resultadosLinha}>
               <Text style={styles.resultadosTexto}>
@@ -1344,25 +1101,23 @@ export default function GerenciarConsultas({ navigation, consultasIniciais = CON
             </View>
           )}
 
-          {lista.length > 0 ? (
+          {lista.length > 0 && (
             <View style={styles.lista}>
               {lista.map((consulta) => (
                 <CartaoConsulta
                   key={consulta.id}
                   consulta={consulta}
                   agora={agora}
-                  onDetalhes={(id) => setDetalhe({ visivel: true, id })}
-                  onAcao={iniciarAcao}
+                  onDetalhes={setDetalheId}
                 />
               ))}
             </View>
-          ) : (
+          )}
+          {dadosAtuais && !erro && lista.length === 0 && (
             <EstadoVazio semResultados={consultas.length > 0} onLimpar={limparTudo} />
           )}
         </View>
       </ScrollView>
-
-      {aviso && <Aviso key={aviso.id} aviso={aviso} />}
 
       <ModalFiltros
         visivel={filtrosAberto}
@@ -1371,42 +1126,18 @@ export default function GerenciarConsultas({ navigation, consultasIniciais = CON
         medicos={medicos}
         onFechar={() => setFiltrosAberto(false)}
         onAplicar={(novos) => {
+          if (novos.periodo !== filtros.periodo) setResumoAtivo(null);
           setFiltros(novos);
           setFiltrosAberto(false);
         }}
       />
 
       <ModalDetalhes
-        visivel={detalhe.visivel}
+        visivel={detalheId !== null}
         consulta={consultaDetalhe}
         agora={agora}
-        onFechar={() => setDetalhe((atual) => ({ ...atual, visivel: false }))}
+        onFechar={() => setDetalheId(null)}
       />
-
-      <ModalConfirmacao
-        visivel={confirmacao.visivel}
-        Icone={acaoConfirmacao?.Icone}
-        tom={acaoConfirmacao?.tom}
-        titulo={acaoConfirmacao?.modal?.titulo}
-        descricao={acaoConfirmacao?.modal?.descricao}
-        rotuloConfirmar={acaoConfirmacao?.modal?.rotuloConfirmar}
-        rotuloVoltar={acaoConfirmacao?.modal?.rotuloVoltar}
-        onConfirmar={executarAcao}
-        onFechar={() => setConfirmacao((atual) => ({ ...atual, visivel: false }))}
-      >
-        {confirmacao.consulta && (
-          <View style={styles.confirmaResumo}>
-            <Text style={styles.confirmaResumoNome}>{confirmacao.consulta.paciente}</Text>
-            <Text style={styles.confirmaResumoLinha}>
-              {confirmacao.consulta.medico}, {confirmacao.consulta.especialidade}
-            </Text>
-            <Text style={styles.confirmaResumoLinha}>
-              {formatarDiaCurto(confirmacao.consulta.inicio, agora)} às{" "}
-              {formatarHora(confirmacao.consulta.inicio)}
-            </Text>
-          </View>
-        )}
-      </ModalConfirmacao>
     </SafeAreaView>
   );
 }
