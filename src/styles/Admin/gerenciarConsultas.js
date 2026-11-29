@@ -415,11 +415,21 @@ const styles = StyleSheet.create({
   botaoAcaoFlex: {
     flex: 1,
   },
+  botaoAcaoComRotulo: {
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 0,
+    paddingHorizontal: 8,
+  },
+  botaoAcaoPrincipal: {
+    flexGrow: 2,
+  },
   botaoAcaoQuadrado: {
     width: 44,
     paddingHorizontal: 0,
   },
   botaoAcaoTexto: {
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: "700",
   },

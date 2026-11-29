@@ -28,7 +28,6 @@ import {
   CalendarDays,
   Stethoscope,
   Eye,
-  Pencil,
   Phone,
   Mail,
   Inbox,
@@ -125,7 +124,6 @@ const ORDENADORES = {
 
 const ACOES = {
   confirmar: { Icone: CheckCircle2, rotulo: "Confirmar", tom: "sucesso" },
-  editar: { Icone: Pencil, rotulo: "Editar", tom: "neutro" },
   cancelar: { Icone: X, rotulo: "Cancelar", tom: "perigo" },
   concluir: { Icone: CheckCheck, rotulo: "Concluir", tom: "primario" },
   falta: { Icone: UserX, rotulo: "Marcar falta", tom: "neutro" },
@@ -364,7 +362,7 @@ function podeRegistrarDesfecho(consulta, agora) {
 // Regras de negócio: quais ações a secretária vê em cada situação
 function acoesDisponiveis(consulta, fase) {
   if (consulta.status === "pendente" && fase === "futura") {
-    return ["confirmar", "editar", "cancelar"];
+    return ["confirmar", "cancelar"];
   }
   if (consulta.status === "agendado") {
     if (fase === "futura") return ["cancelar"];
@@ -462,7 +460,8 @@ function BotaoAcao({ chave, compacto, onPress }) {
     <Pressionavel
       style={[
         styles.botaoAcao,
-        compacto ? styles.botaoAcaoQuadrado : styles.botaoAcaoFlex,
+        compacto ? styles.botaoAcaoQuadrado : styles.botaoAcaoComRotulo,
+        principal && styles.botaoAcaoPrincipal,
         principal
           ? { backgroundColor: tom.cor, borderColor: tom.cor }
           : { backgroundColor: tom.fundo, borderColor: tom.fundo },
@@ -488,8 +487,6 @@ function CartaoConsulta({ consulta, agora, onDetalhes, onAcao }) {
   const acoes = acoesDisponiveis(consulta, fase);
   const etiqueta = etiquetaDaFase(consulta, fase, agora);
   const semAcoes = acoes.length === 0;
-  // Com três ações, "Editar" e "Cancelar" viram botões só de ícone para caber na linha
-  const compactar = acoes.length > 2;
 
   return (
     <View style={styles.card}>
@@ -564,7 +561,7 @@ function CartaoConsulta({ consulta, agora, onDetalhes, onAcao }) {
           <BotaoAcao
             key={chave}
             chave={chave}
-            compacto={compactar && chave !== "confirmar"}
+            compacto={chave === "cancelar" && acoes.includes("confirmar")}
             onPress={onAcao && Object.hasOwn(CONFIRMACOES, chave) ? () => onAcao(chave, consulta) : undefined}
           />
         ))}
