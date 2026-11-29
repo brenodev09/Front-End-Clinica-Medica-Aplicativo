@@ -11,6 +11,7 @@ import EditarDisponibilidade from "../screens/Admin/editarDisponibilidade";
 import AdicionarBloqueioAgenda from "../screens/Admin/adicionarBloqueioAgenda"
 import EditarBloqueioAgenda from "../screens/Admin/editarBloqueioAgenda"
 import GerenciarConsultas from "../screens/Admin/gerenciarConsultas";
+import GerenciarSolicitacoes from "../screens/Admin/gerenciarSolicitacoes";
 
 
 const Stack = createNativeStackNavigator();
@@ -28,6 +29,11 @@ export default function AdminStack() {
       <Stack.Screen
         name="GerenciarConsultas"
         component={GerenciarConsultas}
+      />
+
+      <Stack.Screen
+        name="GerenciarSolicitacoes"
+        component={GerenciarSolicitacoes}
       />
 
       <Stack.Screen

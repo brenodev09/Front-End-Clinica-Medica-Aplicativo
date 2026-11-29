@@ -14,6 +14,7 @@ import {
   Clock,
   Stethoscope,
   Users,
+  Inbox,
   BarChart3,
 } from 'lucide-react-native';
 
@@ -34,8 +35,8 @@ const INDICADORES = [
 // "rota" é o nome da tela que será aberta quando a navegação for ligada
 const ATALHOS = [
   { id: 'consultas', icone: CalendarDays, rotulo: 'Consultas', rota: 'GerenciarConsultas' },
+  { id: 'solicitacoes', icone: Inbox, rotulo: 'Solicitações', rota: 'GerenciarSolicitacoes' },
   { id: 'pacientes', icone: Users, rotulo: 'Pacientes', rota: 'Pacientes' },
-  { id: 'medicos', icone: Stethoscope, rotulo: 'Médicos', rota: 'Medicos' },
   { id: 'relatorios', icone: BarChart3, rotulo: 'Relatórios', rota: 'Relatorios' },
 ];
 
@@ -162,7 +163,7 @@ function ConsultaItem({ consulta, ultimo, aoPressionar }) {
 export default function HomeAdmin({ navigation }) {
 
   const abrirTela = (rota, parametros) => {
-    if (rota === 'GerenciarConsultas') {
+    if (rota === 'GerenciarConsultas' || rota === 'GerenciarSolicitacoes') {
       navigation.navigate(rota, parametros);
     }
   };
