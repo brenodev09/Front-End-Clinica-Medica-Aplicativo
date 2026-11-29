@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   View,
   Text,
   TextInput,
@@ -7,11 +8,10 @@ import {
   Pressable,
   Modal,
   StatusBar,
-  Animated,
-  Linking,
-  KeyboardAvoidingView,
+  RefreshControl,
   Platform,
 } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ArrowLeft,
@@ -27,8 +27,6 @@ import {
   CalendarDays,
   Stethoscope,
   Eye,
-  Phone,
-  Mail,
   Inbox,
   SearchX,
   Check,
@@ -39,223 +37,9 @@ import {
 } from "lucide-react-native";
 
 import styles, { cores } from "../../styles/Admin/gerenciarSolicitacoes";
-
-/* ------------------------------------------------------------------ */
-/* Dados mockados (substituir pela API futuramente)                    */
-/* As datas são relativas ao dia atual para manter a demonstração      */
-/* sempre coerente.                                                    */
-/* ------------------------------------------------------------------ */
-function dataNoDia(dias, hora, minuto = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() + dias);
-  d.setHours(hora, minuto, 0, 0);
-  return d;
-}
-
-const RESPONSAVEL_ATUAL = "Você";
-
-const SOLICITACOES_MOCK = [
-  {
-    id: "SOL-4108",
-    tipo: "reagendamento",
-    status: "pendente",
-    paciente: "Mariana Alves",
-    telefone: "(16) 99812-3345",
-    email: "mariana.alves@email.com",
-    medico: "Dra. Helena Carvalho",
-    especialidade: "Cardiologia",
-    dataConsulta: dataNoDia(4, 9, 30),
-    novaData: dataNoDia(9, 14, 0),
-    duracao: 30,
-    enviadoEm: dataNoDia(0, 8, 40),
-    analisadoEm: null,
-    analisadoPor: null,
-    motivo: "Tenho uma viagem de trabalho marcada para a semana da consulta e não consigo comparecer no horário original.",
-    resposta: null,
-    horarioIndisponivel: false,
-    conflito: null,
-  },
-  {
-    id: "SOL-4107",
-    tipo: "cancelamento",
-    status: "pendente",
-    paciente: "Roberto Dias",
-    telefone: "(16) 99744-1020",
-    email: "roberto.dias@email.com",
-    medico: "Dr. Rafael Menezes",
-    especialidade: "Dermatologia",
-    dataConsulta: dataNoDia(2, 11, 0),
-    novaData: null,
-    duracao: 30,
-    enviadoEm: dataNoDia(-1, 17, 20),
-    analisadoEm: null,
-    analisadoPor: null,
-    motivo: "Os sintomas desapareceram e prefiro não ocupar o horário de outro paciente.",
-    resposta: null,
-    horarioIndisponivel: false,
-    conflito: null,
-  },
-  {
-    id: "SOL-4106",
-    tipo: "reagendamento",
-    status: "pendente",
-    paciente: "Luciana Prado",
-    telefone: "(16) 99631-8872",
-    email: "luciana.prado@email.com",
-    medico: "Dra. Camila Torres",
-    especialidade: "Ginecologia",
-    dataConsulta: dataNoDia(3, 15, 0),
-    novaData: dataNoDia(5, 10, 30),
-    duracao: 45,
-    enviadoEm: dataNoDia(-1, 14, 5),
-    analisadoEm: null,
-    analisadoPor: null,
-    motivo: "Preciso acompanhar um familiar em um procedimento no dia da consulta.",
-    resposta: null,
-    horarioIndisponivel: true,
-    conflito: "A Dra. Camila Torres já tem uma consulta marcada nesse horário, com outro paciente.",
-  },
-  {
-    id: "SOL-4105",
-    tipo: "reagendamento",
-    status: "pendente",
-    paciente: "Felipe Andrade",
-    telefone: "(16) 99520-4417",
-    email: "felipe.andrade@email.com",
-    medico: "Dr. André Souza",
-    especialidade: "Ortopedia",
-    dataConsulta: dataNoDia(6, 8, 0),
-    novaData: dataNoDia(8, 16, 0),
-    duracao: 30,
-    enviadoEm: dataNoDia(-2, 10, 15),
-    analisadoEm: null,
-    analisadoPor: null,
-    motivo: "Prefiro um horário no fim da tarde por causa da minha rotina de trabalho.",
-    resposta: null,
-    horarioIndisponivel: false,
-    conflito: null,
-  },
-  {
-    id: "SOL-4104",
-    tipo: "cancelamento",
-    status: "pendente",
-    paciente: "Teresa Moura",
-    telefone: "(16) 99455-2290",
-    email: "teresa.moura@email.com",
-    medico: "Dr. Paulo Nogueira",
-    especialidade: "Neurologia",
-    dataConsulta: dataNoDia(1, 16, 0),
-    novaData: null,
-    duracao: 40,
-    enviadoEm: dataNoDia(0, 7, 55),
-    analisadoEm: null,
-    analisadoPor: null,
-    motivo: "Surgiu um compromisso inadiável e não poderei comparecer.",
-    resposta: null,
-    horarioIndisponivel: false,
-    conflito: null,
-  },
-  {
-    id: "SOL-4101",
-    tipo: "reagendamento",
-    status: "aprovada",
-    paciente: "Gustavo Pires",
-    telefone: "(16) 99388-7761",
-    email: "gustavo.pires@email.com",
-    medico: "Dra. Beatriz Lima",
-    especialidade: "Pediatria",
-    dataConsulta: dataNoDia(2, 10, 0),
-    novaData: dataNoDia(4, 10, 0),
-    duracao: 30,
-    enviadoEm: dataNoDia(-4, 9, 30),
-    analisadoEm: dataNoDia(-3, 11, 10),
-    analisadoPor: "Carla Mendes",
-    motivo: "Meu filho terá uma prova escolar no dia da consulta.",
-    resposta: "Novo horário confirmado. Chegue com 15 minutos de antecedência.",
-    horarioIndisponivel: false,
-    conflito: null,
-  },
-  {
-    id: "SOL-4100",
-    tipo: "cancelamento",
-    status: "aprovada",
-    paciente: "Aline Fontes",
-    telefone: "(16) 99277-3304",
-    email: "aline.fontes@email.com",
-    medico: "Dr. Lucas Ferraz",
-    especialidade: "Oftalmologia",
-    dataConsulta: dataNoDia(5, 13, 30),
-    novaData: null,
-    duracao: 30,
-    enviadoEm: dataNoDia(-5, 15, 0),
-    analisadoEm: dataNoDia(-5, 16, 25),
-    analisadoPor: "Juliana Rocha",
-    motivo: "Resolvi o problema com outro profissional da minha cidade.",
-    resposta: null,
-    horarioIndisponivel: false,
-    conflito: null,
-  },
-  {
-    id: "SOL-4099",
-    tipo: "reagendamento",
-    status: "recusada",
-    paciente: "Carlos Eduardo Nunes",
-    telefone: "(16) 99166-5518",
-    email: "carlos.nunes@email.com",
-    medico: "Dr. Rafael Menezes",
-    especialidade: "Dermatologia",
-    dataConsulta: dataNoDia(1, 9, 0),
-    novaData: dataNoDia(1, 19, 30),
-    duracao: 30,
-    enviadoEm: dataNoDia(-2, 19, 10),
-    analisadoEm: dataNoDia(-2, 20, 0),
-    analisadoPor: "Carla Mendes",
-    motivo: "Só consigo comparecer depois do expediente.",
-    resposta: "O horário solicitado está fora do atendimento da clínica. Escolha um horário entre 8h e 18h.",
-    horarioIndisponivel: false,
-    conflito: null,
-  },
-  {
-    id: "SOL-4097",
-    tipo: "cancelamento",
-    status: "recusada",
-    paciente: "Patrícia Gomes",
-    telefone: "(16) 99055-9043",
-    email: "patricia.gomes@email.com",
-    medico: "Dra. Helena Carvalho",
-    especialidade: "Cardiologia",
-    dataConsulta: dataNoDia(0, 17, 0),
-    novaData: null,
-    duracao: 30,
-    enviadoEm: dataNoDia(0, 7, 30),
-    analisadoEm: dataNoDia(0, 8, 5),
-    analisadoPor: "Juliana Rocha",
-    motivo: "Não estou me sentindo bem para sair de casa.",
-    resposta: "Cancelamentos no mesmo dia precisam ser combinados por telefone com a clínica.",
-    horarioIndisponivel: false,
-    conflito: null,
-  },
-  {
-    id: "SOL-4095",
-    tipo: "reagendamento",
-    status: "aprovada",
-    paciente: "Sofia Ribeiro",
-    telefone: "(16) 98833-1180",
-    email: "sofia.ribeiro@email.com",
-    medico: "Dra. Beatriz Lima",
-    especialidade: "Pediatria",
-    dataConsulta: dataNoDia(7, 14, 0),
-    novaData: dataNoDia(10, 9, 0),
-    duracao: 30,
-    enviadoEm: dataNoDia(-8, 12, 45),
-    analisadoEm: dataNoDia(-7, 9, 20),
-    analisadoPor: "Carla Mendes",
-    motivo: "Vamos viajar na data original.",
-    resposta: null,
-    horarioIndisponivel: false,
-    conflito: null,
-  },
-];
+import { useAuth } from "../../context/authContext";
+import { api } from "../../services/api";
+import { buscarSolicitacoesAgendamento } from "../../services/solicitacoesAgendamento";
 
 /* ------------------------------------------------------------------ */
 /* Configurações                                                       */
@@ -292,11 +76,6 @@ const TIPOS = {
   cancelamento: { label: "Cancelamento", Icone: CalendarX2 },
 };
 
-const TONS = {
-  sucesso: { cor: cores.verde, fundo: cores.verdeSuave, texto: cores.verdeTexto },
-  perigo: { cor: cores.vermelho, fundo: cores.vermelhoSuave, texto: cores.vermelhoTexto },
-};
-
 const FILTROS_STATUS = [
   { chave: "todas", label: "Todas" },
   { chave: "pendente", label: "Pendentes" },
@@ -318,6 +97,7 @@ const OPCOES_PERIODO = [
 ];
 
 const OPCOES_ORDEM = [
+  { valor: "padrao", label: "Padrão por status" },
   { valor: "recentes", label: "Mais recentes" },
   { valor: "antigas", label: "Mais antigas" },
   { valor: "proxima", label: "Consulta mais próxima" },
@@ -329,17 +109,31 @@ const FILTROS_PADRAO = {
   especialidade: "todas",
   medico: "todos",
   periodo: "todos",
-  ordem: "recentes",
+  ordem: "padrao",
 };
 
 const STATUS_INICIAL = "pendente";
+const LISTA_VAZIA = [];
 
 const ORDENADORES = {
-  recentes: (a, b) => b.enviadoEm - a.enviadoEm,
-  antigas: (a, b) => a.enviadoEm - b.enviadoEm,
-  proxima: (a, b) => a.dataConsulta - b.dataConsulta,
+  recentes: (a, b) => (b.enviadoEm?.getTime() ?? -Infinity) - (a.enviadoEm?.getTime() ?? -Infinity),
+  antigas: (a, b) => (a.enviadoEm?.getTime() ?? Infinity) - (b.enviadoEm?.getTime() ?? Infinity),
+  proxima: (a, b, agora) => {
+    if (!a.dataOriginal || !b.dataOriginal) return Number(!a.dataOriginal) - Number(!b.dataOriginal);
+    const passouA = a.dataOriginal < agora;
+    const passouB = b.dataOriginal < agora;
+    if (passouA !== passouB) return passouA ? 1 : -1;
+    return passouA ? b.dataOriginal - a.dataOriginal : a.dataOriginal - b.dataOriginal;
+  },
   paciente: (a, b) => a.paciente.localeCompare(b.paciente, "pt-BR"),
 };
+
+function ordenarPorStatus(a, b) {
+  const pendenteA = a.status === "pendente";
+  const pendenteB = b.status === "pendente";
+  if (pendenteA !== pendenteB) return pendenteA ? -1 : 1;
+  return pendenteA ? ORDENADORES.antigas(a, b) : ORDENADORES.recentes(a, b);
+}
 
 /* ------------------------------------------------------------------ */
 /* Funções auxiliares                                                  */
@@ -357,9 +151,63 @@ const DIAS_EXTENSO = [
 
 const doisDigitos = (n) => String(n).padStart(2, "0");
 
+const formatoClinica = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+// Representa o calendário da clínica em UTC para evitar deslocamentos pelo fuso do aparelho.
+function calendarioDaClinica(data) {
+  const partes = Object.fromEntries(formatoClinica.formatToParts(data).map(({ type, value }) => [type, value]));
+  return new Date(Date.UTC(partes.year, partes.month - 1, partes.day, partes.hour, partes.minute, partes.second));
+}
+
+function lerDataHora(valor) {
+  if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(valor)) return null;
+  const iso = valor.replace(" ", "T");
+  const temFuso = /(?:Z|[+-]\d{2}:?\d{2})$/.test(iso);
+  const data = new Date(temFuso ? iso : `${iso}Z`);
+  if (!Number.isFinite(data.getTime())) return null;
+  return temFuso ? calendarioDaClinica(data) : data;
+}
+
+function adaptarSolicitacao(item, medicosPorId) {
+  if (!item?.id || !Object.hasOwn(STATUS, item.status) || !Object.hasOwn(TIPOS, item.tipo)) {
+    throw new Error("Solicitação inválida na resposta do servidor.");
+  }
+
+  const medicoId = String(item.medico_id);
+  return {
+    id: item.id,
+    paciente: item.nome_paciente || "Paciente não informado",
+    medicoId,
+    medico: item.nome_medico || "Médico não informado",
+    especialidadeId: medicosPorId.get(medicoId)?.especialidadeId,
+    especialidade: item.especialidade || "Especialidade não informada",
+    tipo: item.tipo,
+    status: item.status,
+    motivo: item.motivo?.trim() || "Motivo não informado.",
+    enviadoEm: lerDataHora(item.solicitado_em),
+    dataOriginal: lerDataHora(item.data_hora_inicio_original),
+    novaData: item.nova_data && item.novo_horario
+      ? lerDataHora(`${item.nova_data}T${item.novo_horario}`)
+      : null,
+    analisadoEm: lerDataHora(item.analisado_em),
+    analisadoPor: item.analisado_por == null
+      ? "Responsável não informado"
+      : `Usuário #${item.analisado_por}`,
+  };
+}
+
 function inicioDoDia(data) {
   const d = new Date(data);
-  d.setHours(0, 0, 0, 0);
+  d.setUTCHours(0, 0, 0, 0);
   return d;
 }
 
@@ -368,36 +216,34 @@ function diferencaEmDias(data, agora) {
 }
 
 function formatarHora(data) {
-  return `${doisDigitos(data.getHours())}:${doisDigitos(data.getMinutes())}`;
-}
-
-function formatarIntervalo(inicio, duracao) {
-  const fim = new Date(inicio.getTime() + duracao * 60000);
-  return `${formatarHora(inicio)} – ${formatarHora(fim)}`;
+  return data ? `${doisDigitos(data.getUTCHours())}:${doisDigitos(data.getUTCMinutes())}` : "Indisponível";
 }
 
 function formatarDiaCurto(data, agora) {
+  if (!data) return "Data indisponível";
   const diff = diferencaEmDias(data, agora);
-  const base = `${data.getDate()} ${MESES[data.getMonth()]}`;
+  const base = `${data.getUTCDate()} ${MESES[data.getUTCMonth()]}`;
   if (diff === 0) return `Hoje, ${base}`;
   if (diff === 1) return `Amanhã, ${base}`;
   if (diff === -1) return `Ontem, ${base}`;
-  return `${DIAS[data.getDay()]}, ${base}`;
+  return `${DIAS[data.getUTCDay()]}, ${base}`;
 }
 
 function formatarEnvio(data, agora) {
   const diff = diferencaEmDias(data, agora);
-  if (diff === 0) return `Hoje às ${formatarHora(data)}`;
-  if (diff === -1) return `Ontem às ${formatarHora(data)}`;
-  return `${data.getDate()} ${MESES[data.getMonth()]} às ${formatarHora(data)}`;
+  if (diff === 0) return `Enviada hoje às ${formatarHora(data)}`;
+  if (diff === -1) return `Enviada ontem às ${formatarHora(data)}`;
+  return `Enviada em ${formatarDataHora(data)}`;
 }
 
 function formatarDataCompleta(data) {
-  return `${DIAS_EXTENSO[data.getDay()]}, ${data.getDate()} de ${MESES_EXTENSO[data.getMonth()]} de ${data.getFullYear()}`;
+  if (!data) return "Data indisponível";
+  return `${DIAS_EXTENSO[data.getUTCDay()]}, ${data.getUTCDate()} de ${MESES_EXTENSO[data.getUTCMonth()]} de ${data.getUTCFullYear()}`;
 }
 
 function formatarDataHora(data) {
-  return `${data.getDate()} ${MESES[data.getMonth()]} ${data.getFullYear()} às ${formatarHora(data)}`;
+  if (!data) return "Data e horário indisponíveis";
+  return `${data.getUTCDate()} ${MESES[data.getUTCMonth()]} ${data.getUTCFullYear()} às ${formatarHora(data)}`;
 }
 
 function normalizar(texto) {
@@ -412,71 +258,6 @@ function iniciais(nome) {
   const primeira = partes[0]?.[0] || "";
   const ultima = partes.length > 1 ? partes[partes.length - 1][0] : "";
   return `${primeira}${ultima}`.toUpperCase();
-}
-
-// Texto do modal de confirmação conforme a ação e o tipo da solicitação
-function montarConfirmacao(acao, s, agora) {
-  const reagendamento = s.tipo === "reagendamento";
-  const original = `${formatarDiaCurto(s.dataConsulta, agora)} às ${formatarHora(s.dataConsulta)}`;
-
-  if (acao === "aprovar_bloqueado") {
-    return {
-      tom: "perigo",
-      Icone: AlertTriangle,
-      titulo: "Horário indisponível",
-      descricao: s.conflito || "O horário solicitado já está ocupado na agenda do médico.",
-      itens: [
-        "A aprovação foi bloqueada para evitar conflito na agenda.",
-        "Você pode recusar a solicitação e orientar o paciente a escolher outro horário.",
-      ],
-      rotuloConfirmar: "Recusar solicitação",
-      rotuloVoltar: "Entendi",
-    };
-  }
-
-  if (acao === "aprovar") {
-    return reagendamento
-      ? {
-          tom: "sucesso",
-          Icone: CheckCircle2,
-          titulo: "Aprovar reagendamento?",
-          descricao: "A consulta será remarcada para o horário solicitado pelo paciente.",
-          itens: [
-            `Nova data: ${formatarDiaCurto(s.novaData, agora)} às ${formatarHora(s.novaData)}.`,
-            `O horário original (${original}) será liberado na agenda.`,
-            "O paciente verá a aprovação no aplicativo.",
-          ],
-          rotuloConfirmar: "Aprovar",
-          rotuloVoltar: "Voltar",
-        }
-      : {
-          tom: "sucesso",
-          Icone: CheckCircle2,
-          titulo: "Aprovar cancelamento?",
-          descricao: "A consulta será cancelada e não poderá ser retomada.",
-          itens: [
-            `A consulta de ${original} será cancelada.`,
-            "O horário será liberado na agenda do médico.",
-            "O paciente verá a aprovação no aplicativo.",
-          ],
-          rotuloConfirmar: "Aprovar",
-          rotuloVoltar: "Voltar",
-        };
-  }
-
-  return {
-    tom: "perigo",
-    Icone: XCircle,
-    titulo: reagendamento ? "Recusar reagendamento?" : "Recusar cancelamento?",
-    descricao: "A solicitação será encerrada e a consulta seguirá como está.",
-    itens: [
-      `A consulta continua marcada para ${original}.`,
-      "A solicitação ficará registrada como recusada.",
-      "O paciente verá a recusa e a mensagem que você informar.",
-    ],
-    rotuloConfirmar: "Recusar",
-    rotuloVoltar: "Voltar",
-  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -521,34 +302,23 @@ function CartaoResumo({ chave, quantidade, ativo, onPress }) {
       style={[styles.resumoCard, ativo && { borderColor: tema.cor, backgroundColor: tema.fundo }]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${tema.plural}: ${quantidade}`}
+      accessibilityLabel={`${tema.plural}: ${quantidade ?? "total indisponível"}`}
+      accessibilityState={{ selected: ativo }}
     >
       <View style={[styles.resumoIcone, { backgroundColor: tema.fundo }]}>
         <Icone size={18} color={tema.texto} strokeWidth={2.3} />
       </View>
-      <Text style={styles.resumoNumero}>{quantidade}</Text>
+      <Text style={styles.resumoNumero}>{quantidade ?? "—"}</Text>
       <Text style={styles.resumoRotulo}>{tema.plural}</Text>
     </Pressionavel>
   );
 }
 
-function BlocoData({ rotulo, data, duracao, agora, destaque, indisponivel }) {
-  const corIcone = indisponivel ? cores.vermelhoTexto : destaque ? cores.primaria : cores.textoSuave;
+function BlocoData({ rotulo, data, agora, destaque }) {
+  const corIcone = destaque ? cores.primaria : cores.textoSuave;
   return (
-    <View
-      style={[
-        styles.blocoData,
-        destaque && styles.blocoDataDestaque,
-        indisponivel && styles.blocoDataIndisponivel,
-      ]}
-    >
-      <Text
-        style={[
-          styles.blocoDataRotulo,
-          destaque && styles.blocoDataRotuloDestaque,
-          indisponivel && styles.blocoDataRotuloIndisponivel,
-        ]}
-      >
+    <View style={[styles.blocoData, destaque && styles.blocoDataDestaque]}>
+      <Text style={[styles.blocoDataRotulo, destaque && styles.blocoDataRotuloDestaque]}>
         {rotulo}
       </Text>
       <Text style={styles.blocoDataValor} numberOfLines={1}>
@@ -557,7 +327,7 @@ function BlocoData({ rotulo, data, duracao, agora, destaque, indisponivel }) {
       <View style={styles.blocoDataHoraLinha}>
         <Clock size={13} color={corIcone} />
         <Text style={styles.blocoDataHora} numberOfLines={1}>
-          {formatarIntervalo(data, duracao)}
+          {formatarHora(data)}
         </Text>
       </View>
     </View>
@@ -565,29 +335,21 @@ function BlocoData({ rotulo, data, duracao, agora, destaque, indisponivel }) {
 }
 
 function ComparacaoHorarios({ solicitacao, agora }) {
-  const indisponivel = solicitacao.status === "pendente" && solicitacao.horarioIndisponivel;
   return (
     <View style={styles.comparacao}>
       <BlocoData
         rotulo="Original"
-        data={solicitacao.dataConsulta}
-        duracao={solicitacao.duracao}
+        data={solicitacao.dataOriginal}
         agora={agora}
       />
-      <View style={[styles.seta, indisponivel && styles.setaIndisponivel]}>
-        <ArrowRight
-          size={15}
-          color={indisponivel ? cores.vermelhoTexto : cores.primaria}
-          strokeWidth={2.5}
-        />
+      <View style={styles.seta}>
+        <ArrowRight size={15} color={cores.primaria} strokeWidth={2.5} />
       </View>
       <BlocoData
         rotulo="Solicitado"
         data={solicitacao.novaData}
-        duracao={solicitacao.duracao}
         agora={agora}
-        destaque={!indisponivel}
-        indisponivel={indisponivel}
+        destaque
       />
     </View>
   );
@@ -599,31 +361,21 @@ function ConsultaACancelar({ solicitacao, agora }) {
       <View style={styles.consultaItem}>
         <CalendarDays size={17} color={cores.primaria} />
         <Text style={styles.consultaTexto} numberOfLines={1}>
-          {formatarDiaCurto(solicitacao.dataConsulta, agora)}
+          {formatarDiaCurto(solicitacao.dataOriginal, agora)}
         </Text>
       </View>
       <View style={styles.consultaItem}>
         <Clock size={17} color={cores.primaria} />
         <Text style={styles.consultaTexto} numberOfLines={1}>
-          {formatarIntervalo(solicitacao.dataConsulta, solicitacao.duracao)}
+          {formatarHora(solicitacao.dataOriginal)}
         </Text>
       </View>
-    </View>
-  );
-}
-
-function AvisoIndisponivel({ texto }) {
-  return (
-    <View style={styles.alertaConflito}>
-      <AlertTriangle size={16} color={cores.vermelhoTexto} strokeWidth={2.4} />
-      <Text style={styles.alertaConflitoTexto}>{texto}</Text>
     </View>
   );
 }
 
 function CartaoSolicitacao({ solicitacao, agora, onAbrir }) {
   const pendente = solicitacao.status === "pendente";
-  const conflito = pendente && solicitacao.horarioIndisponivel;
 
   return (
     <View style={styles.card}>
@@ -631,7 +383,7 @@ function CartaoSolicitacao({ solicitacao, agora, onAbrir }) {
         <EtiquetaTipo tipo={solicitacao.tipo} />
         <SeloStatus status={solicitacao.status} />
       </View>
-      <Text style={styles.identificador}>{solicitacao.id}</Text>
+      <Text style={styles.identificador}>SOL-{solicitacao.id}</Text>
 
       <View style={styles.pacienteLinha}>
         <View style={styles.avatar}>
@@ -642,7 +394,7 @@ function CartaoSolicitacao({ solicitacao, agora, onAbrir }) {
             {solicitacao.paciente}
           </Text>
           <Text style={styles.pacienteEnvio} numberOfLines={1}>
-            Enviada {formatarEnvio(solicitacao.enviadoEm, agora).replace(/^(\w)/, (m) => m.toLowerCase())}
+            {solicitacao.enviadoEm ? formatarEnvio(solicitacao.enviadoEm, agora) : "Data de envio indisponível"}
           </Text>
         </View>
       </View>
@@ -666,8 +418,6 @@ function CartaoSolicitacao({ solicitacao, agora, onAbrir }) {
           ) : (
             <ConsultaACancelar solicitacao={solicitacao} agora={agora} />
           )}
-
-          {conflito && <AvisoIndisponivel texto="Horário solicitado indisponível" />}
         </View>
       </View>
 
@@ -690,25 +440,34 @@ function CartaoSolicitacao({ solicitacao, agora, onAbrir }) {
   );
 }
 
-function EstadoVazio({ variante, onLimpar }) {
+function EstadoVazio({ variante, onLimpar, mensagem, onTentarNovamente }) {
   const config = {
     emDia: {
       Icone: PartyPopper,
       titulo: "Tudo em dia!",
       texto: "Não há solicitações aguardando análise no momento. Novos pedidos dos pacientes aparecerão aqui.",
+      acao: "Ver todas as solicitações",
     },
     semResultados: {
       Icone: SearchX,
       titulo: "Nenhuma solicitação encontrada",
       texto: "Nenhuma solicitação corresponde à busca ou aos filtros selecionados. Tente outro paciente, médico ou período.",
+      acao: "Limpar filtros",
     },
     vazio: {
       Icone: Inbox,
       titulo: "Nenhuma solicitação recebida",
       texto: "Quando um paciente pedir reagendamento ou cancelamento, a solicitação aparecerá aqui para análise.",
     },
+    erro: {
+      Icone: AlertTriangle,
+      titulo: "Não foi possível carregar os dados",
+      texto: mensagem,
+      acao: "Tentar novamente",
+    },
   }[variante];
   const Icone = config.Icone;
+  const onPress = variante === "erro" ? onTentarNovamente : onLimpar;
 
   return (
     <View style={styles.vazio}>
@@ -717,45 +476,15 @@ function EstadoVazio({ variante, onLimpar }) {
       </View>
       <Text style={styles.vazioTitulo}>{config.titulo}</Text>
       <Text style={styles.vazioTexto}>{config.texto}</Text>
-      {variante !== "vazio" && (
-        <Pressionavel style={styles.vazioBotao} onPress={onLimpar}>
-          <Text style={styles.vazioBotaoTexto}>
-            {variante === "emDia" ? "Ver todas as solicitações" : "Limpar filtros"}
-          </Text>
+      {config.acao && onPress && (
+        <Pressionavel style={styles.vazioBotao} onPress={onPress} accessibilityRole="button">
+          <Text style={styles.vazioBotaoTexto}>{config.acao}</Text>
         </Pressionavel>
       )}
     </View>
   );
 }
 
-/* Aviso rápido que confirma o resultado de uma ação */
-function Aviso({ aviso }) {
-  const opacidade = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.timing(opacidade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
-  }, [opacidade]);
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        styles.aviso,
-        {
-          opacity: opacidade,
-          transform: [
-            { translateY: opacidade.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
-          ],
-        },
-      ]}
-    >
-      <Check size={16} color="#FFFFFF" strokeWidth={3} />
-      <Text style={styles.avisoTexto}>{aviso.mensagem}</Text>
-    </Animated.View>
-  );
-}
-
-/* Bottom sheet genérico: usado nos filtros e nos detalhes */
 function FolhaInferior({ visivel, titulo, onFechar, children, rodape }) {
   const insets = useSafeAreaInsets();
   return (
@@ -801,27 +530,18 @@ function FolhaInferior({ visivel, titulo, onFechar, children, rodape }) {
   );
 }
 
-function LinhaInfo({ Icone, rotulo, valor, onPress }) {
-  const conteudo = (
-    <>
+function LinhaInfo({ Icone, rotulo, valor }) {
+  return (
+    <View style={styles.infoLinha}>
       <View style={styles.infoIcone}>
         <Icone size={17} color={cores.primaria} />
       </View>
       <View style={styles.infoTextos}>
         <Text style={styles.infoRotulo}>{rotulo}</Text>
-        <Text style={[styles.infoValor, onPress && styles.infoValorLink]}>{valor}</Text>
+        <Text style={styles.infoValor}>{valor}</Text>
       </View>
-    </>
+    </View>
   );
-
-  if (onPress) {
-    return (
-      <Pressionavel style={styles.infoLinha} onPress={onPress} accessibilityRole="link">
-        {conteudo}
-      </Pressionavel>
-    );
-  }
-  return <View style={styles.infoLinha}>{conteudo}</View>;
 }
 
 function LinhaDoTempo({ solicitacao }) {
@@ -840,7 +560,7 @@ function LinhaDoTempo({ solicitacao }) {
       chave: "analise",
       titulo: analisada ? `Solicitação ${tema.label.toLowerCase()}` : "Aguardando análise",
       detalhe: analisada
-        ? `${formatarDataHora(solicitacao.analisadoEm)}, por ${solicitacao.analisadoPor}`
+        ? `${formatarDataHora(solicitacao.analisadoEm)} · ${solicitacao.analisadoPor}`
         : "Pendente de decisão da secretaria",
       cor: tema.cor,
       Icone: tema.Icone,
@@ -871,29 +591,28 @@ function LinhaDoTempo({ solicitacao }) {
   );
 }
 
-function ModalDetalhes({ visivel, solicitacao, agora, onFechar, onAcao }) {
+function ModalDetalhes({ visivel, solicitacao, agora, onFechar }) {
   if (!solicitacao) return null;
   const pendente = solicitacao.status === "pendente";
-  const conflito = pendente && solicitacao.horarioIndisponivel;
   const tema = STATUS[solicitacao.status];
   const reagendamento = solicitacao.tipo === "reagendamento";
-
-  const abrir = (url) => Linking.openURL(url).catch(() => {});
 
   const rodape = pendente ? (
     <>
       <Pressionavel
-        style={[styles.botaoRodape, { backgroundColor: cores.vermelhoSuave }]}
-        onPress={() => onAcao("recusar", solicitacao)}
+        style={[styles.botaoRodape, { backgroundColor: cores.vermelhoSuave, opacity: 0.55 }]}
+        disabled
         accessibilityRole="button"
+        accessibilityState={{ disabled: true }}
       >
         <XCircle size={18} color={cores.vermelhoTexto} strokeWidth={2.3} />
         <Text style={[styles.botaoRodapeTexto, { color: cores.vermelhoTexto }]}>Recusar</Text>
       </Pressionavel>
       <Pressionavel
-        style={[styles.botaoRodape, { backgroundColor: conflito ? cores.cinza : cores.verde }]}
-        onPress={() => onAcao(conflito ? "aprovar_bloqueado" : "aprovar", solicitacao)}
+        style={[styles.botaoRodape, { backgroundColor: cores.verde, opacity: 0.55 }]}
+        disabled
         accessibilityRole="button"
+        accessibilityState={{ disabled: true }}
       >
         <CheckCircle2 size={18} color="#FFFFFF" strokeWidth={2.3} />
         <Text style={[styles.botaoRodapeTexto, { color: "#FFFFFF" }]}>Aprovar</Text>
@@ -908,7 +627,7 @@ function ModalDetalhes({ visivel, solicitacao, agora, onFechar, onAcao }) {
   return (
     <FolhaInferior
       visivel={visivel}
-      titulo="Detalhes da solicitação"
+      titulo={pendente ? "Analisar solicitação" : "Detalhes da solicitação"}
       onFechar={onFechar}
       rodape={rodape}
     >
@@ -916,19 +635,7 @@ function ModalDetalhes({ visivel, solicitacao, agora, onFechar, onAcao }) {
         <EtiquetaTipo tipo={solicitacao.tipo} />
         <SeloStatus status={solicitacao.status} />
       </View>
-      <Text style={styles.identificador}>{solicitacao.id}</Text>
-
-      {conflito && (
-        <View style={styles.conflitoCaixa}>
-          <View style={styles.conflitoIcone}>
-            <AlertTriangle size={18} color="#FFFFFF" strokeWidth={2.5} />
-          </View>
-          <View style={styles.conflitoConteudo}>
-            <Text style={styles.conflitoTitulo}>Horário solicitado indisponível</Text>
-            <Text style={styles.conflitoTexto}>{solicitacao.conflito}</Text>
-          </View>
-        </View>
-      )}
+      <Text style={styles.identificador}>SOL-{solicitacao.id}</Text>
 
       <View style={styles.secao}>
         <Text style={styles.secaoTitulo}>Paciente</Text>
@@ -941,25 +648,11 @@ function ModalDetalhes({ visivel, solicitacao, agora, onFechar, onAcao }) {
               <Text style={styles.pacienteNome}>{solicitacao.paciente}</Text>
             </View>
           </View>
-          <View style={styles.infoSeparador} />
-          <LinhaInfo
-            Icone={Phone}
-            rotulo="Telefone"
-            valor={solicitacao.telefone}
-            onPress={() => abrir(`tel:${solicitacao.telefone.replace(/\D/g, "")}`)}
-          />
-          <View style={styles.infoSeparador} />
-          <LinhaInfo
-            Icone={Mail}
-            rotulo="E-mail"
-            valor={solicitacao.email}
-            onPress={() => abrir(`mailto:${solicitacao.email}`)}
-          />
         </View>
       </View>
 
       <View style={styles.secao}>
-        <Text style={styles.secaoTitulo}>{reagendamento ? "Consulta" : "Consulta a cancelar"}</Text>
+        <Text style={styles.secaoTitulo}>Consulta original</Text>
         <View style={styles.caixa}>
           <LinhaInfo Icone={Stethoscope} rotulo="Médico" valor={solicitacao.medico} />
           <View style={styles.infoSeparador} />
@@ -968,13 +661,13 @@ function ModalDetalhes({ visivel, solicitacao, agora, onFechar, onAcao }) {
           <LinhaInfo
             Icone={CalendarDays}
             rotulo="Data"
-            valor={formatarDataCompleta(solicitacao.dataConsulta)}
+            valor={formatarDataCompleta(solicitacao.dataOriginal)}
           />
           <View style={styles.infoSeparador} />
           <LinhaInfo
             Icone={Clock}
             rotulo="Horário"
-            valor={`${formatarIntervalo(solicitacao.dataConsulta, solicitacao.duracao)} (${solicitacao.duracao} min)`}
+            valor={formatarHora(solicitacao.dataOriginal)}
           />
         </View>
       </View>
@@ -1004,13 +697,6 @@ function ModalDetalhes({ visivel, solicitacao, agora, onFechar, onAcao }) {
               rotulo="Data da análise"
               valor={formatarDataHora(solicitacao.analisadoEm)}
             />
-            {solicitacao.resposta ? (
-              <>
-                <View style={styles.infoSeparador} />
-                <Text style={styles.analiseRotulo}>Mensagem enviada ao paciente</Text>
-                <Text style={styles.caixaTexto}>{solicitacao.resposta}</Text>
-              </>
-            ) : null}
           </View>
         </View>
       )}
@@ -1020,75 +706,6 @@ function ModalDetalhes({ visivel, solicitacao, agora, onFechar, onAcao }) {
         <LinhaDoTempo solicitacao={solicitacao} />
       </View>
     </FolhaInferior>
-  );
-}
-
-/* Modal de confirmação reutilizável (aprovar e recusar) */
-function ModalConfirmacao({
-  visivel,
-  Icone,
-  tom = "sucesso",
-  titulo,
-  descricao,
-  itens = [],
-  rotuloConfirmar = "Confirmar",
-  rotuloVoltar = "Voltar",
-  children,
-  onConfirmar,
-  onFechar,
-}) {
-  const cor = TONS[tom];
-  return (
-    <Modal
-      visible={visivel}
-      transparent
-      animationType="fade"
-      onRequestClose={onFechar}
-      statusBarTranslucent
-    >
-      <KeyboardAvoidingView
-        style={styles.confirmaOverlay}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <Pressable style={styles.overlayToque} onPress={onFechar} accessibilityLabel="Fechar" />
-        <View style={styles.confirmaCard}>
-          {Icone && (
-            <View style={[styles.confirmaIcone, { backgroundColor: cor.fundo }]}>
-              <Icone size={26} color={cor.cor} strokeWidth={2.2} />
-            </View>
-          )}
-          <Text style={styles.confirmaTitulo}>{titulo}</Text>
-          <Text style={styles.confirmaTexto}>{descricao}</Text>
-
-          {itens.length > 0 && (
-            <View style={styles.confirmaLista}>
-              {itens.map((item) => (
-                <View key={item} style={styles.confirmaItem}>
-                  <View style={[styles.confirmaItemPonto, { backgroundColor: cor.cor }]} />
-                  <Text style={styles.confirmaItemTexto}>{item}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {children}
-
-          <View style={styles.confirmaBotoes}>
-            <Pressionavel style={[styles.confirmaBotao, styles.confirmaBotaoVoltar]} onPress={onFechar}>
-              <Text style={styles.botaoSecundarioTexto}>{rotuloVoltar}</Text>
-            </Pressionavel>
-            <Pressionavel
-              style={[styles.confirmaBotao, { backgroundColor: cor.cor }]}
-              onPress={onConfirmar}
-            >
-              <Text style={styles.botaoPrimarioTexto} numberOfLines={1}>
-                {rotuloConfirmar}
-              </Text>
-            </Pressionavel>
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
   );
 }
 
@@ -1128,14 +745,14 @@ function ModalFiltros({ visivel, valores, especialidades, medicos, onFechar, onA
 
   // Os médicos exibidos acompanham a especialidade escolhida
   const medicosVisiveis = medicos.filter(
-    (m) => rascunho.especialidade === "todas" || m.especialidade === rascunho.especialidade
+    (m) => rascunho.especialidade === "todas" || m.especialidadeId === rascunho.especialidade
   );
 
   const escolherEspecialidade = (especialidade) =>
     setRascunho((atual) => {
       const medicoAindaValido = medicos.some(
         (m) =>
-          m.nome === atual.medico && (especialidade === "todas" || m.especialidade === especialidade)
+          m.id === atual.medico && (especialidade === "todas" || m.especialidadeId === especialidade)
       );
       return { ...atual, especialidade, medico: medicoAindaValido ? atual.medico : "todos" };
     });
@@ -1164,13 +781,13 @@ function ModalFiltros({ visivel, valores, especialidades, medicos, onFechar, onA
       />
       <GrupoOpcoes
         titulo="Especialidade"
-        opcoes={[{ valor: "todas", label: "Todas" }, ...especialidades.map((e) => ({ valor: e, label: e }))]}
+        opcoes={[{ valor: "todas", label: "Todas" }, ...especialidades.map((e) => ({ valor: String(e.id), label: e.nome }))]}
         valor={rascunho.especialidade}
         onSelecionar={escolherEspecialidade}
       />
       <GrupoOpcoes
         titulo="Médico"
-        opcoes={[{ valor: "todos", label: "Todos" }, ...medicosVisiveis.map((m) => ({ valor: m.nome, label: m.nome }))]}
+        opcoes={[{ valor: "todos", label: "Todos" }, ...medicosVisiveis.map((m) => ({ valor: m.id, label: m.nome }))]}
         valor={rascunho.medico}
         onSelecionar={(medico) => setRascunho((atual) => ({ ...atual, medico }))}
       />
@@ -1193,40 +810,86 @@ function ModalFiltros({ visivel, valores, especialidades, medicos, onFechar, onA
 /* ------------------------------------------------------------------ */
 /* Tela                                                                */
 /* ------------------------------------------------------------------ */
-export default function GerenciarSolicitacoes({
-  navigation,
-  solicitacoesIniciais = SOLICITACOES_MOCK,
-}) {
-  const [solicitacoes, setSolicitacoes] = useState(solicitacoesIniciais);
+export default function GerenciarSolicitacoes({ navigation }) {
+  const { token, carregando: carregandoAuth } = useAuth();
+  const [dados, setDados] = useState(null);
+  const [falha, setFalha] = useState(null);
+  const [atualizando, setAtualizando] = useState(false);
+  const requisicaoAtual = useRef(null);
+  const [agora, setAgora] = useState(() => calendarioDaClinica(new Date()));
   const [busca, setBusca] = useState("");
   const [statusFiltro, setStatusFiltro] = useState(STATUS_INICIAL);
   const [filtros, setFiltros] = useState(FILTROS_PADRAO);
   const [filtrosAberto, setFiltrosAberto] = useState(false);
-  // Guardamos só o id para o modal sempre exibir o status atualizado
-  const [detalhe, setDetalhe] = useState({ visivel: false, id: null });
-  const [confirmacao, setConfirmacao] = useState({
-    visivel: false,
-    acao: null,
-    id: null,
-    origem: "card",
-  });
-  const [mensagemRecusa, setMensagemRecusa] = useState("");
-  const [aviso, setAviso] = useState(null);
-  const temporizadorAviso = useRef(null);
-  const agora = useMemo(() => new Date(), [solicitacoes]);
+  const [detalheId, setDetalheId] = useState(null);
 
-  useEffect(() => () => clearTimeout(temporizadorAviso.current), []);
+  const carregarDados = useCallback(async (refresh = false) => {
+    if (carregandoAuth || !token) return;
 
-  const especialidades = useMemo(
-    () => [...new Set(solicitacoes.map((s) => s.especialidade))].sort((a, b) => a.localeCompare(b, "pt-BR")),
-    [solicitacoes]
-  );
+    requisicaoAtual.current?.abort();
+    const controlador = new AbortController();
+    requisicaoAtual.current = controlador;
+    const { signal } = controlador;
+    setAtualizando(refresh);
+    setFalha(null);
 
-  const medicos = useMemo(() => {
-    const mapa = new Map();
-    solicitacoes.forEach((s) => mapa.set(s.medico, { nome: s.medico, especialidade: s.especialidade }));
-    return [...mapa.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  }, [solicitacoes]);
+    try {
+      const [itens, medicos, especialidades] = await Promise.all([
+        buscarSolicitacoesAgendamento(signal),
+        api.get("/medicos", { signal }),
+        api.get("/especialidades", { signal }),
+      ]);
+      if (signal.aborted) return;
+      if (![medicos.data, especialidades.data].every(Array.isArray)) {
+        throw new Error("Resposta inesperada do servidor.");
+      }
+
+      const catalogoMedicos = medicos.data.map((medico) => ({
+        id: String(medico.id),
+        nome: medico.nome,
+        especialidadeId: medico.especialidade_id == null ? null : String(medico.especialidade_id),
+      })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+      const medicosPorId = new Map(catalogoMedicos.map((medico) => [medico.id, medico]));
+
+      setDados({
+        token,
+        solicitacoes: itens.map((item) => adaptarSolicitacao(item, medicosPorId)),
+        medicos: catalogoMedicos,
+        especialidades: especialidades.data,
+      });
+      setAgora(calendarioDaClinica(new Date()));
+    } catch (error) {
+      if (signal.aborted) return;
+      const status = error.response?.status;
+      if (status === 401 || status === 403) setDados(null);
+      setFalha({ token, mensagem: error.response?.data?.erro || "Tente novamente em instantes." });
+    } finally {
+      if (!signal.aborted) {
+        setAtualizando(false);
+        requisicaoAtual.current = null;
+        controlador.abort();
+      }
+    }
+  }, [carregandoAuth, token]);
+
+  useFocusEffect(useCallback(() => {
+    if (carregandoAuth || !token) return;
+    setAgora(calendarioDaClinica(new Date()));
+    carregarDados();
+    const intervalo = setInterval(() => setAgora(calendarioDaClinica(new Date())), 30000);
+    return () => {
+      clearInterval(intervalo);
+      requisicaoAtual.current?.abort();
+    };
+  }, [carregandoAuth, token, carregarDados]));
+
+  useEffect(() => setDetalheId(null), [token]);
+
+  const dadosAtuais = !carregandoAuth && token && dados?.token === token ? dados : null;
+  const solicitacoes = dadosAtuais?.solicitacoes ?? LISTA_VAZIA;
+  const erroApi = falha && falha.token === token ? falha.mensagem : "";
+  const erro = carregandoAuth ? "" : token ? erroApi : "Faça login para visualizar as solicitações.";
+  const carregando = carregandoAuth || (!dadosAtuais && !erro);
 
   const contadores = useMemo(
     () => ({
@@ -1241,25 +904,25 @@ export default function GerenciarSolicitacoes({
     const termo = normalizar(busca.trim());
     const hoje = inicioDoDia(agora);
     const limite7 = new Date(hoje);
-    limite7.setDate(limite7.getDate() - 6);
+    limite7.setUTCDate(limite7.getUTCDate() - 6);
     const limite30 = new Date(hoje);
-    limite30.setDate(limite30.getDate() - 29);
+    limite30.setUTCDate(limite30.getUTCDate() - 29);
+    const limite = { hoje, "7dias": limite7, "30dias": limite30 }[filtros.periodo];
+    const ordenar = filtros.ordem === "padrao" ? ordenarPorStatus : ORDENADORES[filtros.ordem];
 
     return solicitacoes
       .filter((s) => {
         if (statusFiltro !== "todas" && s.status !== statusFiltro) return false;
         if (filtros.tipo !== "todos" && s.tipo !== filtros.tipo) return false;
-        if (filtros.especialidade !== "todas" && s.especialidade !== filtros.especialidade) return false;
-        if (filtros.medico !== "todos" && s.medico !== filtros.medico) return false;
+        if (filtros.especialidade !== "todas" && s.especialidadeId !== filtros.especialidade) return false;
+        if (filtros.medico !== "todos" && s.medicoId !== filtros.medico) return false;
 
-        if (filtros.periodo === "hoje" && s.enviadoEm < hoje) return false;
-        if (filtros.periodo === "7dias" && s.enviadoEm < limite7) return false;
-        if (filtros.periodo === "30dias" && s.enviadoEm < limite30) return false;
+        if (limite && (!s.enviadoEm || s.enviadoEm < limite)) return false;
 
         if (termo && !normalizar(`${s.paciente} ${s.medico}`).includes(termo)) return false;
         return true;
       })
-      .sort(ORDENADORES[filtros.ordem]);
+      .sort((a, b) => ordenar(a, b, agora));
   }, [solicitacoes, agora, busca, statusFiltro, filtros]);
 
   const filtrosAtivos = Object.keys(FILTROS_PADRAO).filter((k) => filtros[k] !== FILTROS_PADRAO[k]).length;
@@ -1267,18 +930,12 @@ export default function GerenciarSolicitacoes({
   const haFiltros =
     busca.trim() !== "" ||
     statusFiltro !== "todas" ||
-    filtros.tipo !== "todos" ||
-    filtros.especialidade !== "todas" ||
-    filtros.medico !== "todos" ||
-    filtros.periodo !== "todos";
+    filtrosAtivos > 0;
 
   const apenasStatusPendente =
     statusFiltro === "pendente" &&
     busca.trim() === "" &&
-    filtros.tipo === "todos" &&
-    filtros.especialidade === "todas" &&
-    filtros.medico === "todos" &&
-    filtros.periodo === "todos";
+    filtrosAtivos === 0;
 
   const limparTudo = () => {
     setBusca("");
@@ -1288,73 +945,20 @@ export default function GerenciarSolicitacoes({
 
   const alternarStatus = (chave) => setStatusFiltro((atual) => (atual === chave ? "todas" : chave));
 
-  const mostrarAviso = (mensagem) => {
-    clearTimeout(temporizadorAviso.current);
-    setAviso({ id: Date.now(), mensagem });
-    temporizadorAviso.current = setTimeout(() => setAviso(null), 2600);
-  };
-
-  // Ações vindas do bottom sheet: fecha o sheet antes de abrir o modal de confirmação
-  const iniciarAcao = (acao, solicitacao) => {
-    setDetalhe((atual) => ({ ...atual, visivel: false }));
-    setMensagemRecusa("");
-    setTimeout(() => {
-      setConfirmacao({ visivel: true, acao, id: solicitacao.id, origem: "sheet" });
-    }, 350);
-  };
-
-  const fecharConfirmacao = () => {
-    const { origem } = confirmacao;
-    setConfirmacao((atual) => ({ ...atual, visivel: false }));
-    // Quem veio do detalhe volta para ele ao desistir da ação
-    if (origem === "sheet") {
-      setTimeout(() => setDetalhe((atual) => ({ ...atual, visivel: true })), 350);
-    }
-  };
-
-  const executarAcao = () => {
-    const { acao, id } = confirmacao;
-
-    // Horário indisponível: em vez de aprovar, oferece recusar a solicitação
-    if (acao === "aprovar_bloqueado") {
-      setConfirmacao((atual) => ({ ...atual, acao: "recusar" }));
-      return;
-    }
-
-    setConfirmacao((atual) => ({ ...atual, visivel: false }));
-    const aprovando = acao === "aprovar";
-
-    setSolicitacoes((lista) =>
-      lista.map((s) =>
-        s.id === id
-          ? {
-              ...s,
-              status: aprovando ? "aprovada" : "recusada",
-              analisadoEm: new Date(),
-              analisadoPor: RESPONSAVEL_ATUAL,
-              resposta: aprovando ? null : mensagemRecusa.trim() || null,
-            }
-          : s
-      )
-    );
-    mostrarAviso(aprovando ? "Solicitação aprovada" : "Solicitação recusada");
-  };
-
   const voltar = () => {
     if (navigation?.canGoBack?.()) navigation.goBack();
   };
 
-  const solicitacaoDetalhe = solicitacoes.find((s) => s.id === detalhe.id) || null;
-  const solicitacaoConfirmacao = solicitacoes.find((s) => s.id === confirmacao.id) || null;
-  const textoConfirmacao =
-    solicitacaoConfirmacao && confirmacao.acao
-      ? montarConfirmacao(confirmacao.acao, solicitacaoConfirmacao, agora)
-      : null;
+  const solicitacaoDetalhe = solicitacoes.find((s) => s.id === detalheId);
 
-  const subtitulo =
-    contadores.pendente === 0
+  let subtitulo = "Carregando solicitações…";
+  if (dadosAtuais) {
+    subtitulo = contadores.pendente === 0
       ? "Nenhuma solicitação aguardando análise"
       : `${contadores.pendente} ${contadores.pendente === 1 ? "solicitação aguardando" : "solicitações aguardando"} análise`;
+  } else if (erro) {
+    subtitulo = "Listagem indisponível";
+  }
 
   const varianteVazia =
     solicitacoes.length === 0 ? "vazio" : apenasStatusPendente ? "emDia" : "semResultados";
@@ -1385,6 +989,14 @@ export default function GerenciarSolicitacoes({
         contentContainerStyle={styles.scrollConteudo}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        refreshControl={Platform.OS !== "web" && !!token && (
+          <RefreshControl
+            refreshing={atualizando}
+            onRefresh={() => carregarDados(true)}
+            colors={[cores.primaria]}
+            tintColor={cores.primaria}
+          />
+        )}
       >
         <View style={styles.limitador}>
           {/* Resumo clicável */}
@@ -1393,7 +1005,7 @@ export default function GerenciarSolicitacoes({
               <CartaoResumo
                 key={chave}
                 chave={chave}
-                quantidade={contadores[chave]}
+                quantidade={dadosAtuais ? contadores[chave] : null}
                 ativo={statusFiltro === chave}
                 onPress={() => alternarStatus(chave)}
               />
@@ -1467,6 +1079,20 @@ export default function GerenciarSolicitacoes({
         </ScrollView>
 
         <View style={styles.limitador}>
+          {carregando && !atualizando && (
+            <View style={styles.vazio} accessibilityLiveRegion="polite">
+              <ActivityIndicator color={cores.primaria} accessibilityLabel="Carregando solicitações" />
+            </View>
+          )}
+
+          {!!erro && (
+            <EstadoVazio
+              variante="erro"
+              mensagem={erro}
+              onTentarNovamente={token ? () => carregarDados() : undefined}
+            />
+          )}
+
           {lista.length > 0 && (
             <View style={styles.resultadosLinha}>
               <Text style={styles.resultadosTexto}>
@@ -1480,30 +1106,29 @@ export default function GerenciarSolicitacoes({
             </View>
           )}
 
-          {lista.length > 0 ? (
+          {lista.length > 0 && (
             <View style={styles.lista}>
               {lista.map((solicitacao) => (
                 <CartaoSolicitacao
                   key={solicitacao.id}
                   solicitacao={solicitacao}
                   agora={agora}
-                  onAbrir={(id) => setDetalhe({ visivel: true, id })}
+                  onAbrir={setDetalheId}
                 />
               ))}
             </View>
-          ) : (
+          )}
+          {dadosAtuais && !erro && lista.length === 0 && (
             <EstadoVazio variante={varianteVazia} onLimpar={limparTudo} />
           )}
         </View>
       </ScrollView>
 
-      {aviso && <Aviso key={aviso.id} aviso={aviso} />}
-
       <ModalFiltros
         visivel={filtrosAberto}
         valores={filtros}
-        especialidades={especialidades}
-        medicos={medicos}
+        especialidades={dadosAtuais?.especialidades ?? LISTA_VAZIA}
+        medicos={dadosAtuais?.medicos ?? LISTA_VAZIA}
         onFechar={() => setFiltrosAberto(false)}
         onAplicar={(novos) => {
           setFiltros(novos);
@@ -1512,41 +1137,11 @@ export default function GerenciarSolicitacoes({
       />
 
       <ModalDetalhes
-        visivel={detalhe.visivel}
+        visivel={detalheId !== null}
         solicitacao={solicitacaoDetalhe}
         agora={agora}
-        onFechar={() => setDetalhe((atual) => ({ ...atual, visivel: false }))}
-        onAcao={iniciarAcao}
+        onFechar={() => setDetalheId(null)}
       />
-
-      <ModalConfirmacao
-        visivel={confirmacao.visivel}
-        Icone={textoConfirmacao?.Icone}
-        tom={textoConfirmacao?.tom}
-        titulo={textoConfirmacao?.titulo}
-        descricao={textoConfirmacao?.descricao}
-        itens={textoConfirmacao?.itens}
-        rotuloConfirmar={textoConfirmacao?.rotuloConfirmar}
-        rotuloVoltar={textoConfirmacao?.rotuloVoltar}
-        onConfirmar={executarAcao}
-        onFechar={fecharConfirmacao}
-      >
-        {confirmacao.acao === "recusar" && (
-          <View style={styles.recusaCampo}>
-            <Text style={styles.recusaRotulo}>Mensagem para o paciente (opcional)</Text>
-            <TextInput
-              style={styles.recusaInput}
-              value={mensagemRecusa}
-              onChangeText={setMensagemRecusa}
-              placeholder="Explique o motivo da recusa"
-              placeholderTextColor={cores.textoSuave}
-              multiline
-              maxLength={240}
-              textAlignVertical="top"
-            />
-          </View>
-        )}
-      </ModalConfirmacao>
     </SafeAreaView>
   );
 }
