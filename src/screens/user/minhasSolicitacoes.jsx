@@ -160,6 +160,7 @@ function adaptarSolicitacao(item) {
     enviadoEm: separarDataHora(item.solicitado_em),
     analisadoEm: separarDataHora(item.analisado_em),
     motivo: item.motivo,
+    motivoRecusa: item.motivo_recusa?.trim(),
   };
 }
 
@@ -574,6 +575,15 @@ function ModalDetalhes({ visivel, item, onFechar }) {
           <Text style={styles.caixaTexto}>{item.motivo || "Nenhum motivo informado."}</Text>
         </View>
       </View>
+
+      {item.status === "recusada" && (
+        <View style={styles.secao}>
+          <Text style={styles.secaoTitulo}>Motivo da recusa</Text>
+          <View style={styles.caixa}>
+            <Text style={styles.caixaTexto}>{item.motivoRecusa || "Justificativa não registrada."}</Text>
+          </View>
+        </View>
+      )}
 
       <View style={styles.secao}>
         <Text style={styles.secaoTitulo}>Acompanhamento</Text>

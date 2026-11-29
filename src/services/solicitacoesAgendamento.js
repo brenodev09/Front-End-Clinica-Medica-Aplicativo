@@ -15,3 +15,12 @@ export async function aprovarSolicitacaoAgendamento(id, signal) {
   const { data } = await api.patch(`/solicitacoes-agendamento/${id}/aprovar`, undefined, { signal });
   return data;
 }
+
+export async function recusarSolicitacaoAgendamento(id, motivoRecusa, signal) {
+  const { data } = await api.patch(
+    `/solicitacoes-agendamento/${id}/recusar`,
+    { motivo_recusa: motivoRecusa },
+    { signal }
+  );
+  return data;
+}

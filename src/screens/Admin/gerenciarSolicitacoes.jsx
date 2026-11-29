@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ActivityIndicator,
   Animated,
+  KeyboardAvoidingView,
   View,
   Text,
   TextInput,
@@ -43,6 +44,7 @@ import { api } from "../../services/api";
 import {
   aprovarSolicitacaoAgendamento,
   buscarSolicitacoesAgendamento,
+  recusarSolicitacaoAgendamento,
 } from "../../services/solicitacoesAgendamento";
 
 /* ------------------------------------------------------------------ */
@@ -198,6 +200,7 @@ function adaptarSolicitacao(item, medicosPorId) {
     tipo: item.tipo,
     status: item.status,
     motivo: item.motivo?.trim() || "Motivo não informado.",
+    motivoRecusa: item.motivo_recusa?.trim(),
     enviadoEm: lerDataHora(item.solicitado_em),
     dataOriginal: lerDataHora(item.data_hora_inicio_original),
     dataAtual: lerDataHora(item.data_hora_inicio),
@@ -212,9 +215,16 @@ function adaptarSolicitacao(item, medicosPorId) {
   };
 }
 
-function impedimentoDaAprovacao(solicitacao, agora) {
+function impedimentoDaAnalise(solicitacao) {
   if (!solicitacao) return "Solicitação não encontrada.";
   if (solicitacao.status !== "pendente") return "A solicitação já foi analisada.";
+  return "";
+}
+
+function impedimentoDaAprovacao(solicitacao, agora) {
+  const impedimento = impedimentoDaAnalise(solicitacao);
+  if (impedimento) return impedimento;
+
   if (solicitacao.statusAgendamento !== "agendado" || !solicitacao.dataAtual || solicitacao.dataAtual <= agora) {
     return "A consulta precisa estar confirmada e ainda não ter começado.";
   }
@@ -590,10 +600,21 @@ function FolhaInferior({ visivel, titulo, onFechar, children, rodape, confirmaca
   );
 }
 
-function ModalConfirmacao({ solicitacao, confirmando, impedimento, erro, onConfirmar, onFechar }) {
+function ModalConfirmacao({
+  solicitacao, acao, motivoRecusa, onAlterarMotivo, confirmando, impedimento, erro, onConfirmar, onFechar,
+}) {
+  const recusando = acao === "recusar";
   const reagendamento = solicitacao.tipo === "reagendamento";
+  const rotulo = recusando ? "Recusar" : "Aprovar";
+  const carregamento = recusando ? "Recusando solicitação" : "Aprovando solicitação";
+  const cor = recusando ? cores.vermelho : cores.verde;
+  const fundo = recusando ? cores.vermelhoSuave : cores.verdeSuave;
+  const Icone = recusando ? XCircle : CheckCircle2;
   const mensagemErro = erro || impedimento;
-  const indisponivel = confirmando || !!impedimento;
+  const indisponivel = confirmando || !!impedimento || (recusando && !motivoRecusa.trim());
+  const descricaoAprovacao = reagendamento
+    ? "A consulta será remarcada para o horário solicitado pelo paciente."
+    : "A consulta será cancelada.";
   const itens = reagendamento
     ? [
         `Novo horário: ${formatarDataHora(solicitacao.novaData)}.`,
@@ -605,7 +626,11 @@ function ModalConfirmacao({ solicitacao, confirmando, impedimento, erro, onConfi
       ];
 
   return (
-    <View style={styles.confirmaOverlay} accessibilityViewIsModal>
+    <KeyboardAvoidingView
+      style={styles.confirmaOverlay}
+      behavior={recusando && Platform.OS === "ios" ? "padding" : undefined}
+      accessibilityViewIsModal
+    >
       <Pressable
         style={styles.overlayToque}
         onPress={onFechar}
@@ -613,25 +638,42 @@ function ModalConfirmacao({ solicitacao, confirmando, impedimento, erro, onConfi
         accessibilityLabel="Fechar"
       />
       <View style={styles.confirmaCard}>
-        <View style={[styles.confirmaIcone, { backgroundColor: cores.verdeSuave }]}>
-          <CheckCircle2 size={26} color={cores.verde} strokeWidth={2.2} />
+        <View style={[styles.confirmaIcone, { backgroundColor: fundo }]}>
+          <Icone size={26} color={cor} strokeWidth={2.2} />
         </View>
         <Text style={styles.confirmaTitulo}>
-          {reagendamento ? "Aprovar reagendamento?" : "Aprovar cancelamento?"}
+          {rotulo} {reagendamento ? "reagendamento?" : "cancelamento?"}
         </Text>
         <Text style={styles.confirmaTexto}>
-          {reagendamento
-            ? "A consulta será remarcada para o horário solicitado pelo paciente."
-            : "A consulta será cancelada."}
+          {recusando
+            ? "A consulta continuará como está. O paciente poderá ver a justificativa no aplicativo."
+            : descricaoAprovacao}
         </Text>
-        <View style={styles.confirmaLista}>
-          {itens.map((item) => (
-            <View key={item} style={styles.confirmaItem}>
-              <View style={[styles.confirmaItemPonto, { backgroundColor: cores.verde }]} />
-              <Text style={styles.confirmaItemTexto}>{item}</Text>
-            </View>
-          ))}
-        </View>
+        {recusando ? (
+          <View style={styles.recusaCampo}>
+            <Text style={styles.recusaRotulo}>Motivo da recusa (obrigatório)</Text>
+            <TextInput
+              style={styles.recusaInput}
+              value={motivoRecusa}
+              onChangeText={onAlterarMotivo}
+              placeholder="Explique o motivo da recusa"
+              placeholderTextColor={cores.textoSuave}
+              accessibilityLabel="Motivo da recusa, obrigatório"
+              editable={!confirmando}
+              multiline
+              textAlignVertical="top"
+            />
+          </View>
+        ) : (
+          <View style={styles.confirmaLista}>
+            {itens.map((item) => (
+              <View key={item} style={styles.confirmaItem}>
+                <View style={[styles.confirmaItemPonto, { backgroundColor: cor }]} />
+                <Text style={styles.confirmaItemTexto}>{item}</Text>
+              </View>
+            ))}
+          </View>
+        )}
         {mensagemErro && (
           <View style={{ alignSelf: "stretch" }}>
             <AvisoIndisponivel texto={mensagemErro} />
@@ -648,20 +690,20 @@ function ModalConfirmacao({ solicitacao, confirmando, impedimento, erro, onConfi
             <Text style={styles.botaoSecundarioTexto}>Voltar</Text>
           </Pressionavel>
           <Pressionavel
-            style={[styles.confirmaBotao, { backgroundColor: indisponivel ? cores.cinza : cores.verde }]}
+            style={[styles.confirmaBotao, { backgroundColor: indisponivel ? cores.cinza : cor }]}
             onPress={onConfirmar}
             disabled={indisponivel}
             accessibilityRole="button"
-            accessibilityLabel={confirmando ? "Aprovando solicitação" : "Aprovar"}
+            accessibilityLabel={confirmando ? carregamento : rotulo}
             accessibilityState={{ disabled: indisponivel, busy: confirmando }}
           >
             {confirmando
               ? <ActivityIndicator color="#FFFFFF" />
-              : <Text style={styles.botaoPrimarioTexto}>Aprovar</Text>}
+              : <Text style={styles.botaoPrimarioTexto}>{rotulo}</Text>}
           </Pressionavel>
         </View>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -734,6 +776,7 @@ function ModalDetalhes({
   agora,
   onFechar,
   onAprovar,
+  onRecusar,
   impedimento,
   conflito,
   confirmacao,
@@ -746,14 +789,16 @@ function ModalDetalhes({
   const tema = STATUS[solicitacao.status];
   const reagendamento = solicitacao.tipo === "reagendamento";
   const podeAprovar = !!onAprovar && !impedimento;
+  const podeRecusar = !!onRecusar;
 
   const rodape = pendente ? (
     <>
       <Pressionavel
-        style={[styles.botaoRodape, { backgroundColor: cores.vermelhoSuave, opacity: 0.55 }]}
-        disabled
+        style={[styles.botaoRodape, { backgroundColor: cores.vermelhoSuave, opacity: podeRecusar ? 1 : 0.55 }]}
+        onPress={onRecusar}
+        disabled={!podeRecusar}
         accessibilityRole="button"
-        accessibilityState={{ disabled: true }}
+        accessibilityState={{ disabled: !podeRecusar }}
       >
         <XCircle size={18} color={cores.vermelhoTexto} strokeWidth={2.3} />
         <Text style={[styles.botaoRodapeTexto, { color: cores.vermelhoTexto }]}>Recusar</Text>
@@ -877,6 +922,17 @@ function ModalDetalhes({
               valor={formatarDataHora(solicitacao.analisadoEm)}
             />
           </View>}
+        </View>
+      )}
+
+      {solicitacao.status === "recusada" && (
+        <View style={styles.secao}>
+          <Text style={styles.secaoTitulo}>Motivo da recusa</Text>
+          <View style={styles.caixa}>
+            <Text style={styles.caixaTexto}>
+              {solicitacao.motivoRecusa || "Justificativa não registrada."}
+            </Text>
+          </View>
         </View>
       )}
 
@@ -1006,7 +1062,7 @@ export default function GerenciarSolicitacoes({ navigation }) {
   const [erroConfirmacao, setErroConfirmacao] = useState(null);
   const [conflitos, setConflitos] = useState({});
   const [aviso, setAviso] = useState("");
-  const requisicaoAprovacao = useRef(null);
+  const requisicaoAnalise = useRef(null);
 
   const carregarDados = useCallback(async (refresh = false, catalogos) => {
     if (carregandoAuth || !token) return;
@@ -1076,8 +1132,8 @@ export default function GerenciarSolicitacoes({ navigation }) {
     setConflitos({});
     setAviso("");
     return () => {
-      requisicaoAprovacao.current?.abort();
-      requisicaoAprovacao.current = null;
+      requisicaoAnalise.current?.abort();
+      requisicaoAnalise.current = null;
     };
   }, [token]);
 
@@ -1153,78 +1209,103 @@ export default function GerenciarSolicitacoes({ navigation }) {
 
   const solicitacaoDetalhe = solicitacoes.find((s) => s.id === detalheId);
   const administrador = !!dadosAtuais && usuario?.tipo === "admin";
-  const impedimento = impedimentoDaAprovacao(solicitacaoDetalhe, agora);
+  const impedimentoAprovacao = impedimentoDaAprovacao(solicitacaoDetalhe, agora);
+  const recusando = confirmacao?.acao === "recusar";
+  const impedimentoConfirmacao = recusando ? impedimentoDaAnalise(solicitacaoDetalhe) : impedimentoAprovacao;
   const conflitoDetalhe = solicitacaoDetalhe?.status === "pendente" ? conflitos[detalheId] : null;
 
-  const abrirConfirmacao = () => {
-    if (!administrador || requisicaoAprovacao.current) return;
-    const momento = calendarioDaClinica(new Date());
-    setAgora(momento);
-    if (impedimentoDaAprovacao(solicitacaoDetalhe, momento)) return;
+  const abrirConfirmacao = (acao) => {
+    if (!administrador || requisicaoAnalise.current || impedimentoDaAnalise(solicitacaoDetalhe)) return;
+    if (acao === "aprovar") {
+      const momento = calendarioDaClinica(new Date());
+      setAgora(momento);
+      if (impedimentoDaAprovacao(solicitacaoDetalhe, momento)) return;
+    }
     setErroConfirmacao(null);
-    setConfirmacao(solicitacaoDetalhe);
+    setConfirmacao({ acao, solicitacao: solicitacaoDetalhe, motivoRecusa: "" });
+  };
+
+  const alterarMotivoRecusa = (motivoRecusa) => {
+    setConfirmacao((atual) => atual?.acao === "recusar" ? { ...atual, motivoRecusa } : atual);
+    setErroConfirmacao((atual) => atual?.bloqueia ? atual : null);
   };
 
   const fecharConfirmacao = () => {
-    if (!requisicaoAprovacao.current) setConfirmacao(null);
+    if (!requisicaoAnalise.current) setConfirmacao(null);
   };
 
   const atualizarSolicitacoes = () => carregarDados(false, dadosAtuais);
 
-  const confirmarAprovacao = async () => {
-    if (!administrador || !confirmacao || requisicaoAprovacao.current || erroConfirmacao?.bloqueia) return;
-    const momento = calendarioDaClinica(new Date());
-    setAgora(momento);
-    if (impedimentoDaAprovacao(solicitacaoDetalhe, momento)) return;
+  const confirmarAnalise = async () => {
+    if (!administrador || !confirmacao || requisicaoAnalise.current || erroConfirmacao?.bloqueia) return;
+    if (impedimentoDaAnalise(solicitacaoDetalhe)) return;
+    const motivoRecusa = confirmacao.motivoRecusa.trim();
+    if (recusando) {
+      if (!motivoRecusa) return;
+    } else {
+      const momento = calendarioDaClinica(new Date());
+      setAgora(momento);
+      if (impedimentoDaAprovacao(solicitacaoDetalhe, momento)) return;
+    }
 
     const { id, tipo, novaData } = solicitacaoDetalhe;
+    const resultado = recusando ? "recusada" : "aprovada";
     const controlador = new AbortController();
-    requisicaoAprovacao.current = controlador;
+    requisicaoAnalise.current = controlador;
     const { signal } = controlador;
     setConfirmando(true);
     setErroConfirmacao(null);
     setAviso("");
 
     try {
-      const data = await aprovarSolicitacaoAgendamento(id, signal);
+      const data = recusando
+        ? await recusarSolicitacaoAgendamento(id, motivoRecusa, signal)
+        : await aprovarSolicitacaoAgendamento(id, signal);
       if (signal.aborted) return;
 
+      const alteracoes = recusando
+        ? { motivoRecusa }
+        : {
+            statusAgendamento: tipo === "cancelamento" ? "cancelado" : "agendado",
+            dataAtual: tipo === "reagendamento" ? novaData : solicitacaoDetalhe.dataAtual,
+          };
       setDados((atuais) => atuais?.token === token ? {
         ...atuais,
         solicitacoes: atuais.solicitacoes.map((item) => item.id === id ? {
           ...item,
-          status: "aprovada",
-          statusAgendamento: tipo === "cancelamento" ? "cancelado" : "agendado",
-          dataAtual: tipo === "reagendamento" ? novaData : item.dataAtual,
+          ...alteracoes,
+          status: resultado,
           sincronizandoAnalise: true,
         } : item),
       } : atuais);
       setConflitos((atuais) => ({ ...atuais, [id]: null }));
       setConfirmacao(null);
-      setAviso(data?.mensagem || "Solicitação aprovada com sucesso.");
+      setAviso(data?.mensagem || `Solicitação ${resultado} com sucesso.`);
       await atualizarSolicitacoes();
     } catch (error) {
       if (signal.aborted) return;
       const status = error.response?.status;
-      const mensagem = error.response?.data?.erro || "Não foi possível confirmar a aprovação. Confira o status e tente novamente.";
+      const acao = recusando ? "recusa" : "aprovação";
+      const mensagem = error.response?.data?.erro || `Não foi possível confirmar a ${acao}. Confira o status e tente novamente.`;
 
-      if (tipo === "reagendamento" && status === 409 && mensagem === ERRO_HORARIO_INDISPONIVEL) {
+      if (!recusando && tipo === "reagendamento" && status === 409 && mensagem === ERRO_HORARIO_INDISPONIVEL) {
         setConflitos((atuais) => ({ ...atuais, [id]: mensagem }));
         setConfirmacao(null);
         return;
       }
 
-      const agendaAlterada = status === 409 && mensagem === "Os dados da agenda foram alterados. Tente novamente.";
+      const agendaAlterada = !recusando && status === 409 && mensagem === "Os dados da agenda foram alterados. Tente novamente.";
+      const erroDeValidacaoDaRecusa = recusando && status === 400;
       setErroConfirmacao({
         mensagem,
-        bloqueia: [400, 401, 403, 404, 409].includes(status) && !agendaAlterada,
+        bloqueia: [400, 401, 403, 404, 409].includes(status) && !agendaAlterada && !erroDeValidacaoDaRecusa,
       });
-      if (!status || status >= 500 || [400, 404, 409].includes(status)) {
+      if (!status || status >= 500 || ([400, 404, 409].includes(status) && !erroDeValidacaoDaRecusa)) {
         await atualizarSolicitacoes();
       }
     } finally {
-      if (requisicaoAprovacao.current === controlador) {
-        requisicaoAprovacao.current = null;
+      if (requisicaoAnalise.current === controlador) {
+        requisicaoAnalise.current = null;
         setConfirmando(false);
       }
     }
@@ -1419,22 +1500,26 @@ export default function GerenciarSolicitacoes({ navigation }) {
       {!!aviso && !solicitacaoDetalhe && <Aviso mensagem={aviso} />}
       <ModalDetalhes
         visivel={detalheId !== null || !!confirmacao}
-        solicitacao={solicitacaoDetalhe ?? confirmacao}
+        solicitacao={solicitacaoDetalhe ?? confirmacao?.solicitacao}
         agora={agora}
         onFechar={confirmacao ? fecharConfirmacao : () => setDetalheId(null)}
-        onAprovar={administrador ? abrirConfirmacao : undefined}
-        impedimento={impedimento}
+        onAprovar={administrador ? () => abrirConfirmacao("aprovar") : undefined}
+        onRecusar={administrador ? () => abrirConfirmacao("recusar") : undefined}
+        impedimento={impedimentoAprovacao}
         conflito={conflitoDetalhe}
         aviso={aviso}
         erroSincronizacao={erro}
         onSincronizar={atualizarSolicitacoes}
         confirmacao={confirmacao && (
           <ModalConfirmacao
-            solicitacao={confirmacao}
+            solicitacao={confirmacao.solicitacao}
+            acao={confirmacao.acao}
+            motivoRecusa={confirmacao.motivoRecusa}
+            onAlterarMotivo={alterarMotivoRecusa}
             confirmando={confirmando}
-            impedimento={impedimento || (erroConfirmacao?.bloqueia ? erroConfirmacao.mensagem : "")}
+            impedimento={impedimentoConfirmacao || (erroConfirmacao?.bloqueia ? erroConfirmacao.mensagem : "")}
             erro={erroConfirmacao?.mensagem}
-            onConfirmar={confirmarAprovacao}
+            onConfirmar={confirmarAnalise}
             onFechar={fecharConfirmacao}
           />
         )}
