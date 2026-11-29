@@ -10,3 +10,8 @@ export async function buscarSolicitacoesAgendamento(signal) {
   if (!Array.isArray(data)) throw new Error("Resposta inesperada do servidor.");
   return data;
 }
+
+export async function aprovarSolicitacaoAgendamento(id, signal) {
+  const { data } = await api.patch(`/solicitacoes-agendamento/${id}/aprovar`, undefined, { signal });
+  return data;
+}
