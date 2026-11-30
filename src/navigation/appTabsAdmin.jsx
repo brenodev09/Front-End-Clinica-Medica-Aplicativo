@@ -1,6 +1,7 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 
 import Inicio from "../screens/Admin/inicioAdmin.jsx";
+import { DashboardProvider } from "../context/DashboardContext";
 import Perfil from "../screens/Admin/perfilAdmin.jsx";
 import Medicos from "../screens/Admin/medicos.jsx"
 import Especialidade from "../screens/Admin/especialidades.jsx"
@@ -10,6 +11,14 @@ import { TABS_ADMIN } from "../navigation/typeTabs.js"
 console.log(BottomTabs);
 
 const Tab = createBottomTabNavigator();
+
+function InicioComDashboard(props) {
+    return (
+        <DashboardProvider>
+            <Inicio {...props} />
+        </DashboardProvider>
+    );
+}
 
 export default function AppTabs() {
     return (
@@ -24,7 +33,7 @@ export default function AppTabs() {
         >
             <Tab.Screen
                 name="InicioAdmin"
-                component={Inicio}
+                component={InicioComDashboard}
             />
 
             <Tab.Screen

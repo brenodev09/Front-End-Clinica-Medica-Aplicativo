@@ -58,6 +58,7 @@ export function DashboardProvider({ children }) {
         <DashboardContext.Provider
             value={{
                 indicadores,
+                temIndicadores: indicadores !== INDICADORES_INICIAIS,
                 loading,
                 error,
                 buscarIndicadores,

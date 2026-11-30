@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   View,
   Text,
@@ -18,18 +19,14 @@ import {
   BarChart3,
 } from 'lucide-react-native';
 
-// AJUSTE o caminho conforme a pasta onde você salvar o homeAdmin.js
+import { useAuth } from '../../context/authContext';
+import { useDashboard } from '../../context/DashboardContext';
 import { styles, cores } from '../../styles/Admin/inicioAdmin';
 
-/* ---------- Dados fictícios (serão trocados pelos dados reais depois) ---------- */
-const ADMIN = { nome: 'Carla Mendes' };
-
-const AGENDADAS_HOJE = 24;
-
 const INDICADORES = [
-  { id: 'pendentes', icone: Clock, valor: 6, rotulo: 'Consultas pendentes', tom: 'alerta' },
-  { id: 'medicos', icone: Stethoscope, valor: 12, rotulo: 'Médicos ativos', tom: 'azul' },
-  { id: 'pacientes', icone: Users, valor: 348, rotulo: 'Pacientes cadastrados', tom: 'azul' },
+  { chave: 'consultasPendentes', icone: Clock, rotulo: 'Consultas pendentes', tom: 'alerta' },
+  { chave: 'medicosAtivos', icone: Stethoscope, rotulo: 'Médicos ativos', tom: 'azul' },
+  { chave: 'pacientesCadastrados', icone: Users, rotulo: 'Pacientes cadastrados', tom: 'azul' },
 ];
 
 // "rota" é o nome da tela que será aberta quando a navegação for ligada
@@ -161,6 +158,14 @@ function ConsultaItem({ consulta, ultimo, aoPressionar }) {
 
 /* ---------- Tela ---------- */
 export default function HomeAdmin({ navigation }) {
+  const { usuario } = useAuth();
+  const { indicadores, temIndicadores, loading, error, atualizarDashboard } = useDashboard();
+  const nomeAdmin = usuario?.nome?.trim() || 'Administrador';
+  const placeholder = loading ? '…' : '—';
+
+  useFocusEffect(useCallback(() => {
+    atualizarDashboard();
+  }, [atualizarDashboard]));
 
   const abrirTela = (rota, parametros) => {
     if (rota === 'GerenciarConsultas' || rota === 'GerenciarSolicitacoes') {
@@ -180,12 +185,12 @@ export default function HomeAdmin({ navigation }) {
         <View style={styles.header}>
           <View style={styles.headerEsquerda}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarTexto}>{obterIniciais(ADMIN.nome)}</Text>
+              <Text style={styles.avatarTexto}>{obterIniciais(nomeAdmin)}</Text>
             </View>
 
             <View style={styles.headerTextos}>
               <Text style={styles.saudacao}>{obterSaudacao()},</Text>
-              <Text style={styles.nomeAdmin} numberOfLines={1}>{ADMIN.nome}</Text>
+              <Text style={styles.nomeAdmin} numberOfLines={1}>{nomeAdmin}</Text>
             </View>
           </View>
 
@@ -211,7 +216,9 @@ export default function HomeAdmin({ navigation }) {
 
             <View>
               <Text style={styles.destaqueRotulo}>Consultas agendadas</Text>
-              <Text style={styles.destaqueValor}>{AGENDADAS_HOJE}</Text>
+              <Text style={styles.destaqueValor}>
+                {temIndicadores ? indicadores.consultasHoje : placeholder}
+              </Text>
               <Text style={styles.destaqueLegenda}>para hoje</Text>
             </View>
 
@@ -221,10 +228,25 @@ export default function HomeAdmin({ navigation }) {
           </View>
 
           <View style={styles.indicadores}>
-            {INDICADORES.map((item) => (
-              <CartaoIndicador key={item.id} {...item} />
+            {INDICADORES.map(({ chave, ...item }) => (
+              <CartaoIndicador
+                key={chave}
+                {...item}
+                valor={temIndicadores ? indicadores[chave] : placeholder}
+              />
             ))}
           </View>
+
+          {error ? (
+            <View style={styles.resumoErro}>
+              <Text style={styles.secaoDetalhe} accessibilityRole="alert" accessibilityLiveRegion="polite">
+                {error}
+              </Text>
+              <TouchableOpacity accessibilityRole="button" onPress={atualizarDashboard}>
+                <Text style={styles.secaoLink}>Tentar novamente</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
         </View>
 
         {/* ---------- Atalhos ---------- */}

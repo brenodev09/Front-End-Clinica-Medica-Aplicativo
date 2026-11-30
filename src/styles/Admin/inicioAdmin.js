@@ -197,6 +197,11 @@ export const styles = StyleSheet.create({
     gap: 10,
     marginTop: 12,
   },
+  resumoErro: {
+    alignItems: 'flex-start',
+    gap: 8,
+    marginTop: 12,
+  },
   indicador: {
     flex: 1,
     backgroundColor: cores.branco,
