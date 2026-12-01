@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   ActivityIndicator,
+  Image,
   View,
   Text,
   ScrollView,
@@ -154,6 +155,9 @@ export default function HomeAdmin({ navigation }) {
   const { usuario } = useAuth();
   const { indicadores, temIndicadores, loading, error, atualizarDashboard } = useDashboard();
   const nomeAdmin = usuario?.nome?.trim() || 'Administrador';
+  const primeiroNome = nomeAdmin.split(/\s+/)[0];
+  const fotoPerfil = usuario?.foto_perfil ?? usuario?.foto;
+  const [fotoComErro, setFotoComErro] = useState(null);
   const placeholder = loading ? '…' : '—';
 
   const [proximasConsultas, setProximasConsultas] = useState(null);
@@ -225,13 +229,22 @@ export default function HomeAdmin({ navigation }) {
         {/* ---------- Cabeçalho ---------- */}
         <View style={styles.header}>
           <View style={styles.headerEsquerda}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarTexto}>{obterIniciais(nomeAdmin)}</Text>
-            </View>
+            {fotoPerfil && fotoComErro !== fotoPerfil ? (
+              <Image
+                source={{ uri: fotoPerfil }}
+                style={styles.avatar}
+                resizeMode="cover"
+                onError={() => setFotoComErro(fotoPerfil)}
+              />
+            ) : (
+              <View style={styles.avatar}>
+                <Text style={styles.avatarTexto}>{obterIniciais(nomeAdmin)}</Text>
+              </View>
+            )}
 
             <View style={styles.headerTextos}>
               <Text style={styles.saudacao}>{obterSaudacao()},</Text>
-              <Text style={styles.nomeAdmin} numberOfLines={1}>{nomeAdmin}</Text>
+              <Text style={styles.nomeAdmin} numberOfLines={1}>{primeiroNome}</Text>
             </View>
           </View>
 

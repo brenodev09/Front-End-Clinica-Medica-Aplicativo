@@ -39,7 +39,6 @@ const MUTED = '#8A97AB';
 
 /* Imagens da web (troque os links quando quiser) */
 const IMAGES = {
-  user: 'https://i.pravatar.cc/200?img=47',
   heroDoctor:
     'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=600&q=80',
 };
@@ -81,7 +80,7 @@ const TABS = [
 function RemoteImage({ uri, style, fallbackStyle, iconSize = 28 }) {
   const [failed, setFailed] = useState(false);
 
-  if (failed) {
+  if (!uri || failed) {
     return (
       <View style={[style, styles.imageFallback, fallbackStyle]}>
         <Stethoscope size={iconSize} color={BLUE} strokeWidth={2} />
@@ -104,6 +103,8 @@ export default function Home() {
   const navigation = useNavigation();
 
   const { usuario } = useAuth()
+  const primeiroNome = usuario?.nome?.trim().split(/\s+/)[0] || 'Visitante';
+  const fotoPerfil = usuario?.foto_perfil;
   const { consulta, mensagem, carregando } = useProximaConsulta();
 
   const [especialidades, setEspecialidades] = useState([]);
@@ -152,10 +153,10 @@ export default function Home() {
       >
         {/* ---------- Cabeçalho ---------- */}
         <View style={styles.header}>
-          <RemoteImage uri={IMAGES.user} style={styles.avatar} iconSize={22} />
+          <RemoteImage key={fotoPerfil} uri={fotoPerfil} style={styles.avatar} iconSize={22} />
 
           <View style={styles.headerTexts}>
-            <Text style={styles.greeting}>Olá, <Text>{usuario?.nome || "Visitante"}</Text> 👋</Text>
+            <Text style={styles.greeting} numberOfLines={1}>Olá, {primeiroNome} 👋</Text>
             <Text style={styles.greetingSub}>Vamos cuidar da sua saúde hoje?</Text>
           </View>
 
