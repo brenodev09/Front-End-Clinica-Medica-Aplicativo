@@ -25,6 +25,7 @@ import {
 } from "lucide-react-native";
 
 import { useEspecialidadesAtivas } from "../../hooks/useEspecialidadesAtivas";
+import ModalEspecialidades from "../../components/ModalEspecialidades";
 import { api } from "../../services/api";
 import { obterIconeEspecialidade } from "../../utils/iconsEspecialidades";
 import styles, { cores } from "../../styles/user/centralAgendamento";
@@ -319,7 +320,8 @@ function EstadoVazioHorarios() {
 /* Tela                                                                */
 /* ------------------------------------------------------------------ */
 export default function CentralAgendamento({ navigation }) {
-  const { especialidades, carregando, erro } = useEspecialidadesAtivas();
+  const { especialidades, catalogo, carregando, erro } = useEspecialidadesAtivas();
+  const [modalEspecialidadesAberto, setModalEspecialidadesAberto] = useState(false);
   const [busca, setBusca] = useState("");
   const [filtroDia, setFiltroDia] = useState("todos");
   // Um horário selecionado por médico: { [idDoMedico]: "14:30" }
@@ -337,11 +339,7 @@ export default function CentralAgendamento({ navigation }) {
     if (navigation?.canGoBack?.()) navigation.goBack();
   };
 
-  const abrirListaEspecialidades = () =>
-    navigation.popTo("AppTabsPaciente", {
-      screen: "Inicio",
-      params: { abrirEspecialidades: true },
-    });
+  const abrirListaEspecialidades = () => setModalEspecialidadesAberto(true);
 
   const abrirMedicosEspecialidade = ({ id, nome, descricao, imagem }) => {
     navigation.navigate("MedicosEspecialidade", {
@@ -489,6 +487,15 @@ export default function CentralAgendamento({ navigation }) {
           )}
         </View>
       </ScrollView>
+      {modalEspecialidadesAberto && (
+        <ModalEspecialidades
+          especialidades={catalogo}
+          carregando={carregando}
+          erro={erro}
+          onFechar={() => setModalEspecialidadesAberto(false)}
+          onSelecionar={abrirMedicosEspecialidade}
+        />
+      )}
     </SafeAreaView>
   );
 }

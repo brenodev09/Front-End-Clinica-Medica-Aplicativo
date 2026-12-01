@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useNavigation } from "@react-navigation/native";
 import {
   View,
@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import ModalEspecialidades from '../../components/ModalEspecialidades';
 import { useAuth } from "../../context/authContext.jsx"
 import { useProximaConsulta } from '../../hooks/useProximaConsulta';
 import { useEspecialidadesAtivas } from '../../hooks/useEspecialidadesAtivas';
@@ -99,7 +99,7 @@ function RemoteImage({ uri, style, fallbackStyle, iconSize = 28 }) {
   );
 }
 
-export default function Home({ route }) {
+export default function Home() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
 
@@ -110,30 +110,24 @@ export default function Home({ route }) {
 
   const {
     especialidades,
+    catalogo,
     carregando: carregandoEsp,
     erro: erroEsp,
   } = useEspecialidadesAtivas();
   const [especialidadeSelecionada, setEspecialidadeSelecionada] = useState(null);
-  const scrollRef = useRef(null);
-  const [posicaoEspecialidades, setPosicaoEspecialidades] = useState(null);
-  const abrirEspecialidades = route.params?.abrirEspecialidades;
+  const [modalEspecialidadesAberto, setModalEspecialidadesAberto] = useState(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      if (!abrirEspecialidades || posicaoEspecialidades === null) return;
-
-      scrollRef.current?.scrollTo({ y: posicaoEspecialidades, animated: false });
-      navigation.setParams({ abrirEspecialidades: undefined });
-    }, [abrirEspecialidades, navigation, posicaoEspecialidades])
-  );
-
+  const abrirMedicosEspecialidade = ({ id, nome, descricao, imagem }) => {
+    navigation.getParent()?.navigate("MedicosEspecialidade", {
+      especialidade: { id, nome, descricao, imagem },
+    });
+  };
 
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="dark-content" backgroundColor="#F3F6FB" />
 
       <ScrollView
-        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
@@ -204,12 +198,15 @@ export default function Home({ route }) {
         </LinearGradient>
 
         {/* ---------- Especialidades ---------- */}
-        <View
-          style={styles.sectionHeader}
-          onLayout={({ nativeEvent }) => setPosicaoEspecialidades(nativeEvent.layout.y)}
-        >
+        <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Especialidades</Text>
-          <Text style={styles.sectionLink}>Ver todas</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Ver todas as especialidades"
+            onPress={() => setModalEspecialidadesAberto(true)}
+          >
+            <Text style={styles.sectionLink}>Ver todas</Text>
+          </TouchableOpacity>
         </View>
 
         {carregandoEsp ? (
@@ -238,16 +235,7 @@ export default function Home({ route }) {
                 <TouchableOpacity
                   key={esp.id}
                   style={styles.specialtyItem}
-                  onPress={() => {
-                    navigation.getParent()?.navigate("MedicosEspecialidade", {
-                      especialidade: {
-                        id: esp.id,
-                        nome: esp.nome,
-                        descricao: esp.descricao,
-                        imagem: esp.imagem,
-                      },
-                    });
-                  }}
+                  onPress={() => abrirMedicosEspecialidade(esp)}
                 >
                   <View
                     style={[styles.specialtyCircle, active && styles.specialtyCircleActive]}
@@ -381,7 +369,15 @@ export default function Home({ route }) {
           ))}
         </ScrollView>
       </ScrollView>
-
+      {modalEspecialidadesAberto && (
+        <ModalEspecialidades
+          especialidades={catalogo}
+          carregando={carregandoEsp}
+          erro={erroEsp}
+          onFechar={() => setModalEspecialidadesAberto(false)}
+          onSelecionar={abrirMedicosEspecialidade}
+        />
+      )}
 
     </View>
   );
