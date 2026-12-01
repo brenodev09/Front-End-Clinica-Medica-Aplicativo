@@ -23,7 +23,7 @@ import {
   User,
 } from "lucide-react-native";
 
-import { api } from "../../services/api.js";
+import { listarMedicosPorEspecialidade } from "../../services/medicos";
 import { obterIconeEspecialidade } from "../../utils/iconsEspecialidades.js";
 import styles from "../../styles/user/especialidade.js";
 
@@ -33,28 +33,6 @@ const FILTROS = [
   { id: "hoje", label: "Hoje" },
   { id: "semana", label: "Esta semana" },
 ];
-
-// monta a URL completa da foto (a API pode devolver só o caminho)
-const urlImagem = (caminho) => {
-  if (!caminho) return null;
-  if (caminho.startsWith("http")) return caminho;
-
-  return `${api.defaults.baseURL}${caminho}`;
-};
-
-// transforma o retorno da API no formato usado pelo card
-const converterMedico = (medico) => ({
-  id: medico.id,
-  nome: medico.nome,
-  especialidade: medico.especialidade,
-  crm: `${medico.crm}-${medico.uf_crm}`,
-  foto: urlImagem(medico.foto),
-  disponivel: medico.proximo_horario !== null,
-  proximoHorario: medico.proximo_horario
-    ? medico.proximo_horario.slice(11, 16)
-    : null,
-  diasAteConsulta: medico.dias_ate_consulta,
-});
 
 function formatarProximaConsulta(medico) {
   if (!medico.disponivel || !medico.proximoHorario) {
@@ -213,11 +191,8 @@ export default function MedicosEspecialidade({ navigation, route }) {
         setCarregando(true);
         setErro(false);
 
-        const { data } = await api.get(
-          `/medicos/especialidade/${especialidade.id}`
-        );
-
-        if (ativo) setMedicos(data.map(converterMedico));
+        const lista = await listarMedicosPorEspecialidade(especialidade.id);
+        if (ativo) setMedicos(lista);
       } catch (error) {
         console.error(error);
         if (ativo) setErro(true);

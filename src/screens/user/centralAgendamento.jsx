@@ -26,6 +26,7 @@ import {
 
 import { useEspecialidadesAtivas } from "../../hooks/useEspecialidadesAtivas";
 import ModalEspecialidades from "../../components/ModalEspecialidades";
+import SelecionarMedicoModal from "../../components/SelecionarMedicoModal/SelecionarMedicoModal";
 import { api } from "../../services/api";
 import { obterIconeEspecialidade } from "../../utils/iconsEspecialidades";
 import styles, { cores } from "../../styles/user/centralAgendamento";
@@ -322,6 +323,7 @@ function EstadoVazioHorarios() {
 export default function CentralAgendamento({ navigation }) {
   const { especialidades, catalogo, carregando, erro } = useEspecialidadesAtivas();
   const [modalEspecialidadesAberto, setModalEspecialidadesAberto] = useState(false);
+  const [modalMedicosAberto, setModalMedicosAberto] = useState(false);
   const [busca, setBusca] = useState("");
   const [filtroDia, setFiltroDia] = useState("todos");
   // Um horário selecionado por médico: { [idDoMedico]: "14:30" }
@@ -340,6 +342,14 @@ export default function CentralAgendamento({ navigation }) {
   };
 
   const abrirListaEspecialidades = () => setModalEspecialidadesAberto(true);
+  const acoesAgendamento = {
+    especialidade: abrirListaEspecialidades,
+    medico: () => setModalMedicosAberto(true),
+  };
+
+  const agendarComMedico = (medico, especialidade) => {
+    navigation.navigate("AgendarConsulta", { medico, especialidade });
+  };
 
   const abrirMedicosEspecialidade = ({ id, nome, descricao, imagem }) => {
     navigation.navigate("MedicosEspecialidade", {
@@ -409,7 +419,7 @@ export default function CentralAgendamento({ navigation }) {
               <CartaoOpcao
                 key={item.chave}
                 item={item}
-                onPress={item.chave === "especialidade" ? abrirListaEspecialidades : undefined}
+                onPress={acoesAgendamento[item.chave]}
               />
             ))}
           </View>
@@ -494,6 +504,15 @@ export default function CentralAgendamento({ navigation }) {
           erro={erro}
           onFechar={() => setModalEspecialidadesAberto(false)}
           onSelecionar={abrirMedicosEspecialidade}
+        />
+      )}
+      {modalMedicosAberto && (
+        <SelecionarMedicoModal
+          especialidades={especialidades}
+          carregandoEspecialidades={carregando}
+          erroEspecialidades={erro}
+          onFechar={() => setModalMedicosAberto(false)}
+          onSelecionar={agendarComMedico}
         />
       )}
     </SafeAreaView>
