@@ -184,7 +184,12 @@ export default function Home() {
               Agende consultas com especialistas em poucos toques.
             </Text>
 
-            <TouchableOpacity style={styles.heroButton} activeOpacity={0.85}>
+            <TouchableOpacity
+              style={styles.heroButton}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              onPress={() => navigation.getParent()?.navigate("CentralAgendamento")}
+            >
               <Text style={styles.heroButtonText}>Agendar consulta</Text>
               <View style={styles.heroButtonIcon}>
                 <ArrowRight size={14} color="#FFFFFF" strokeWidth={2.5} />

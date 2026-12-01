@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import AppTabsPaciente from "../navigation/appTabsPacientes"
 import MedicosEspecialidade from "../screens/user/especialidade"
 import AgendarConsulta from "../screens/user/agendamentoConsulta"
+import CentralAgendamento from "../screens/user/centralAgendamento"
 import EditarConsulta from "../screens/user/editarConsulta"
 import MinhasSolicitacoes from "../screens/user/minhasSolicitacoes"
 
@@ -21,6 +22,11 @@ export default function PacienteStack() {
             <Stack.Screen
                 name="MedicosEspecialidade"
                 component={MedicosEspecialidade}
+            />
+
+            <Stack.Screen
+                name="CentralAgendamento"
+                component={CentralAgendamento}
             />
 
             <Stack.Screen
