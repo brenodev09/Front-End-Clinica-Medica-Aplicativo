@@ -160,10 +160,7 @@ export default function Login({ navigation }) {
 
             if (!resultado.sucesso) {
                 setErroGeral(resultado.mensagem);
-                return;
             }
-
-            navigation.replace("AppTabs")
         } catch (error) {
             console.error(error);
             setErroGeral('Ocorreu um erro inesperado. Tente novamente.');

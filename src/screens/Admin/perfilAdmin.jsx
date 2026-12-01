@@ -6,6 +6,7 @@ import {
     ScrollView,
     Pressable,
     StatusBar,
+    ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -71,7 +72,6 @@ function SecaoMenu({ titulo, itens }) {
  *  - onEditarPerfil, onSeguranca, onNotificacoes, onSobre, onSair
  */
 export default function PerfilAdmin({
-    navigation,
     onEditarPerfil,
     onSeguranca,
     onNotificacoes,
@@ -105,8 +105,6 @@ export default function PerfilAdmin({
             setCarregandoLogout(true);
 
             await logout();
-
-            navigation.navigate('Login')
         } catch (error) {
             console.error("Erro ao sair da conta:", error);
 
