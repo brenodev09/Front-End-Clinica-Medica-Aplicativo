@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useNavigation } from "@react-navigation/native";
 import { styles, cores } from '../../styles/user/perfil';
+import { useProximaConsulta } from '../../hooks/useProximaConsulta';
 import { useAuth } from "../../context/authContext"
 import { OPCOES_SEXO, mascaraTelefone, isoParaBr } from '../../utils/formularios';
 
@@ -55,6 +56,7 @@ export default function PerfilScreen() {
 
   const { usuario, logout, atualizarFoto, desativarConta } = useAuth()
   const navigation = useNavigation()
+  const { consulta, mensagem, carregando } = useProximaConsulta();
 
   const [carregandoLogout, setCarregandoLogout] = useState(false);
   const [erroLogout, setErroLogout] = useState(null);
@@ -227,39 +229,47 @@ export default function PerfilScreen() {
         <View style={styles.consultaCard}>
           <View style={styles.consultaTopo}>
             <Text style={styles.consultaTitulo}>Próxima consulta</Text>
-            <View style={styles.statusChip}>
-              <View style={styles.statusPonto} />
-              <Text style={styles.statusTexto}>Confirmada</Text>
-            </View>
+            {consulta && (
+              <View style={[styles.statusChip, consulta.fundoStatus]}>
+                <View style={[styles.statusPonto, consulta.pontoStatus]} />
+                <Text style={[styles.statusTexto, consulta.textoStatus]}>{consulta.rotulo}</Text>
+              </View>
+            )}
           </View>
 
+          {consulta ? (<>
           <View style={styles.consultaCorpo}>
             <View style={styles.dataBloco}>
-              <Text style={styles.dataDia}>12</Text>
-              <Text style={styles.dataMes}>OUT</Text>
+              <Text style={styles.dataDia}>{consulta.dia}</Text>
+              <Text style={styles.dataMes}>{consulta.mes.toUpperCase()}</Text>
             </View>
 
             <View style={styles.consultaDetalhes}>
-              <Text style={styles.medicoNome}>Dr. Rafael Almeida</Text>
-              <Text style={styles.medicoEspecialidade}>Cardiologia</Text>
+              <Text style={styles.medicoNome}>{consulta.nome_medico}</Text>
+              <Text style={styles.medicoEspecialidade}>{consulta.especialidade}</Text>
 
               <View style={styles.consultaMeta}>
                 <Ionicons name="time-outline" size={15} color={cores.azul} />
-                <Text style={styles.consultaMetaTexto}>14:30</Text>
-                <Ionicons name="location-outline" size={15} color={cores.azul} />
-                <Text style={styles.consultaMetaTexto}>Sala 204</Text>
+                <Text style={styles.consultaMetaTexto}>{consulta.horario}</Text>
               </View>
             </View>
           </View>
 
           <View style={styles.consultaAcoes}>
-            <TouchableOpacity style={styles.botaoPrimario} activeOpacity={0.85}>
+            <TouchableOpacity style={styles.botaoPrimario} activeOpacity={0.85}
+              onPress={() => navigation.navigate('MinhasConsultas', { abrirProximas: true })}>
               <Text style={styles.botaoPrimarioTexto}>Ver detalhes</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.botaoSecundario} activeOpacity={0.85}>
+            <TouchableOpacity style={styles.botaoSecundario} activeOpacity={0.85}
+              onPress={() => navigation.navigate('MinhasConsultas', { abrirProximas: true, reagendarId: consulta.id })}>
               <Text style={styles.botaoSecundarioTexto}>Reagendar</Text>
             </TouchableOpacity>
           </View>
+          </>) : carregando ? (
+            <ActivityIndicator size="small" color={cores.azul} accessibilityLabel="Carregando próxima consulta" />
+          ) : (
+            <Text style={styles.consultaMetaTexto}>{mensagem}</Text>
+          )}
         </View>
 
         {/* ---------- Informações pessoais ---------- */}

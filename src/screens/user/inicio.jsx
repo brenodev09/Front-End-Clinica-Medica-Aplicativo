@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from "../../context/authContext.jsx"
+import { useProximaConsulta } from '../../hooks/useProximaConsulta';
 import { api } from '../../services/api.js';
 import { obterIconeEspecialidade } from "../../utils/iconsEspecialidades.js"
 import {
@@ -41,8 +42,6 @@ const IMAGES = {
   user: 'https://i.pravatar.cc/200?img=47',
   heroDoctor:
     'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=600&q=80',
-  nextDoctor:
-    'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=300&q=80',
 };
 
 const urlImagem = (caminho) => (caminho ? `${api.defaults.baseURL}${caminho}` : null);
@@ -105,6 +104,7 @@ export default function Home() {
   const navigation = useNavigation();
 
   const { usuario } = useAuth()
+  const { consulta, mensagem, carregando } = useProximaConsulta();
 
   const [especialidades, setEspecialidades] = useState([]);
   const [carregandoEsp, setCarregandoEsp] = useState(true);
@@ -282,25 +282,29 @@ export default function Home() {
         {/* ---------- Próxima consulta ---------- */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Próxima consulta</Text>
-          <Text style={styles.sectionLink}>Ver todas</Text>
+          <TouchableOpacity onPress={() => navigation.navigate("MinhasConsultas", { abrirProximas: true })} accessibilityRole="button">
+            <Text style={styles.sectionLink}>Ver todas</Text>
+          </TouchableOpacity>
         </View>
 
         <View style={styles.appointmentCard}>
+          {consulta ? (<>
+
           <View style={styles.appointmentTop}>
             <RemoteImage
-              uri={IMAGES.nextDoctor}
+              uri={urlImagem(consulta.foto_medico)}
               style={styles.doctorPhoto}
               iconSize={24}
             />
 
             <View style={styles.doctorInfo}>
-              <Text style={styles.doctorName}>Dr. Carlos Mendes</Text>
-              <Text style={styles.doctorSpecialty}>Cardiologista</Text>
+              <Text style={styles.doctorName}>{consulta.nome_medico}</Text>
+              <Text style={styles.doctorSpecialty}>{consulta.especialidade}</Text>
             </View>
 
-            <View style={styles.statusBadge}>
-              <View style={styles.statusDot} />
-              <Text style={styles.statusText}>Confirmada</Text>
+            <View style={[styles.statusBadge, consulta.fundoStatus]}>
+              <View style={[styles.statusDot, consulta.pontoStatus]} />
+              <Text style={[styles.statusText, consulta.textoStatus]}>{consulta.rotulo}</Text>
             </View>
           </View>
 
@@ -313,7 +317,7 @@ export default function Home() {
               </View>
               <View>
                 <Text style={styles.metaLabel}>Data</Text>
-                <Text style={styles.metaValue}>Ter, 06 Out</Text>
+                <Text style={styles.metaValue}>{consulta.dataFormatada}</Text>
               </View>
             </View>
 
@@ -323,7 +327,7 @@ export default function Home() {
               </View>
               <View>
                 <Text style={styles.metaLabel}>Horário</Text>
-                <Text style={styles.metaValue}>09:30</Text>
+                <Text style={styles.metaValue}>{consulta.horario}</Text>
               </View>
             </View>
 
@@ -331,6 +335,11 @@ export default function Home() {
               <ChevronRight size={18} color={BLUE} strokeWidth={2.5} />
             </View>
           </View>
+          </>) : carregando ? (
+            <ActivityIndicator size="small" color={BLUE} accessibilityLabel="Carregando próxima consulta" />
+          ) : (
+            <Text style={styles.metaValue}>{mensagem}</Text>
+          )}
         </View>
 
         {/* ---------- Campanhas e dicas ---------- */}
