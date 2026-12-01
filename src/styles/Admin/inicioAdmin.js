@@ -269,6 +269,10 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 16,
     ...sombraSuave,
   },
+  listaEstado: {
+    paddingVertical: 14,
+    gap: 8,
+  },
   item: {
     flexDirection: 'row',
     alignItems: 'center',

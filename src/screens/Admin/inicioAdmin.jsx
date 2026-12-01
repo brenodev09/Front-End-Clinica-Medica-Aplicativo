@@ -1,6 +1,7 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
+  ActivityIndicator,
   View,
   Text,
   ScrollView,
@@ -21,6 +22,7 @@ import {
 
 import { useAuth } from '../../context/authContext';
 import { useDashboard } from '../../context/DashboardContext';
+import { api } from '../../services/api';
 import { styles, cores } from '../../styles/Admin/inicioAdmin';
 
 const INDICADORES = [
@@ -37,19 +39,10 @@ const ATALHOS = [
   { id: 'relatorios', icone: BarChart3, rotulo: 'Relatórios', rota: 'Relatorios' },
 ];
 
-const PROXIMAS_CONSULTAS = [
-  { id: '1', horario: '08:30', paciente: 'Mariana Souza', medico: 'Dr. Rafael Almeida', status: 'confirmada' },
-  { id: '2', horario: '09:15', paciente: 'João Pereira', medico: 'Dra. Helena Costa', status: 'andamento' },
-  { id: '3', horario: '10:00', paciente: 'Beatriz Lima', medico: 'Dr. Rafael Almeida', status: 'pendente' },
-  { id: '4', horario: '10:45', paciente: 'Carlos Nogueira', medico: 'Dr. Marcos Tavares', status: 'confirmada' },
-  { id: '5', horario: '11:30', paciente: 'Ana Clara Ribeiro', medico: 'Dra. Helena Costa', status: 'pendente' },
-];
-
 /* ---------- Cores de cada status e de cada tom de indicador ---------- */
 const STATUS = {
-  confirmada: { rotulo: 'Confirmada', cor: cores.verde, fundo: cores.verdeFundo },
+  agendado: { rotulo: 'Confirmada', cor: cores.verde, fundo: cores.verdeFundo },
   pendente: { rotulo: 'Pendente', cor: cores.ambar, fundo: cores.ambarFundo },
-  andamento: { rotulo: 'Em andamento', cor: cores.azul, fundo: cores.azulClaro },
 };
 
 const TONS = {
@@ -145,8 +138,8 @@ function ConsultaItem({ consulta, ultimo, aoPressionar }) {
       <View style={[styles.itemLinha, { backgroundColor: status.cor }]} />
 
       <View style={styles.itemTextos}>
-        <Text style={styles.itemPaciente} numberOfLines={1}>{consulta.paciente}</Text>
-        <Text style={styles.itemMedico} numberOfLines={1}>{consulta.medico}</Text>
+        <Text style={styles.itemPaciente} numberOfLines={1}>{consulta.nome_paciente}</Text>
+        <Text style={styles.itemMedico} numberOfLines={1}>{consulta.nome_medico}</Text>
       </View>
 
       <View style={[styles.status, { backgroundColor: status.fundo }]}>
@@ -162,6 +155,54 @@ export default function HomeAdmin({ navigation }) {
   const { indicadores, temIndicadores, loading, error, atualizarDashboard } = useDashboard();
   const nomeAdmin = usuario?.nome?.trim() || 'Administrador';
   const placeholder = loading ? '…' : '—';
+
+  const [proximasConsultas, setProximasConsultas] = useState(null);
+  const [carregandoConsultas, setCarregandoConsultas] = useState(true);
+  const [erroConsultas, setErroConsultas] = useState(null);
+  const requisicaoConsultas = useRef(null);
+
+  const buscarProximasConsultas = useCallback(async () => {
+    if (requisicaoConsultas.current) return;
+
+    const controlador = new AbortController();
+    const { signal } = controlador;
+    requisicaoConsultas.current = controlador;
+    setCarregandoConsultas(true);
+    setErroConsultas(null);
+
+    try {
+      const { data } = await api.get('/agendamentos', {
+        params: { proximos_hoje: 'true' },
+        signal,
+      });
+      if (signal.aborted) return;
+
+      if (!Array.isArray(data) || !data.every((consulta) =>
+        typeof consulta?.horario === 'string' && Object.hasOwn(STATUS, consulta.status)
+      )) {
+        throw new Error('Resposta inesperada do servidor.');
+      }
+
+      setProximasConsultas(data);
+    } catch {
+      if (!signal.aborted) {
+        setErroConsultas('Não foi possível carregar as próximas consultas.');
+      }
+    } finally {
+      if (!signal.aborted) {
+        requisicaoConsultas.current = null;
+        setCarregandoConsultas(false);
+      }
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    buscarProximasConsultas();
+    return () => {
+      requisicaoConsultas.current?.abort();
+      requisicaoConsultas.current = null;
+    };
+  }, [buscarProximasConsultas]));
 
   useFocusEffect(useCallback(() => {
     atualizarDashboard();
@@ -274,14 +315,37 @@ export default function HomeAdmin({ navigation }) {
           />
 
           <View style={styles.lista}>
-            {PROXIMAS_CONSULTAS.map((consulta, index) => (
+            {proximasConsultas?.map((consulta, index) => (
               <ConsultaItem
                 key={consulta.id}
                 consulta={consulta}
-                ultimo={index === PROXIMAS_CONSULTAS.length - 1}
+                ultimo={index === proximasConsultas.length - 1 && !erroConsultas}
                 aoPressionar={() => abrirTela('DetalheConsulta', { id: consulta.id })}
               />
             ))}
+
+            {carregandoConsultas && proximasConsultas === null ? (
+              <View style={styles.listaEstado}>
+                <ActivityIndicator size="small" color={cores.azul} accessibilityLabel="Carregando próximas consultas" />
+              </View>
+            ) : null}
+
+            {proximasConsultas?.length === 0 && !erroConsultas ? (
+              <View style={styles.listaEstado}>
+                <Text style={styles.secaoDetalhe}>Não há mais consultas agendadas para hoje.</Text>
+              </View>
+            ) : null}
+
+            {erroConsultas ? (
+              <View style={styles.listaEstado}>
+                <Text style={styles.secaoDetalhe} accessibilityRole="alert" accessibilityLiveRegion="polite">
+                  {erroConsultas}
+                </Text>
+                <TouchableOpacity accessibilityRole="button" onPress={buscarProximasConsultas}>
+                  <Text style={styles.secaoLink}>Tentar novamente</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
           </View>
         </View>
       </ScrollView>
