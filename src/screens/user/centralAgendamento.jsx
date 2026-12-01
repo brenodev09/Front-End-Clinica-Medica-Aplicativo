@@ -7,6 +7,7 @@ import {
   Pressable,
   Image,
   StatusBar,
+  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -20,16 +21,12 @@ import {
   CalendarDays,
   CalendarCheck,
   HeartPulse,
-  Sparkles,
-  Bone,
-  Brain,
-  Baby,
-  Eye,
-  Flower2,
   Clock,
 } from "lucide-react-native";
 
-// Ajuste o caminho conforme a pasta onde você colocar o arquivo de estilos.
+import { useEspecialidadesAtivas } from "../../hooks/useEspecialidadesAtivas";
+import { api } from "../../services/api";
+import { obterIconeEspecialidade } from "../../utils/iconsEspecialidades";
 import styles, { cores } from "../../styles/user/centralAgendamento";
 
 /* ------------------------------------------------------------------ */
@@ -54,16 +51,6 @@ const FORMAS_DE_AGENDAR = [
     descricao: "Veja os próximos horários livres",
     Icone: CalendarClock,
   },
-];
-
-const ESPECIALIDADES_MOCK = [
-  { id: 1, nome: "Cardiologia", Icone: HeartPulse },
-  { id: 2, nome: "Dermatologia", Icone: Sparkles },
-  { id: 3, nome: "Ortopedia", Icone: Bone },
-  { id: 4, nome: "Neurologia", Icone: Brain },
-  { id: 5, nome: "Pediatria", Icone: Baby },
-  { id: 6, nome: "Oftalmologia", Icone: Eye },
-  { id: 7, nome: "Ginecologia", Icone: Flower2 },
 ];
 
 // "dia" é a quantidade de dias a partir de hoje
@@ -224,7 +211,10 @@ function CartaoOpcao({ item, onPress }) {
 }
 
 function ItemEspecialidade({ item, onPress }) {
-  const Icone = item.Icone;
+  const imagem = item.imagem ? api.getUri({ url: item.imagem }) : null;
+  const [imagemComErro, setImagemComErro] = useState(null);
+  const Icone = obterIconeEspecialidade(item.nome) || Stethoscope;
+
   return (
     <Pressionavel
       style={styles.especialidade}
@@ -233,7 +223,15 @@ function ItemEspecialidade({ item, onPress }) {
       accessibilityLabel={item.nome}
     >
       <View style={styles.especialidadeIcone}>
-        <Icone size={26} color={cores.primaria} strokeWidth={2} />
+        {imagem && imagem !== imagemComErro ? (
+          <Image
+            source={{ uri: imagem }}
+            style={styles.especialidadeImagem}
+            onError={() => setImagemComErro(imagem)}
+          />
+        ) : (
+          <Icone size={26} color={cores.primaria} strokeWidth={2} />
+        )}
       </View>
       <Text style={styles.especialidadeNome} numberOfLines={1}>
         {item.nome}
@@ -321,6 +319,7 @@ function EstadoVazioHorarios() {
 /* Tela                                                                */
 /* ------------------------------------------------------------------ */
 export default function CentralAgendamento({ navigation }) {
+  const { especialidades, carregando, erro } = useEspecialidadesAtivas();
   const [busca, setBusca] = useState("");
   const [filtroDia, setFiltroDia] = useState("todos");
   // Um horário selecionado por médico: { [idDoMedico]: "14:30" }
@@ -336,6 +335,18 @@ export default function CentralAgendamento({ navigation }) {
 
   const voltar = () => {
     if (navigation?.canGoBack?.()) navigation.goBack();
+  };
+
+  const abrirListaEspecialidades = () =>
+    navigation.popTo("AppTabsPaciente", {
+      screen: "Inicio",
+      params: { abrirEspecialidades: true },
+    });
+
+  const abrirMedicosEspecialidade = ({ id, nome, descricao, imagem }) => {
+    navigation.navigate("MedicosEspecialidade", {
+      especialidade: { id, nome, descricao, imagem },
+    });
   };
 
   return (
@@ -397,23 +408,43 @@ export default function CentralAgendamento({ navigation }) {
           <TituloSecao titulo="Como deseja agendar?" />
           <View style={styles.opcoes}>
             {FORMAS_DE_AGENDAR.map((item) => (
-              <CartaoOpcao key={item.chave} item={item} onPress={() => {}} />
+              <CartaoOpcao
+                key={item.chave}
+                item={item}
+                onPress={item.chave === "especialidade" ? abrirListaEspecialidades : undefined}
+              />
             ))}
           </View>
 
           {/* Especialidades */}
-          <TituloSecao titulo="Especialidades" acao="Ver todas" onAcao={() => {}} />
+          <TituloSecao titulo="Especialidades" acao="Ver todas" onAcao={abrirListaEspecialidades} />
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.especialidadesConteudo}
-        >
-          {ESPECIALIDADES_MOCK.map((item) => (
-            <ItemEspecialidade key={item.id} item={item} onPress={() => {}} />
-          ))}
-        </ScrollView>
+        {carregando ? (
+          <ActivityIndicator color={cores.primaria} accessibilityLabel="Carregando especialidades" />
+        ) : erro || especialidades.length === 0 ? (
+          <View style={styles.limitador}>
+            <Text style={styles.especialidadesEstado} accessibilityLiveRegion="polite">
+              {erro
+                ? "Não foi possível carregar as especialidades."
+                : "Nenhuma especialidade disponível no momento."}
+            </Text>
+          </View>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.especialidadesConteudo}
+          >
+            {especialidades.map((item) => (
+              <ItemEspecialidade
+                key={item.id}
+                item={item}
+                onPress={() => abrirMedicosEspecialidade(item)}
+              />
+            ))}
+          </ScrollView>
+        )}
 
         <View style={styles.limitador}>
           {/* Próximos horários */}

@@ -56,6 +56,8 @@ export default StyleSheet.create({
   especialidadesConteudo: { paddingHorizontal: 20, gap: 8 },
   especialidade: { ...centralizado, ...cartao, width: 104, paddingHorizontal: 6, gap: 8 },
   especialidadeIcone: { ...centralizado, backgroundColor: azulClaro, width: 42, height: 42, borderRadius: 12 },
+  especialidadeImagem: { width: "100%", height: "100%", borderRadius: 12 },
+  especialidadesEstado: { color: cores.textoSuave, paddingVertical: 8 },
   especialidadeNome: { color: cores.texto, fontSize: 12, fontWeight: "600" },
   chipsConteudo: { paddingHorizontal: 20, gap: 8, paddingBottom: 12 },
   chip: { backgroundColor: branco, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 13 },

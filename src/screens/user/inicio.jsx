@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { useNavigation } from "@react-navigation/native";
 import {
   View,
@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from "../../context/authContext.jsx"
 import { useProximaConsulta } from '../../hooks/useProximaConsulta';
+import { useEspecialidadesAtivas } from '../../hooks/useEspecialidadesAtivas';
 import { api } from '../../services/api.js';
 import { obterIconeEspecialidade } from "../../utils/iconsEspecialidades.js"
 import {
@@ -98,7 +99,7 @@ function RemoteImage({ uri, style, fallbackStyle, iconSize = 28 }) {
   );
 }
 
-export default function Home() {
+export default function Home({ route }) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
 
@@ -107,36 +108,23 @@ export default function Home() {
   const fotoPerfil = usuario?.foto_perfil;
   const { consulta, mensagem, carregando } = useProximaConsulta();
 
-  const [especialidades, setEspecialidades] = useState([]);
-  const [carregandoEsp, setCarregandoEsp] = useState(true);
-  const [erroEsp, setErroEsp] = useState(false);
+  const {
+    especialidades,
+    carregando: carregandoEsp,
+    erro: erroEsp,
+  } = useEspecialidadesAtivas();
   const [especialidadeSelecionada, setEspecialidadeSelecionada] = useState(null);
+  const scrollRef = useRef(null);
+  const [posicaoEspecialidades, setPosicaoEspecialidades] = useState(null);
+  const abrirEspecialidades = route.params?.abrirEspecialidades;
 
-  // recarrega sempre que a tela ganha foco (ex.: admin cadastrou uma nova)
   useFocusEffect(
     useCallback(() => {
-      let ativo = true;
+      if (!abrirEspecialidades || posicaoEspecialidades === null) return;
 
-      const carregar = async () => {
-        try {
-          setErroEsp(false);
-          const { data } = await api.get('/especialidades');
-
-          if (ativo) {
-            setEspecialidades(data.filter((e) => e.ativo === 1 || e.ativo === true));
-          }
-        } catch (error) {
-          console.error(error);
-          if (ativo) setErroEsp(true);
-        } finally {
-          if (ativo) setCarregandoEsp(false);
-        }
-      };
-
-      carregar();
-
-      return () => { ativo = false; };
-    }, [])
+      scrollRef.current?.scrollTo({ y: posicaoEspecialidades, animated: false });
+      navigation.setParams({ abrirEspecialidades: undefined });
+    }, [abrirEspecialidades, navigation, posicaoEspecialidades])
   );
 
 
@@ -145,6 +133,7 @@ export default function Home() {
       <StatusBar barStyle="dark-content" backgroundColor="#F3F6FB" />
 
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
@@ -215,7 +204,10 @@ export default function Home() {
         </LinearGradient>
 
         {/* ---------- Especialidades ---------- */}
-        <View style={styles.sectionHeader}>
+        <View
+          style={styles.sectionHeader}
+          onLayout={({ nativeEvent }) => setPosicaoEspecialidades(nativeEvent.layout.y)}
+        >
           <Text style={styles.sectionTitle}>Especialidades</Text>
           <Text style={styles.sectionLink}>Ver todas</Text>
         </View>
