@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 
-import { prepararFotoMedico } from '../services/medicos';
+import { prepararFotoPerfil } from '../utils/fotoPerfil';
 
 function Avatar({ uri }) {
   const [indisponivel, setIndisponivel] = useState(false);
@@ -63,7 +63,7 @@ export default function FotoPerfilMedico({
       asset = resultado.assets[0];
       if (selecao.current !== tentativa) return;
       onProcessando(true);
-      const foto = await prepararFotoMedico(asset);
+      const foto = await prepararFotoPerfil(asset);
       if (selecao.current !== tentativa) return;
       onFotoNova(foto);
       asset = null; // A prévia é liberada ao trocar a foto ou sair da tela.

@@ -1,8 +1,8 @@
+import FotoPerfilConta from "../../components/FotoPerfilConta";
 import { useEffect, React, useState } from 'react';
 import {
     View,
     Text,
-    Image,
     ScrollView,
     Pressable,
     StatusBar,
@@ -134,13 +134,13 @@ export default function PerfilAdmin({
 
                     {/* ---------- Identificação ---------- */}
                     <View style={styles.identity}>
-                        {foto ? (
-                            <Image source={{ uri: foto }} style={styles.avatarImage} />
-                        ) : (
-                            <View style={styles.avatar}>
-                                <Text style={styles.avatarText}>{obterIniciais(nome)}</Text>
-                            </View>
-                        )}
+                        <FotoPerfilConta
+                            foto={foto}
+                            iniciais={obterIniciais(nome)}
+                            avatarStyle={styles.avatar}
+                            imagemStyle={styles.avatarImage}
+                            iniciaisStyle={styles.avatarText}
+                        />
 
                         <Text style={styles.name} numberOfLines={1}>
                             {nome}

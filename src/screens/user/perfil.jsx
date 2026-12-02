@@ -1,8 +1,8 @@
+import FotoPerfilConta from "../../components/FotoPerfilConta";
 import React, { useState } from 'react';
 import {
   View,
   Text,
-  Image,
   ScrollView,
   TouchableOpacity,
   StatusBar,
@@ -12,7 +12,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
 import { useNavigation } from "@react-navigation/native";
 import { styles, cores } from '../../styles/user/perfil';
 import { useProximaConsulta } from '../../hooks/useProximaConsulta';
@@ -54,13 +53,12 @@ const cpfOculto = (cpf) =>
 
 export default function PerfilScreen() {
 
-  const { usuario, logout, atualizarFoto, desativarConta } = useAuth()
+  const { usuario, logout, desativarConta } = useAuth()
   const navigation = useNavigation()
   const { consulta, mensagem, carregando } = useProximaConsulta();
 
   const [carregandoLogout, setCarregandoLogout] = useState(false);
   const [erroLogout, setErroLogout] = useState(null);
-  const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
 
   /* ---------- Dados do usuário que vêm do banco ---------- */
@@ -89,25 +87,6 @@ export default function PerfilScreen() {
     { id: 'sexo', icone: 'male-female-outline', rotulo: 'Sexo', valor: sexoTexto || 'Não informado' },
   ];
 
-  /* ---------- Foto de perfil ---------- */
-  async function escolherFoto() {
-    const resultado = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-    });
-
-    if (resultado.canceled) return;
-
-    setEnviandoFoto(true);
-    const resposta = await atualizarFoto(resultado.assets[0]);
-    setEnviandoFoto(false);
-
-    if (!resposta.sucesso) {
-      Alert.alert("Erro", resposta.mensagem);
-    }
-  }
 
   /* ---------- Sair e excluir conta ---------- */
   async function sairConta() {
@@ -176,30 +155,14 @@ export default function PerfilScreen() {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.avatarAnel}>
-            {usuario?.foto_perfil ? (
-              <Image source={{ uri: usuario.foto_perfil }} style={styles.avatar} />
-            ) : (
-              <View style={[styles.avatar, { alignItems: 'center', justifyContent: 'center' }]}>
-                <Text style={{ fontSize: 34, fontWeight: '700', color: cores.azul }}>
-                  {iniciais}
-                </Text>
-              </View>
-            )}
-
-            <TouchableOpacity
-              style={styles.avatarCamera}
-              onPress={escolherFoto}
-              disabled={enviandoFoto}
-              activeOpacity={0.8}
-            >
-              {enviandoFoto ? (
-                <ActivityIndicator size="small" color={cores.azul} />
-              ) : (
-                <Ionicons name="camera" size={15} color={cores.azul} />
-              )}
-            </TouchableOpacity>
-          </View>
+          <FotoPerfilConta
+            foto={usuario?.foto_perfil}
+            iniciais={iniciais}
+            molduraStyle={styles.avatarAnel}
+            avatarStyle={styles.avatar}
+            iniciaisStyle={{ fontSize: 34, fontWeight: "700", color: cores.azul }}
+            cameraStyle={styles.avatarCamera}
+          />
 
           <Text style={styles.nome}>{usuario?.nome || "Visitante"}</Text>
 

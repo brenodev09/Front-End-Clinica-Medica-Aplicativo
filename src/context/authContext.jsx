@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import {
     createContext,
     useContext,
@@ -275,27 +276,18 @@ export function AuthProvider({ children }) {
     }
 
 
-    // Envia a foto escolhida na galeria (imagem = asset do expo-image-picker)
-    async function atualizarFoto(imagem) {
-
+    async function atualizarFoto(foto) {
         try {
-
             const formData = new FormData();
-
-            formData.append("foto", {
-                uri: imagem.uri,
-                name: imagem.fileName || "foto.jpg",
-                type: imagem.mimeType || "image/jpeg"
-            });
+            if (Platform.OS === "web") {
+                formData.append("foto", foto.arquivo, foto.nome);
+            } else {
+                formData.append("foto", foto.arquivo);
+            }
 
             const resposta = await api.put(
-                `/usuarios/${usuario.id}/foto`,
-                formData,
-                {
-                    headers: {
-                        "Content-Type": "multipart/form-data"
-                    }
-                }
+                "/usuarios/" + usuario.id + "/foto",
+                formData
             );
 
             const usuarioAtualizado = await guardarUsuario(resposta.data);
