@@ -1,3 +1,4 @@
+import AvatarMedicoPaciente from "../../components/AvatarMedicoPaciente";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
@@ -309,7 +310,9 @@ export default function EditarConsulta({ navigation, route }) {
               </View>
               <View style={styles.cardConsulta}>
                 <View style={styles.medicoLinha}>
-                  <View style={styles.avatar}><Text style={styles.avatarTexto}>{iniciais}</Text></View>
+                  <AvatarMedicoPaciente foto={consulta.foto ?? consulta.foto_medico} style={styles.avatar}>
+                    <Text style={styles.avatarTexto}>{iniciais}</Text>
+                  </AvatarMedicoPaciente>
                   <View style={styles.flex}>
                     <Text style={styles.medicoNome}>{nome}</Text>
                     <Text style={styles.medicoEspecialidade}>{consulta.especialidade || "Especialidade não informada"}</Text>

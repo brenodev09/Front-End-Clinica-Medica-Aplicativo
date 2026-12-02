@@ -1,3 +1,4 @@
+import AvatarMedicoPaciente from "../../components/AvatarMedicoPaciente";
 
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import {
@@ -70,6 +71,7 @@ const adaptarConsulta = (item) => {
     status: item.status,
     motivo: item.motivo_consulta,
     iniciais,
+    foto: item.foto_medico,
     corAvatar: "#DBEAFE",
   };
 };
@@ -139,9 +141,9 @@ function ConsultaCard({ consulta, solicitacao, mostrarAcoes, onEditar, onCancela
       </View>
 
       <View style={styles.cardConteudo}>
-        <View style={[styles.avatar, { backgroundColor: consulta.corAvatar }]}>
+        <AvatarMedicoPaciente foto={consulta.foto} style={[styles.avatar, { backgroundColor: consulta.corAvatar }]}>
           <Text style={styles.avatarTexto}>{consulta.iniciais}</Text>
-        </View>
+        </AvatarMedicoPaciente>
 
         <View style={styles.medicoInformacoes}>
           <Text style={styles.medicoNome}>{consulta.medico}</Text>

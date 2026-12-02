@@ -3,6 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator,
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowLeft, ArrowRight, CalendarDays, ClipboardCheck, CheckCircle2, Clock3, CircleCheck } from "lucide-react-native";
 import { api } from "../../services/api";
+import { urlFotoMedico } from "../../services/medicos";
 import styles from "../../styles/user/agendamentoConsulta.js";
 import SelecionarHorarioStep from "../../components/Agendamento/selecionarHorarioStep";
 import ConfirmarAgendamentoStep from "../../components/Agendamento/confirmarAgendamentoStep";
@@ -51,7 +52,7 @@ export default function AgendamentoConsulta({ navigation, route }) {
       (typeof medicoRecebido?.especialidade === "string" ? medicoRecebido.especialidade : null) ??
       especialidadeRecebida?.nome ?? "Especialidade",
     crm: medicoRecebido?.crm ?? "",
-    foto: medicoRecebido?.foto ?? medicoRecebido?.foto_perfil ?? null,
+    foto: urlFotoMedico(medicoRecebido?.foto_perfil ?? medicoRecebido?.foto),
   }), [medicoRecebido, especialidadeRecebida]);
 
   const { dataInicial, horarioInicial } = route?.params ?? {};

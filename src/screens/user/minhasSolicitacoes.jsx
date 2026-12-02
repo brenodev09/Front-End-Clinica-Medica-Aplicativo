@@ -1,3 +1,4 @@
+import AvatarMedicoPaciente from "../../components/AvatarMedicoPaciente";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
@@ -152,6 +153,7 @@ function adaptarSolicitacao(item) {
     tipo: item.tipo,
     status: item.status,
     medico: item.nome_medico,
+    foto: item.foto_medico,
     especialidade: item.especialidade,
     consultaOriginal: separarDataHora(item.data_hora_inicio_original),
     consultaAtual: separarDataHora(item.data_hora_inicio),
@@ -263,9 +265,9 @@ function EtiquetaTipo({ tipo }) {
 function BlocoMedico({ item }) {
   return (
     <View style={styles.medicoLinha}>
-      <View style={styles.avatar}>
+      <AvatarMedicoPaciente foto={item.foto} style={styles.avatar}>
         <Text style={styles.avatarTexto}>{iniciais(item.medico)}</Text>
-      </View>
+      </AvatarMedicoPaciente>
       <View style={styles.medicoInfo}>
         <Text style={styles.medicoNome} numberOfLines={1}>
           {item.medico || "Médico não informado"}
@@ -551,9 +553,9 @@ function ModalDetalhes({ visivel, item, onFechar }) {
         <Text style={styles.secaoTitulo}>Consulta</Text>
         <View style={styles.caixa}>
           <View style={[styles.medicoLinha, { marginTop: 0 }]}>
-            <View style={styles.avatar}>
+            <AvatarMedicoPaciente foto={item.foto} style={styles.avatar}>
               <Text style={styles.avatarTexto}>{iniciais(item.medico)}</Text>
-            </View>
+            </AvatarMedicoPaciente>
             <View style={styles.medicoInfo}>
               <Text style={styles.medicoNome}>{item.medico || "Médico não informado"}</Text>
               <Text style={styles.medicoEspecialidade}>{item.especialidade || "Especialidade não informada"}</Text>

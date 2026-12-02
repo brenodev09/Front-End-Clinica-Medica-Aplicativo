@@ -16,6 +16,7 @@ import { useAuth } from "../../context/authContext.jsx"
 import { useProximaConsulta } from '../../hooks/useProximaConsulta';
 import { useEspecialidadesAtivas } from '../../hooks/useEspecialidadesAtivas';
 import { api } from '../../services/api.js';
+import { urlFotoMedico } from '../../services/medicos';
 import { obterIconeEspecialidade } from "../../utils/iconsEspecialidades.js"
 import {
   Bell,
@@ -278,7 +279,8 @@ export default function Home() {
 
           <View style={styles.appointmentTop}>
             <RemoteImage
-              uri={urlImagem(consulta.foto_medico)}
+              key={consulta.foto_medico}
+              uri={urlFotoMedico(consulta.foto_medico)}
               style={styles.doctorPhoto}
               iconSize={24}
             />
