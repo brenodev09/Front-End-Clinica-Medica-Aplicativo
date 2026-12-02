@@ -6,23 +6,26 @@ import { api } from "../../services/api";
 import styles from "../../styles/user/agendamentoConsulta.js";
 import SelecionarHorarioStep from "../../components/Agendamento/selecionarHorarioStep";
 import ConfirmarAgendamentoStep from "../../components/Agendamento/confirmarAgendamentoStep";
+import { adicionarDias, hojeNaClinica } from "../../utils/datasAgendamento";
 
 const PERIODOS = ["manha", "tarde", "noite"];
 const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
-function gerarDatas() {
-  const hoje = new Date();
-  hoje.setHours(12, 0, 0, 0);
-  return Array.from({ length: 14 }, (_, indice) => {
-    const data = new Date(hoje);
-    data.setDate(hoje.getDate() + indice);
-    const ano = data.getFullYear();
-    const mes = String(data.getMonth() + 1).padStart(2, "0");
-    const dia = String(data.getDate()).padStart(2, "0");
-    return { id: `${ano}-${mes}-${dia}`, data, dia: data.getDate(), diaSemana: DIAS_SEMANA[data.getDay()], hoje: indice === 0, indice };
+function gerarDatas(quantidade) {
+  const hoje = hojeNaClinica();
+  return Array.from({ length: quantidade }, (_, indice) => {
+    const id = adicionarDias(hoje, indice);
+    const data = new Date(`${id}T12:00:00`);
+    return { id, data, dia: data.getDate(), diaSemana: DIAS_SEMANA[data.getDay()], hoje: indice === 0, indice };
   });
 }
 
+function periodoDoHorario(horario) {
+  const hora = Number(horario.slice(0, 2));
+  if (hora < 12) return "manha";
+  if (hora < 18) return "tarde";
+  return "noite";
+}
 
 function formatarDataCompleta(data) {
   if (!(data instanceof Date) || isNaN(data.getTime())) {
@@ -51,14 +54,23 @@ export default function AgendamentoConsulta({ navigation, route }) {
     foto: medicoRecebido?.foto ?? medicoRecebido?.foto_perfil ?? null,
   }), [medicoRecebido, especialidadeRecebida]);
 
-  const datas = useMemo(gerarDatas, []);
+  const { dataInicial, horarioInicial } = route?.params ?? {};
+  const calendarioEstendido = typeof dataInicial === "string";
+  const datas = useMemo(() => gerarDatas(calendarioEstendido ? 30 : 14), [calendarioEstendido]);
+  const diaInicial = datas.find(({ id }) => id === dataInicial) ?? datas[0];
+  const temHorarioInicial = calendarioEstendido && typeof horarioInicial === "string";
+  const preSelecao = useRef(temHorarioInicial && diaInicial.id === dataInicial
+    ? { data: dataInicial, horario: horarioInicial }
+    : null);
   const [etapa, setEtapa] = useState(1);
-  const [avisoConfirmacao, setAvisoConfirmacao] = useState("");
+  const [avisoConfirmacao, setAvisoConfirmacao] = useState(
+    temHorarioInicial && diaInicial.id !== dataInicial ? "A data escolhida não está mais disponível. Escolha outra." : ""
+  );
   const [confirmando, setConfirmando] = useState(false);
   const [agendamentoCriado, setAgendamentoCriado] = useState(null);
   const envioEmAndamento = useRef(false);
-  const [dataSelecionada, setDataSelecionada] = useState(datas[0].id);
-  const [indiceInicio, setIndiceInicio] = useState(0);
+  const [dataSelecionada, setDataSelecionada] = useState(diaInicial.id);
+  const [indiceInicio, setIndiceInicio] = useState(Math.floor(diaInicial.indice / 7) * 7);
   const [periodoAtivo, setPeriodoAtivo] = useState("manha");
   const [horarioSelecionado, setHorarioSelecionado] = useState(null);
   const [motivoConsulta, setMotivoConsulta] = useState("");
@@ -70,7 +82,8 @@ export default function AgendamentoConsulta({ navigation, route }) {
   const dataAtual = datas.find((item) => item.id === dataSelecionada) ?? datas[0];
 
   useEffect(() => {
-    let ativo = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     async function carregarHorarios() {
       setHorarios([]);
       setHorarioSelecionado(null);
@@ -84,8 +97,9 @@ export default function AgendamentoConsulta({ navigation, route }) {
         setErroHorarios(false);
         const { data } = await api.get(`/medicos/${medico.id}/horarios`, {
           params: { data: dataSelecionada },
+          signal,
         });
-        if (!ativo) return;
+        if (signal.aborted) return;
         const disponiveis = Array.isArray(data?.horarios_disponiveis)
           ? data.horarios_disponiveis : [];
         // Mantemos os horários de término para a futura integração com POST /agendamentos.
@@ -93,28 +107,35 @@ export default function AgendamentoConsulta({ navigation, route }) {
           typeof slot?.inicio === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(slot.inicio)
         );
         setHorarios(slots);
+        const solicitada = preSelecao.current;
+        if (solicitada?.data === dataSelecionada) {
+          preSelecao.current = null;
+          if (slots.some((slot) => slot.inicio.slice(11, 16) === solicitada.horario)) {
+            setPeriodoAtivo(periodoDoHorario(solicitada.horario));
+            setHorarioSelecionado(solicitada.horario);
+          } else {
+            setAvisoConfirmacao("O horário escolhido não está mais disponível. Escolha outro.");
+          }
+        }
       } catch (erro) {
-        if (ativo) {
+        if (!signal.aborted) {
           setErroHorarios(true);
           setHorarios([]);
           console.error("Erro ao buscar horários do médico:", erro?.response?.status ?? erro?.message);
         }
       } finally {
-        if (ativo) setCarregandoHorarios(false);
+        if (!signal.aborted) setCarregandoHorarios(false);
       }
     }
     carregarHorarios();
-    return () => { ativo = false; };
+    return () => controller.abort();
   }, [medico.id, dataSelecionada, tentativa]);
 
   const horariosPorPeriodo = useMemo(() => {
     const grupos = { manha: [], tarde: [], noite: [] };
     horarios.forEach((slot) => {
       const horario = slot.inicio.slice(11, 16);
-      const hora = Number(horario.slice(0, 2));
-      if (hora < 12) grupos.manha.push(horario);
-      else if (hora < 18) grupos.tarde.push(horario);
-      else grupos.noite.push(horario);
+      grupos[periodoDoHorario(horario)].push(horario);
     });
     return grupos;
   }, [horarios]);
@@ -141,10 +162,16 @@ export default function AgendamentoConsulta({ navigation, route }) {
     else navigation?.goBack();
   }
   function selecionarData(item) {
+    if (item.id !== dataSelecionada) {
+      preSelecao.current = null;
+      setCarregandoHorarios(true);
+      setAvisoConfirmacao("");
+    }
     setDataSelecionada(item.id);
     setHorarioSelecionado(null);
   }
   function selecionarPeriodo(periodo) {
+    preSelecao.current = null;
     setPeriodoAtivo(periodo);
     setHorarioSelecionado(null);
   }

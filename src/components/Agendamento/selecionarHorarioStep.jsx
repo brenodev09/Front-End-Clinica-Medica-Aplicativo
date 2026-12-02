@@ -85,6 +85,7 @@ function SeletorDatas({
         indiceInicio,
         indiceInicio + 7
     );
+    const temProximaPagina = indiceInicio + 7 < datas.length;
 
     return (
         <View style={styles.secao}>
@@ -130,15 +131,15 @@ function SeletorDatas({
                         <TouchableOpacity
                             style={[
                                 styles.botaoMes,
-                                indiceInicio >= 7 && styles.botaoMesDesativado,
+                                !temProximaPagina && styles.botaoMesDesativado,
                             ]}
                             onPress={onProximo}
-                            disabled={indiceInicio >= 7}
+                            disabled={!temProximaPagina}
                             activeOpacity={0.7}
                         >
                             <ChevronRight
                                 size={19}
-                                color={indiceInicio >= 7 ? "#C3CBD7" : "#24334D"}
+                                color={!temProximaPagina ? "#C3CBD7" : "#24334D"}
                             />
                         </TouchableOpacity>
                     </View>
@@ -390,8 +391,8 @@ export default function SelecionarHorarioStep({
                 dataSelecionada={dataSelecionada}
                 indiceInicio={indiceInicio}
                 onSelecionar={onSelecionarData}
-                onAnterior={() => setIndiceInicio(0)}
-                onProximo={() => setIndiceInicio(7)}
+                onAnterior={() => setIndiceInicio(indiceInicio - 7)}
+                onProximo={() => setIndiceInicio(indiceInicio + 7)}
             />
 
             {/* HORÁRIOS */}

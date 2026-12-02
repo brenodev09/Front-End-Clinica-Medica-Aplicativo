@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -8,32 +8,33 @@ import {
   Image,
   StatusBar,
   ActivityIndicator,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ArrowLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  Check,
   Search,
   X,
   Stethoscope,
   UserRound,
   CalendarClock,
-  CalendarDays,
   CalendarCheck,
   HeartPulse,
-  Clock,
 } from "lucide-react-native";
 
 import { useEspecialidadesAtivas } from "../../hooks/useEspecialidadesAtivas";
+import { useProximasDisponibilidades } from "../../hooks/useProximasDisponibilidades";
+import CartaoDisponibilidade from "../../components/Agendamento/CartaoDisponibilidade";
 import ModalEspecialidades from "../../components/ModalEspecialidades";
 import SelecionarMedicoModal from "../../components/SelecionarMedicoModal/SelecionarMedicoModal";
 import { api } from "../../services/api";
 import { obterIconeEspecialidade } from "../../utils/iconsEspecialidades";
 import styles, { cores } from "../../styles/user/centralAgendamento";
 
-/* ------------------------------------------------------------------ */
-/* Dados mockados (substituir pela API futuramente)                    */
-/* ------------------------------------------------------------------ */
 const FORMAS_DE_AGENDAR = [
   {
     chave: "especialidade",
@@ -47,88 +48,17 @@ const FORMAS_DE_AGENDAR = [
     descricao: "Agende com o profissional de sua preferência",
     Icone: UserRound,
   },
-  {
-    chave: "disponibilidade",
-    titulo: "Por disponibilidade",
-    descricao: "Veja os próximos horários livres",
-    Icone: CalendarClock,
-  },
-];
-
-// "dia" é a quantidade de dias a partir de hoje
-const HORARIOS_MOCK = [
-  {
-    id: 1,
-    nome: "Dra. Helena Carvalho",
-    especialidade: "Cardiologia",
-    foto: "https://randomuser.me/api/portraits/women/44.jpg",
-    dia: 0,
-    horarios: ["14:00", "14:30", "15:30", "16:00"],
-  },
-  {
-    id: 2,
-    nome: "Dr. Rafael Menezes",
-    especialidade: "Dermatologia",
-    foto: "https://randomuser.me/api/portraits/men/32.jpg",
-    dia: 0,
-    horarios: ["16:30", "17:00"],
-  },
-  {
-    id: 3,
-    nome: "Dra. Camila Torres",
-    especialidade: "Ginecologia",
-    foto: "https://randomuser.me/api/portraits/women/68.jpg",
-    dia: 1,
-    horarios: ["08:30", "09:00", "10:30", "11:00", "13:30"],
-  },
-  {
-    id: 4,
-    nome: "Dr. André Souza",
-    especialidade: "Ortopedia",
-    foto: "https://randomuser.me/api/portraits/men/45.jpg",
-    dia: 1,
-    horarios: ["09:30", "10:00", "15:00"],
-  },
-  {
-    id: 5,
-    nome: "Dra. Beatriz Lima",
-    especialidade: "Pediatria",
-    foto: "https://randomuser.me/api/portraits/women/12.jpg",
-    dia: 3,
-    horarios: ["08:00", "09:30", "11:30", "14:00"],
-  },
 ];
 
 const FILTROS_DIA = [
-  { chave: "todos", label: "Todos", aceita: () => true },
-  { chave: "hoje", label: "Hoje", aceita: (dia) => dia === 0 },
-  { chave: "amanha", label: "Amanhã", aceita: (dia) => dia === 1 },
-  { chave: "semana", label: "Esta semana", aceita: (dia) => dia <= 6 },
+  { chave: "todos", label: "Todos" },
+  { chave: "hoje", label: "Hoje" },
+  { chave: "amanha", label: "Amanhã" },
+  { chave: "semana", label: "Esta semana" },
 ];
 
-/* ------------------------------------------------------------------ */
-/* Funções auxiliares                                                  */
-/* ------------------------------------------------------------------ */
-const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const TODAS_ESPECIALIDADES = { id: null, nome: "Todas as especialidades" };
 
-function rotuloDoDia(diasAPartirDeHoje) {
-  const data = new Date();
-  data.setDate(data.getDate() + diasAPartirDeHoje);
-  const base = `${data.getDate()} ${MESES[data.getMonth()]}`;
-  if (diasAPartirDeHoje === 0) return `Hoje, ${base}`;
-  if (diasAPartirDeHoje === 1) return `Amanhã, ${base}`;
-  return `${DIAS[data.getDay()]}, ${base}`;
-}
-
-function iniciais(nome) {
-  const partes = nome.replace(/^(Dr|Dra)\.?\s+/i, "").split(" ");
-  return `${partes[0]?.[0] || ""}${partes[1]?.[0] || ""}`.toUpperCase();
-}
-
-/* ------------------------------------------------------------------ */
-/* Componentes reutilizáveis                                           */
-/* ------------------------------------------------------------------ */
 function Pressionavel({ style, children, ...props }) {
   return (
     <Pressable style={({ pressed }) => [style, pressed && styles.pressionado]} {...props}>
@@ -187,11 +117,11 @@ function Banner() {
   );
 }
 
-function CartaoOpcao({ item, onPress }) {
+function CartaoOpcao({ item, onPress, ladoALado }) {
   const Icone = item.Icone;
   return (
     <Pressionavel
-      style={styles.opcao}
+      style={[styles.opcao, ladoALado && styles.opcaoLadoALado]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={item.titulo}
@@ -242,77 +172,70 @@ function ItemEspecialidade({ item, onPress }) {
   );
 }
 
-/* Mostra a foto do médico; se não carregar, cai para as iniciais */
-function FotoMedico({ uri, nome }) {
-  const [falhou, setFalhou] = useState(false);
-
-  if (!uri || falhou) {
-    return (
-      <View style={[styles.foto, styles.fotoIniciais]}>
-        <Text style={styles.fotoIniciaisTexto}>{iniciais(nome)}</Text>
-      </View>
-    );
-  }
-
-  return <Image source={{ uri }} style={styles.foto} onError={() => setFalhou(true)} />;
-}
-
-function CartaoHorario({ item, horarioSelecionado, onSelecionar }) {
-  return (
-    <View style={styles.card}>
-      <View style={styles.cardTopo}>
-        <FotoMedico uri={item.foto} nome={item.nome} />
-        <View style={styles.cardInfo}>
-          <Text style={styles.medicoNome} numberOfLines={1}>
-            {item.nome}
-          </Text>
-          <Text style={styles.medicoEspecialidade} numberOfLines={1}>
-            {item.especialidade}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.cardData}>
-        <CalendarDays size={16} color={cores.primaria} />
-        <Text style={styles.cardDataTexto}>{rotuloDoDia(item.dia)}</Text>
-      </View>
-
-      <View style={styles.horarios}>
-        {item.horarios.map((hora) => {
-          const ativo = hora === horarioSelecionado;
-          return (
-            <Pressionavel
-              key={hora}
-              style={[styles.horario, ativo && styles.horarioAtivo]}
-              onPress={() => onSelecionar(item.id, hora)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: ativo }}
-              accessibilityLabel={`Horário ${hora}`}
-            >
-              <Text style={[styles.horarioTexto, ativo && styles.horarioTextoAtivo]}>{hora}</Text>
-            </Pressionavel>
-          );
-        })}
-      </View>
-
-      {horarioSelecionado ? (
-        <Pressionavel style={styles.botaoAgendar} accessibilityRole="button">
-          <Clock size={17} color="#FFFFFF" strokeWidth={2.4} />
-          <Text style={styles.botaoAgendarTexto}>Agendar às {horarioSelecionado}</Text>
-        </Pressionavel>
-      ) : null}
-    </View>
-  );
-}
-
 function EstadoVazioHorarios() {
   return (
     <View style={styles.vazio}>
       <View style={styles.vazioIcone}>
         <CalendarClock size={28} color={cores.primaria} strokeWidth={1.9} />
       </View>
-      <Text style={styles.vazioTitulo}>Sem horários neste período</Text>
-      <Text style={styles.vazioTexto}>Tente outro filtro para ver mais opções.</Text>
+      <Text style={styles.vazioTitulo}>Sem horários para os filtros selecionados</Text>
+      <Text style={styles.vazioTexto}>Escolha outro período ou especialidade.</Text>
+    </View>
+  );
+}
+
+function SeletorEspecialidade({ especialidades, selecionada, onSelecionar, carregando, erro }) {
+  const [aberto, setAberto] = useState(false);
+  const Icone = obterIconeEspecialidade(selecionada.nome) || Stethoscope;
+  const Seta = aberto ? ChevronUp : ChevronDown;
+
+  return (
+    <View style={styles.filtroEspecialidade}>
+      <Pressionavel
+        style={styles.filtroEspecialidadeCampo}
+        onPress={() => setAberto((valor) => !valor)}
+        accessibilityRole="button"
+        accessibilityLabel={`Filtrar por especialidade. ${selecionada.nome}`}
+        accessibilityState={{ expanded: aberto }}
+      >
+        <View style={styles.filtroEspecialidadeIcone}>
+          <Icone size={19} color={cores.primaria} />
+        </View>
+        <Text style={styles.filtroEspecialidadeTexto}>{selecionada.nome}</Text>
+        <Seta size={19} color={cores.primaria} />
+      </Pressionavel>
+
+      {aberto && (
+        <View style={styles.filtroEspecialidadeLista}>
+          {[TODAS_ESPECIALIDADES, ...especialidades].map((opcao) => {
+            const ativa = opcao.id === selecionada.id;
+            return (
+              <Pressionavel
+                key={opcao.id ?? "todas"}
+                style={[styles.filtroEspecialidadeOpcao, ativa && styles.filtroEspecialidadeOpcaoAtiva]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: ativa }}
+                onPress={() => {
+                  onSelecionar(opcao.id);
+                  setAberto(false);
+                }}
+              >
+                <Text style={styles.filtroEspecialidadeTexto}>{opcao.nome}</Text>
+                {ativa && <Check size={17} color={cores.primaria} />}
+              </Pressionavel>
+            );
+          })}
+          {carregando ? (
+            <ActivityIndicator style={styles.filtroEspecialidadeEstado} color={cores.primaria} accessibilityLabel="Carregando especialidades" />
+          ) : erro ? (
+            <Text style={styles.filtroEspecialidadeEstado} accessibilityLiveRegion="polite">
+              Não foi possível atualizar as especialidades.
+            </Text>
+          ) : especialidades.length === 0 ? (
+            <Text style={styles.filtroEspecialidadeEstado}>Nenhuma especialidade ativa no momento.</Text>
+          ) : null}
+        </View>
+      )}
     </View>
   );
 }
@@ -321,22 +244,21 @@ function EstadoVazioHorarios() {
 /* Tela                                                                */
 /* ------------------------------------------------------------------ */
 export default function CentralAgendamento({ navigation }) {
+  const { width } = useWindowDimensions();
+  const opcoesLadoALado = width >= 640;
   const { especialidades, catalogo, carregando, erro } = useEspecialidadesAtivas();
   const [modalEspecialidadesAberto, setModalEspecialidadesAberto] = useState(false);
   const [modalMedicosAberto, setModalMedicosAberto] = useState(false);
   const [busca, setBusca] = useState("");
   const [filtroDia, setFiltroDia] = useState("todos");
-  // Um horário selecionado por médico: { [idDoMedico]: "14:30" }
-  const [selecionados, setSelecionados] = useState({});
-
-  const horariosFiltrados = useMemo(() => {
-    const filtro = FILTROS_DIA.find((f) => f.chave === filtroDia);
-    return HORARIOS_MOCK.filter((item) => filtro.aceita(item.dia));
-  }, [filtroDia]);
-
-  const alternarHorario = (id, hora) =>
-    setSelecionados((atual) => ({ ...atual, [id]: atual[id] === hora ? null : hora }));
-
+  const [especialidadeId, setEspecialidadeId] = useState(null);
+  const especialidadeSelecionada = especialidades.find(({ id }) => id === especialidadeId) ?? TODAS_ESPECIALIDADES;
+  const {
+    grupos,
+    carregando: carregandoHorarios,
+    erro: erroHorarios,
+    tentarNovamente,
+  } = useProximasDisponibilidades({ periodo: filtroDia, especialidadeId: especialidadeSelecionada.id, limite: 3 });
   const voltar = () => {
     if (navigation?.canGoBack?.()) navigation.goBack();
   };
@@ -349,6 +271,15 @@ export default function CentralAgendamento({ navigation }) {
 
   const agendarComMedico = (medico, especialidade) => {
     navigation.navigate("AgendarConsulta", { medico, especialidade });
+  };
+
+  const agendarHorario = ({ medico, especialidade, data }, horario) => {
+    navigation.navigate("AgendarConsulta", {
+      medico,
+      especialidade,
+      dataInicial: data,
+      horarioInicial: horario,
+    });
   };
 
   const abrirMedicosEspecialidade = ({ id, nome, descricao, imagem }) => {
@@ -414,10 +345,11 @@ export default function CentralAgendamento({ navigation }) {
 
           {/* Como deseja agendar? */}
           <TituloSecao titulo="Como deseja agendar?" />
-          <View style={styles.opcoes}>
+          <View style={[styles.opcoes, opcoesLadoALado && styles.opcoesLadoALado]}>
             {FORMAS_DE_AGENDAR.map((item) => (
               <CartaoOpcao
                 key={item.chave}
+                ladoALado={opcoesLadoALado}
                 item={item}
                 onPress={acoesAgendamento[item.chave]}
               />
@@ -457,6 +389,13 @@ export default function CentralAgendamento({ navigation }) {
         <View style={styles.limitador}>
           {/* Próximos horários */}
           <TituloSecao titulo="Próximos horários disponíveis" />
+          <SeletorEspecialidade
+            especialidades={especialidades}
+            selecionada={especialidadeSelecionada}
+            onSelecionar={setEspecialidadeId}
+            carregando={carregando}
+            erro={erro}
+          />
         </View>
 
         <ScrollView
@@ -481,14 +420,24 @@ export default function CentralAgendamento({ navigation }) {
         </ScrollView>
 
         <View style={styles.limitador}>
-          {horariosFiltrados.length > 0 ? (
+          {carregandoHorarios ? (
+            <ActivityIndicator color={cores.primaria} accessibilityLabel="Carregando horários disponíveis" />
+          ) : erroHorarios ? (
+            <View style={styles.vazio}>
+              <Text style={styles.vazioTitulo} accessibilityLiveRegion="polite">
+                Não foi possível carregar os horários.
+              </Text>
+              <Pressionavel accessibilityRole="button" onPress={tentarNovamente}>
+                <Text style={styles.secaoAcao}>Tentar novamente</Text>
+              </Pressionavel>
+            </View>
+          ) : grupos.length > 0 ? (
             <View style={styles.lista}>
-              {horariosFiltrados.map((item) => (
-                <CartaoHorario
-                  key={item.id}
-                  item={item}
-                  horarioSelecionado={selecionados[item.id]}
-                  onSelecionar={alternarHorario}
+              {grupos.map((grupo) => (
+                <CartaoDisponibilidade
+                  key={`${grupo.medico.id}:${grupo.data}`}
+                  grupo={grupo}
+                  onSelecionar={agendarHorario}
                 />
               ))}
             </View>
