@@ -55,7 +55,7 @@ const converterMedico = (item) => ({
   especialidadeId: item.especialidade_id,
   especialidade: item.especialidade || 'Sem especialidade',
   ativo: item.ativo === 1 || item.ativo === true || item.ativo === '1',
-  foto: montarUrlFoto(item.foto),
+  foto: montarUrlFoto(item.foto_perfil ?? item.foto),
 });
 
 const TODAS = 'Todas';
@@ -456,6 +456,7 @@ export default function GerenciarMedicos({ navigation }) {
         especialidade: medicoMenu.especialidade,
         crm: medicoMenu.crm,
         uf: medicoMenu.uf,
+        foto: medicoMenu.foto,
       });
       return;
     }

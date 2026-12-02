@@ -1,3 +1,4 @@
+import AvatarAgendaMedico from "../../components/AvatarAgendaMedico";
 import { useEffect, useState } from "react";
 import {
     View,
@@ -13,7 +14,6 @@ import {
     ArrowLeft,
     CalendarDays,
     Clock3,
-    UserRound,
     Stethoscope,
     Timer,
     Check,
@@ -449,9 +449,7 @@ export default function EditarDisponibilidade({ navigation, route }) {
                     <>
                         {/* Identificação do médico */}
                         <View style={styles.doctorCard}>
-                            <View style={styles.doctorAvatar}>
-                                <UserRound size={25} color="#2563EB" />
-                            </View>
+                            <AvatarAgendaMedico foto={parametros.foto} style={styles.doctorAvatar} tamanhoIcone={25} />
 
                             <View style={styles.doctorInfo}>
                                 <Text style={styles.fieldLabel}>

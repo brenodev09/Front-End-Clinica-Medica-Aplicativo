@@ -1,3 +1,4 @@
+import AvatarAgendaMedico from "../../components/AvatarAgendaMedico";
 import { useCallback, useState } from "react";
 import {
     View,
@@ -15,7 +16,6 @@ import {
     CalendarDays,
     Clock3,
     Plus,
-    UserRound,
     Stethoscope,
     Pencil,
     MoreVertical,
@@ -445,6 +445,7 @@ export default function GerenciarAgendaMedico({
             especialidade,
             crm: numeroCrm,
             uf: ufCrm,
+            foto: medico.foto,
         });
     };
 
@@ -456,6 +457,7 @@ export default function GerenciarAgendaMedico({
             especialidade,
             crm: numeroCrm,
             uf: ufCrm,
+            foto: medico.foto,
         });
     };
 
@@ -574,9 +576,7 @@ export default function GerenciarAgendaMedico({
 
                 {/* Identificação do médico */}
                 <View style={styles.doctorCard}>
-                    <View style={styles.doctorAvatar}>
-                        <UserRound size={28} color="#2563EB" />
-                    </View>
+                    <AvatarAgendaMedico foto={medico.foto} style={styles.doctorAvatar} tamanhoIcone={28} />
 
                     <View style={styles.doctorInfo}>
                         <Text style={styles.doctorName}>
