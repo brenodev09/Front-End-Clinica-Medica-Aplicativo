@@ -265,7 +265,7 @@ function EstadoVazio({ aba, onAgendar }) {
   );
 }
 
-export default function MinhasConsultas({ navigation, route }) {
+export default function MinhasConsultas({ navigation }) {
   const { token, carregando: carregandoAuth } = useAuth();
   const [abaAtiva, setAbaAtiva] = useState("proximas");
   const [consultas, setConsultas] = useState([]);
@@ -281,7 +281,6 @@ export default function MinhasConsultas({ navigation, route }) {
   const [mensagemCancelamento, setMensagemCancelamento] = useState("");
   const envioCancelamentoEmAndamento = useRef(false);
   const ultimaBusca = useRef(0);
-  const buscaEmAndamento = useRef(false);
 
   const buscarConsultas = useCallback(async (refresh = false, ativo = () => true) => {
     const busca = ++ultimaBusca.current;
@@ -296,7 +295,6 @@ export default function MinhasConsultas({ navigation, route }) {
       }
       return;
     }
-    buscaEmAndamento.current = true;
     if (refresh) setAtualizando(true);
     else setCarregandoConsultas(true);
     setErro("");
@@ -332,7 +330,6 @@ export default function MinhasConsultas({ navigation, route }) {
       if (buscaAtiva()) setErro(error.response?.data?.erro || "Não foi possível carregar suas consultas.");
     } finally {
       if (buscaAtiva()) {
-        buscaEmAndamento.current = false;
         setCarregandoConsultas(false);
         setAtualizando(false);
       }
@@ -389,22 +386,6 @@ export default function MinhasConsultas({ navigation, route }) {
   const abrirEdicao = useCallback((consulta) => {
     if (consulta.inicio > Date.now()) navigation.navigate("EditarConsulta", { consulta });
   }, [navigation]);
-
-  const { abrirProximas, reagendarId } = route.params || {};
-  useEffect(() => {
-    if (!abrirProximas) return;
-    setAbaAtiva("proximas");
-    if (buscaEmAndamento.current || carregandoConsultas || atualizando) return;
-
-    navigation.setParams({ abrirProximas: undefined, reagendarId: undefined });
-    if (reagendarId == null || erro) return;
-    const consulta = consultas.find((item) => String(item.id) === String(reagendarId));
-    if (consulta && temStatusAtivo(consulta.status) && !pendentesPorConsulta.has(String(consulta.id)) &&
-        (consulta.status === "pendente" || podeSolicitar)) {
-      abrirEdicao(consulta);
-    }
-  }, [abrirProximas, reagendarId, carregandoConsultas, atualizando, erro, consultas,
-      pendentesPorConsulta, podeSolicitar, navigation, abrirEdicao]);
 
   const consultaCancelamento = modal?.consulta;
   const solicitacaoCancelamento = consultaCancelamento?.status === "agendado";
@@ -482,7 +463,7 @@ export default function MinhasConsultas({ navigation, route }) {
   ];
 
   return (
-    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+    <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
       <ScrollView

@@ -7,13 +7,6 @@ import {
   Settings,
 } from "lucide-react-native";
 
-export const TABS_PACIENTE = [
-  { label: "Início", Icon: Home, route: "Inicio" },
-  { label: "Consultas", Icon: CalendarDays, route: "MinhasConsultas" },
-  { label: "Médicos", Icon: Users, route: "Medicos" },
-  { label: "Perfil", Icon: User, route: "Perfil" },
-];
-
 export const TABS_MEDICO = [
   { label: "Início", Icon: Home, route: "InicioMedico" },
   { label: "Agenda", Icon: CalendarDays, route: "AgendaMedico" },

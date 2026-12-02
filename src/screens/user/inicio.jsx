@@ -131,7 +131,7 @@ export default function Home() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 120 },
+          { paddingTop: insets.top + 12 },
         ]}
       >
         {/* ---------- Cabeçalho ---------- */}
@@ -171,7 +171,7 @@ export default function Home() {
               style={styles.heroButton}
               activeOpacity={0.85}
               accessibilityRole="button"
-              onPress={() => navigation.getParent()?.navigate("CentralAgendamento")}
+              onPress={() => navigation.navigate("CentralAgendamento")}
             >
               <Text style={styles.heroButtonText}>Agendar consulta</Text>
               <View style={styles.heroButtonIcon}>
@@ -268,7 +268,7 @@ export default function Home() {
         {/* ---------- Próxima consulta ---------- */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Próxima consulta</Text>
-          <TouchableOpacity onPress={() => navigation.navigate("MinhasConsultas", { abrirProximas: true })} accessibilityRole="button">
+          <TouchableOpacity onPress={() => navigation.navigate("MinhasConsultas")} accessibilityRole="button">
             <Text style={styles.sectionLink}>Ver todas</Text>
           </TouchableOpacity>
         </View>

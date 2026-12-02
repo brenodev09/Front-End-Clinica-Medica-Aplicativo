@@ -5,11 +5,11 @@ import {
   Image,
   ScrollView,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -150,7 +150,7 @@ export default function PerfilScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
       <StatusBar barStyle="light-content" backgroundColor={cores.azul} />
 
       <ScrollView
@@ -255,16 +255,6 @@ export default function PerfilScreen() {
             </View>
           </View>
 
-          <View style={styles.consultaAcoes}>
-            <TouchableOpacity style={styles.botaoPrimario} activeOpacity={0.85}
-              onPress={() => navigation.navigate('MinhasConsultas', { abrirProximas: true })}>
-              <Text style={styles.botaoPrimarioTexto}>Ver detalhes</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.botaoSecundario} activeOpacity={0.85}
-              onPress={() => navigation.navigate('MinhasConsultas', { abrirProximas: true, reagendarId: consulta.id })}>
-              <Text style={styles.botaoSecundarioTexto}>Reagendar</Text>
-            </TouchableOpacity>
-          </View>
           </>) : carregando ? (
             <ActivityIndicator size="small" color={cores.azul} accessibilityLabel="Carregando próxima consulta" />
           ) : (

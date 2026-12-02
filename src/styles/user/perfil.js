@@ -363,39 +363,6 @@ export const styles = StyleSheet.create({
     fontWeight: '500',
     color: cores.texto,
   },
-  consultaAcoes: {
-    flexDirection: 'row',
-    marginTop: 18,
-  },
-  botaoPrimario: {
-    flex: 1,
-    height: 46,
-    borderRadius: 14,
-    backgroundColor: cores.azul,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  botaoPrimarioTexto: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: cores.branco,
-  },
-  botaoSecundario: {
-    flex: 1,
-    height: 46,
-    borderRadius: 14,
-    backgroundColor: cores.branco,
-    borderWidth: 1,
-    borderColor: cores.azulBorda,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  botaoSecundarioTexto: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: cores.azul,
-  },
 
   /* ---------- Menu ---------- */
   menuCard: {
