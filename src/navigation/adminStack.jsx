@@ -1,6 +1,7 @@
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import AppTabsAdmin from "./appTabsAdmin";
+import EditarPerfilAdmin from "../screens/Admin/editarPerfilAdmin";
 import CadastrarEspecialidade from "../screens/Admin/cadastrarEspecialidade";
 import EditarEspecialidade from "../screens/Admin/editarEspecialidade";
 import CadastrarMedico from "../screens/Admin/cadastrarMedico"
@@ -24,6 +25,11 @@ export default function AdminStack() {
       <Stack.Screen
         name="AdminTabs"
         component={AppTabsAdmin}
+      />
+
+      <Stack.Screen
+        name="EditarPerfilAdmin"
+        component={EditarPerfilAdmin}
       />
 
       <Stack.Screen

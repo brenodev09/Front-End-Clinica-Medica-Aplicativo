@@ -4,9 +4,7 @@ import { useAuth } from "../context/authContext";
 
 import Login from "../screens/Login";
 import Cadastro from "../screens/Cadastro";
-import EditarPerfil from "../screens/user/editarPerfil";
 
-import AppTabsPaciente from "./appTabsPacientes";
 import AdminStack from "./adminStack";
 import PacienteStack from "./pacienteStack"
 import AppTabsMedico from "./appTabsMedico";
@@ -58,11 +56,6 @@ export default function RootNavigator() {
               component={PacienteStack}
             />
           )}
-{/* 
-          <Stack.Screen
-            name="EditarPerfil"
-            component={EditarPerfil}
-          /> */}
         </>
       )}
     </Stack.Navigator>

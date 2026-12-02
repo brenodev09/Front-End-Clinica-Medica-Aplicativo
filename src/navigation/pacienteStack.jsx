@@ -4,6 +4,7 @@ import AppTabsPaciente from "../navigation/appTabsPacientes"
 import MedicosEspecialidade from "../screens/user/especialidade"
 import AgendarConsulta from "../screens/user/agendamentoConsulta"
 import EditarConsulta from "../screens/user/editarConsulta"
+import EditarPerfil from "../screens/user/editarPerfil"
 import MinhasConsultas from "../screens/user/minhasConsultas"
 import MinhasSolicitacoes from "../screens/user/minhasSolicitacoes"
 
@@ -37,6 +38,11 @@ export default function PacienteStack() {
             <Stack.Screen
                 name="EditarConsulta"
                 component={EditarConsulta}
+            />
+
+            <Stack.Screen
+                name="EditarPerfil"
+                component={EditarPerfil}
             />
 
             <Stack.Screen
