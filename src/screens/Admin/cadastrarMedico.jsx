@@ -12,10 +12,13 @@ import {
     Pressable,
     Alert,
     ActivityIndicator,
+    Platform,
 } from 'react-native';
 
 import styles from '../../styles/Admin/cadastrarMedico';
 import { api } from '../../services/api';
+import { montarDadosMedico } from '../../services/medicos';
+import FotoPerfilMedico from '../../components/FotoPerfilMedico';
 
 const estados = [
     'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES',
@@ -90,6 +93,9 @@ export default function CadastroMedico({ navigation }) {
     const [uf, setUf] = useState('');
     const [senha, setSenha] = useState('');
     const [mostrarSenha, setMostrarSenha] = useState(false);
+    const [fotoNova, setFotoNova] = useState(null);
+    const [processandoFoto, setProcessandoFoto] = useState(false);
+    const [erroEnvio, setErroEnvio] = useState('');
 
     // Especialidades recebidas da API
     const [dataEspecialidades, setDataEspecialidades] = useState([]);
@@ -192,6 +198,8 @@ export default function CadastroMedico({ navigation }) {
 
     // Envia o cadastro para o backend
     async function cadastrarMedico() {
+        if (carregandoCadastro || processandoFoto) return;
+        setErroEnvio('');
         if (
             !nome.trim() ||
             !cpf.trim() ||
@@ -231,7 +239,7 @@ export default function CadastroMedico({ navigation }) {
         try {
             setCarregandoCadastro(true);
 
-            await api.post('/medicos', dadosMedico);
+            await api.post('/medicos', montarDadosMedico(dadosMedico, fotoNova));
 
             navigation.goBack()
 
@@ -245,7 +253,8 @@ export default function CadastroMedico({ navigation }) {
                 error.response?.data?.erro ||
                 'Não foi possível cadastrar o médico. Verifique sua conexão e tente novamente.';
 
-            Alert.alert('Erro no cadastro', mensagem);
+            if (Platform.OS === 'web') setErroEnvio(mensagem);
+            else Alert.alert('Erro no cadastro', mensagem);
         } finally {
             setCarregandoCadastro(false);
         }
@@ -313,6 +322,14 @@ export default function CadastroMedico({ navigation }) {
                         </Text>
                     </View>
                 </View>
+
+                <FotoPerfilMedico
+                    fotoNova={fotoNova}
+                    onFotoNova={setFotoNova}
+                    processando={processandoFoto}
+                    onProcessando={setProcessandoFoto}
+                    disabled={carregandoCadastro}
+                />
 
                 {/* Dados pessoais */}
                 <View style={styles.secao}>
@@ -431,16 +448,20 @@ export default function CadastroMedico({ navigation }) {
                     </View>
                 </View>
 
+                {erroEnvio ? (
+                    <Text style={styles.erroEnvio} accessibilityRole="alert">{erroEnvio}</Text>
+                ) : null}
+
                 {/* Botões */}
                 <View style={styles.acoes}>
                     <TouchableOpacity
                         style={[
                             styles.botaoCadastrar,
-                            carregandoCadastro && { opacity: 0.6 },
+                            (carregandoCadastro || processandoFoto) && { opacity: 0.6 },
                         ]}
                         onPress={cadastrarMedico}
                         activeOpacity={0.8}
-                        disabled={carregandoCadastro}
+                        disabled={carregandoCadastro || processandoFoto}
                     >
                         {carregandoCadastro ? (
                             <ActivityIndicator color="#FFFFFF" />

@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Modal,
+  Platform,
   ScrollView,
   StatusBar,
   Text,
@@ -13,6 +14,8 @@ import {
 
 import styles from '../../styles/Admin/cadastrarMedico';
 import { api } from '../../services/api';
+import { montarDadosMedico, urlFotoMedico } from '../../services/medicos';
+import FotoPerfilMedico from '../../components/FotoPerfilMedico';
 
 /* ---------- Opções dos seletores ---------- */
 
@@ -101,6 +104,10 @@ export default function EditarMedico({ navigation, route }) {
   const [especialidadeId, setEspecialidadeId] = useState(null);
   const [especialidadeNome, setEspecialidadeNome] = useState('');
   const [senha, setSenha] = useState('');
+  const [fotoAtual, setFotoAtual] = useState(() => urlFotoMedico(medico.foto_perfil ?? medico.foto));
+  const [fotoNova, setFotoNova] = useState(null);
+  const [processandoFoto, setProcessandoFoto] = useState(false);
+  const [erroEnvio, setErroEnvio] = useState('');
   const [especialidadesDisponiveis, setEspecialidadesDisponiveis] = useState([]);
   const [salvando, setSalvando] = useState(false);
   const [carregando, setCarregando] = useState(true);
@@ -114,6 +121,11 @@ export default function EditarMedico({ navigation, route }) {
   // Busca os dados atualizados do médico e as especialidades da API.
   useEffect(() => {
     let ativo = true;
+
+    setCarregando(true);
+    setFotoNova(null);
+    setProcessandoFoto(false);
+    setErroEnvio('');
 
     async function carregarDados() {
       if (!medicoId) {
@@ -149,6 +161,7 @@ export default function EditarMedico({ navigation, route }) {
         setTelefone(dados.telefone ?? dados.usuario?.telefone ?? medico.telefone ?? '');
         setCrm(dados.crm ?? medico.crm ?? '');
         setUf(dados.uf_crm ?? medico.uf_crm ?? '');
+        setFotoAtual(urlFotoMedico(dados.foto_perfil ?? dados.foto));
 
         const idEspecialidade =
           dados.especialidade_id ??
@@ -233,6 +246,8 @@ export default function EditarMedico({ navigation, route }) {
   /* ---------- Botões ---------- */
 
   async function salvarEdicao() {
+    if (salvando || carregando || processandoFoto) return;
+    setErroEnvio('');
     if (!medicoId) {
       Alert.alert('Erro', 'Não foi possível identificar o médico que será editado.');
       return;
@@ -274,31 +289,19 @@ export default function EditarMedico({ navigation, route }) {
       dadosMedico.senha = senha;
     }
 
-       try {
-          setSalvando(true);
-    
-           await api.put(`/medicos/${medicoId}`, dadosMedico);
-    
-          navigation.goBack()
-    
-          // Alert.alert(
-          //   'Sucesso',
-          //   resposta.data?.mensagem ?? 'Dados do médico atualizados com sucesso!',
-          //   [
-          //     {
-          //       text: 'OK',
-          //       onPress: () =>
-          //         navigation.navigate('AdminTabs', { screen: 'MedicosAdmin' }),
-          //     },
-          //   ],
-          //   { cancelable: false }
-          // );
-        } catch (error) {
-          // ... (mantém como está)
-        } finally {
-          setSalvando(false);
-        }
-      }
+    try {
+      setSalvando(true);
+      await api.put(`/medicos/${medicoId}`, montarDadosMedico(dadosMedico, fotoNova));
+      navigation.goBack();
+    } catch (error) {
+      const mensagem = error.response?.data?.erro ??
+        'Não foi possível salvar as alterações. Verifique sua conexão e tente novamente.';
+      if (Platform.OS === 'web') setErroEnvio(mensagem);
+      else Alert.alert('Erro ao editar médico', mensagem);
+    } finally {
+      setSalvando(false);
+    }
+  }
 
   function cancelarEdicao() {
     navigation?.goBack();
@@ -352,6 +355,16 @@ export default function EditarMedico({ navigation, route }) {
             </Text>
           </View>
         </View>
+
+        <FotoPerfilMedico
+          key={medicoId}
+          fotoAtual={fotoAtual}
+          fotoNova={fotoNova}
+          onFotoNova={setFotoNova}
+          processando={processandoFoto}
+          onProcessando={setProcessandoFoto}
+          disabled={carregando || salvando}
+        />
 
         {/* Dados pessoais */}
 
@@ -441,16 +454,20 @@ export default function EditarMedico({ navigation, route }) {
           />
         </View>
 
+        {erroEnvio ? (
+          <Text style={styles.erroEnvio} accessibilityRole="alert">{erroEnvio}</Text>
+        ) : null}
+
         {/* Ações */}
 
         <View style={styles.acoes}>
           <TouchableOpacity
             onPress={salvarEdicao}
             activeOpacity={0.8}
-            disabled={salvando || carregando}
+            disabled={salvando || carregando || processandoFoto}
             style={[
               styles.botaoCadastrar,
-              (salvando || carregando) && { opacity: 0.6 },
+              (salvando || carregando || processandoFoto) && { opacity: 0.6 },
             ]}
           >
             <Text style={styles.textoBotaoCadastrar}>

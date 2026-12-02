@@ -228,6 +228,13 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
 
+  erroEnvio: {
+    color: '#B91C1C',
+    fontSize: 13,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+
   // Botões
   acoes: {
     marginTop: 2,

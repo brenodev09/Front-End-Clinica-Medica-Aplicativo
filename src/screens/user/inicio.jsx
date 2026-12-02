@@ -139,7 +139,7 @@ export default function Home() {
           <RemoteImage key={fotoPerfil} uri={fotoPerfil} style={styles.avatar} iconSize={22} />
 
           <View style={styles.headerTexts}>
-            <Text style={styles.greeting} numberOfLines={1}>Olá, {primeiroNome} 👋</Text>
+            <Text style={styles.greeting} numberOfLines={1}>Olá, {primeiroNome}</Text>
             <Text style={styles.greetingSub}>Vamos cuidar da sua saúde hoje?</Text>
           </View>
 
