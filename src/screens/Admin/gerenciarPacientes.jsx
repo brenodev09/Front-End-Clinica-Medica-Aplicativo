@@ -1,5 +1,6 @@
-import React, { memo, useCallback, useMemo, useState } from "react";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   View,
   Text,
   TextInput,
@@ -8,8 +9,10 @@ import {
   Image,
   StatusBar,
 } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  CircleAlert,
   ArrowLeft,
   ArrowRight,
   Search,
@@ -20,131 +23,8 @@ import {
   CalendarCheck,
 } from "lucide-react-native";
 
-// Ajuste o caminho conforme a pasta onde você colocar o arquivo de estilos.
 import styles, { cores } from "../../styles/Admin/gerenciarPaciente";
-
-/* ------------------------------------------------------------------ */
-/* Dados fictícios (substituir pela API futuramente)                   */
-/* ------------------------------------------------------------------ */
-const PACIENTES_MOCK = [
-  {
-    id: "p01",
-    nome: "Ana Beatriz Souza",
-    email: "ana.souza@email.com",
-    cpf: "312.458.907-21",
-    status: "ativo",
-    consultas: 14,
-    foto: "https://randomuser.me/api/portraits/women/65.jpg",
-  },
-  {
-    id: "p02",
-    nome: "Carlos Eduardo Lima",
-    email: "carlos.lima@email.com",
-    cpf: "421.093.776-08",
-    status: "inativo",
-    consultas: 3,
-    foto: null,
-  },
-  {
-    id: "p03",
-    nome: "Mariana Ferreira Alves",
-    email: "mariana.alves@email.com",
-    cpf: "158.332.640-50",
-    status: "ativo",
-    consultas: 22,
-    foto: "https://randomuser.me/api/portraits/women/21.jpg",
-  },
-  {
-    id: "p04",
-    nome: "João Pedro Santana",
-    email: "joao.santana@email.com",
-    cpf: "094.571.283-66",
-    status: "ativo",
-    consultas: 8,
-    foto: null,
-  },
-  {
-    id: "p05",
-    nome: "Luciana Prado Martins",
-    email: "luciana.prado@email.com",
-    cpf: "267.804.119-30",
-    status: "ativo",
-    consultas: 11,
-    foto: null,
-  },
-  {
-    id: "p06",
-    nome: "Roberto Dias Carvalho",
-    email: "roberto.dias@email.com",
-    cpf: "533.912.468-04",
-    status: "inativo",
-    consultas: 5,
-    foto: null,
-  },
-  {
-    id: "p07",
-    nome: "Fernanda Oliveira Costa",
-    email: "fernanda.costa@email.com",
-    cpf: "710.246.895-17",
-    status: "ativo",
-    consultas: 17,
-    foto: "https://randomuser.me/api/portraits/women/33.jpg",
-  },
-  {
-    id: "p08",
-    nome: "Gustavo Henrique Pires",
-    email: "gustavo.pires@email.com",
-    cpf: "385.720.164-92",
-    status: "ativo",
-    consultas: 2,
-    foto: null,
-  },
-  {
-    id: "p09",
-    nome: "Patrícia Gomes Rocha",
-    email: "patricia.rocha@email.com",
-    cpf: "602.158.337-45",
-    status: "inativo",
-    consultas: 9,
-    foto: null,
-  },
-  {
-    id: "p10",
-    nome: "Marcos Vinícius Teixeira",
-    email: "marcos.teixeira@email.com",
-    cpf: "249.683.571-80",
-    status: "ativo",
-    consultas: 6,
-    foto: "https://randomuser.me/api/portraits/men/52.jpg",
-  },
-  {
-    id: "p11",
-    nome: "Sofia Ribeiro Mendes",
-    email: "sofia.mendes@email.com",
-    cpf: "876.014.529-33",
-    status: "ativo",
-    consultas: 4,
-    foto: null,
-  },
-  {
-    id: "p12",
-    nome: "Henrique Salles Barbosa",
-    email: "henrique.barbosa@email.com",
-    cpf: "193.467.820-71",
-    status: "inativo",
-    consultas: 1,
-    foto: null,
-  },
-  {
-    id: "p13",
-    nome: "Débora Lacerda Nunes",
-    email: "debora.nunes@email.com",
-    cpf: "458.231.906-14",
-    status: "ativo",
-    consultas: 13,
-    foto: null,
-  },
-];
+import { listarPacientes } from "../../services/pacientes";
 
 const FILTROS = [
   { chave: "todos", label: "Todos" },
@@ -157,18 +37,13 @@ const STATUS = {
   inativo: { label: "Inativo", cor: cores.cinza, fundo: cores.cinzaSuave, texto: cores.cinzaTexto },
 };
 
+const ATRASO_BUSCA_MS = 350;
+
 /* ------------------------------------------------------------------ */
 /* Funções auxiliares                                                  */
 /* ------------------------------------------------------------------ */
-function normalizar(texto) {
-  return texto
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
 function iniciais(nome) {
-  const partes = nome.trim().split(" ");
+  const partes = nome.trim().split(/\s+/);
   const primeira = partes[0]?.[0] || "";
   const ultima = partes.length > 1 ? partes[partes.length - 1][0] : "";
   return `${primeira}${ultima}`.toUpperCase();
@@ -206,9 +81,9 @@ function Indicador({ Icone, valor, rotulo }) {
 
 /* Foto do paciente; sem foto (ou se falhar), mostra as iniciais */
 function AvatarPaciente({ foto, nome }) {
-  const [falhou, setFalhou] = useState(false);
+  const [fotoComErro, setFotoComErro] = useState(null);
 
-  if (!foto || falhou) {
+  if (!foto || foto === fotoComErro) {
     return (
       <View style={[styles.avatar, styles.avatarIniciais]}>
         <Text style={styles.avatarTexto}>{iniciais(nome)}</Text>
@@ -220,7 +95,7 @@ function AvatarPaciente({ foto, nome }) {
     <Image
       source={{ uri: foto }}
       style={styles.avatar}
-      onError={() => setFalhou(true)}
+      onError={() => setFotoComErro(foto)}
       accessibilityIgnoresInvertColors
     />
   );
@@ -274,7 +149,7 @@ const CartaoPaciente = memo(function CartaoPaciente({ paciente, onVerPerfil }) {
   );
 });
 
-function EstadoVazio({ onLimpar }) {
+function EstadoVazio({ comFiltros, onLimpar }) {
   return (
     <View style={styles.vazio}>
       <View style={styles.vazioIcone}>
@@ -282,16 +157,36 @@ function EstadoVazio({ onLimpar }) {
       </View>
       <Text style={styles.vazioTitulo}>Nenhum paciente encontrado</Text>
       <Text style={styles.vazioTexto}>
-        Não encontramos pacientes com essa busca ou filtro. Confira o nome, o CPF ou o e-mail
-        digitado.
+        {comFiltros
+          ? "Não encontramos pacientes com essa busca ou filtro. Confira o nome, o CPF ou o e-mail digitado."
+          : "Ainda não há pacientes cadastrados."}
       </Text>
-      <Pressionavel
-        style={styles.vazioBotao}
-        onPress={onLimpar}
-        accessibilityRole="button"
-        accessibilityLabel="Limpar busca e filtros"
-      >
-        <Text style={styles.vazioBotaoTexto}>Limpar busca e filtros</Text>
+      {comFiltros && (
+        <Pressionavel style={styles.vazioBotao} onPress={onLimpar} accessibilityRole="button">
+          <Text style={styles.vazioBotaoTexto}>Limpar busca e filtros</Text>
+        </Pressionavel>
+      )}
+    </View>
+  );
+}
+
+function Carregamento({ rotulo }) {
+  return (
+    <View style={styles.vazio} accessible accessibilityLabel={rotulo} accessibilityLiveRegion="polite">
+      <ActivityIndicator color={cores.primaria} />
+    </View>
+  );
+}
+
+function EstadoErro({ erro, onTentarNovamente }) {
+  return (
+    <View style={styles.vazio}>
+      <View style={styles.vazioIcone}>
+        <CircleAlert size={34} color={cores.primaria} strokeWidth={1.8} />
+      </View>
+      <Text style={styles.vazioTitulo} accessibilityRole="alert">{erro}</Text>
+      <Pressionavel style={styles.vazioBotao} onPress={onTentarNovamente} accessibilityRole="button">
+        <Text style={styles.vazioBotaoTexto}>Tentar novamente</Text>
       </Pressionavel>
     </View>
   );
@@ -300,45 +195,95 @@ function EstadoVazio({ onLimpar }) {
 /* ------------------------------------------------------------------ */
 /* Tela                                                                */
 /* ------------------------------------------------------------------ */
-export default function GerenciarPacientes({
-  navigation,
-  pacientes = PACIENTES_MOCK,
-  onVerPerfil,
-}) {
+export default function GerenciarPacientes({ navigation }) {
   const [busca, setBusca] = useState("");
+  const [buscaAplicada, setBuscaAplicada] = useState("");
   const [filtro, setFiltro] = useState("todos");
   const [buscaFocada, setBuscaFocada] = useState(false);
+  const [resultado, setResultado] = useState(null);
+  const [requisicao, setRequisicao] = useState(null);
+  const requisicaoAtiva = useRef(null);
+  const termo = busca.trim();
+  const aguardandoBusca = termo !== buscaAplicada;
 
-  const totais = useMemo(
-    () => ({
-      total: pacientes.length,
-      ativos: pacientes.filter((p) => p.status === "ativo").length,
-    }),
-    [pacientes]
-  );
+  useEffect(() => {
+    if (!aguardandoBusca) return;
+    const timer = setTimeout(() => setBuscaAplicada(termo), ATRASO_BUSCA_MS);
+    return () => clearTimeout(timer);
+  }, [aguardandoBusca, termo]);
 
-  const lista = useMemo(() => {
-    const termo = normalizar(busca.trim());
-    const digitos = busca.replace(/\D/g, "");
-    const buscaNumerica = /^[\d.\-\s]+$/.test(busca.trim());
+  const carregarPacientes = useCallback(async (pagina = 1, atualizando = false) => {
+    if (requisicaoAtiva.current) {
+      if (!atualizando || requisicaoAtiva.current.pagina === 1) return;
+      requisicaoAtiva.current.controller.abort();
+    }
 
-    return pacientes
-      .filter((p) => {
-        if (filtro !== "todos" && p.status !== filtro) return false;
-        if (!termo) return true;
+    const controller = new AbortController();
+    const { signal } = controller;
+    requisicaoAtiva.current = { controller, pagina };
+    const consulta = { busca: buscaAplicada, status: filtro };
+    setRequisicao({ ...consulta, pagina, atualizando, erro: null });
 
-        return (
-          normalizar(p.nome).includes(termo) ||
-          normalizar(p.email).includes(termo) ||
-          p.cpf.includes(busca.trim()) ||
-          (buscaNumerica && digitos.length > 0 && p.cpf.replace(/\D/g, "").includes(digitos))
-        );
-      })
-      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  }, [pacientes, busca, filtro]);
+    try {
+      const dados = await listarPacientes({ ...consulta, pagina, signal });
+      if (signal.aborted) return;
+
+      setResultado((anterior) => {
+        if (pagina === 1) return { ...dados, ...consulta };
+
+        const pacientes = new Map(anterior.pacientes.map((paciente) => [paciente.id, paciente]));
+        dados.pacientes.forEach((paciente) => pacientes.set(paciente.id, paciente));
+        return { ...dados, ...consulta, pacientes: [...pacientes.values()] };
+      });
+      setRequisicao(null);
+    } catch {
+      if (signal.aborted) return;
+      const erro = pagina > 1
+        ? "Não foi possível carregar mais pacientes."
+        : "Não foi possível carregar os pacientes.";
+      setRequisicao({ ...consulta, pagina, atualizando: false, erro });
+    } finally {
+      if (!signal.aborted) requisicaoAtiva.current = null;
+    }
+  }, [buscaAplicada, filtro]);
+
+  useFocusEffect(useCallback(() => {
+    carregarPacientes();
+    return () => {
+      requisicaoAtiva.current?.controller.abort();
+      requisicaoAtiva.current = null;
+    };
+  }, [carregarPacientes]));
+
+  const dadosVisiveis = !aguardandoBusca && resultado?.busca === buscaAplicada && resultado?.status === filtro
+    ? resultado
+    : null;
+  const requisicaoVisivel = !aguardandoBusca && requisicao?.busca === buscaAplicada && requisicao?.status === filtro
+    ? requisicao
+    : null;
+  const lista = dadosVisiveis?.pacientes ?? [];
+  const paginacao = dadosVisiveis?.paginacao;
+  const erro = requisicaoVisivel?.erro;
+
+  const carregarMais = () => {
+    if (!requisicaoVisivel && paginacao && paginacao.pagina * paginacao.limite < paginacao.total) {
+      carregarPacientes(paginacao.pagina + 1);
+    }
+  };
+
+  const atualizar = () => {
+    if (aguardandoBusca) {
+      setBuscaAplicada(termo);
+      return;
+    }
+    carregarPacientes(1, true);
+  };
+
+  const tentarNovamente = () => carregarPacientes(requisicaoVisivel.pagina);
 
   const limparTudo = () => {
     setBusca("");
+    setBuscaAplicada("");
     setFiltro("todos");
   };
 
@@ -347,9 +292,8 @@ export default function GerenciarPacientes({
   };
 
   const abrirPerfil = useCallback((paciente) => {
-    if (onVerPerfil) return onVerPerfil(paciente);
-    navigation.navigate("DetalhesPaciente", { paciente });
-  }, [navigation, onVerPerfil]);
+    navigation.navigate("DetalhesPaciente", { pacienteId: paciente.id, paciente });
+  }, [navigation]);
 
   const renderItem = useCallback(
     ({ item }) => <CartaoPaciente paciente={item} onVerPerfil={abrirPerfil} />,
@@ -361,8 +305,8 @@ export default function GerenciarPacientes({
   const cabecalhoLista = (
     <View>
       <View style={styles.indicadores}>
-        <Indicador Icone={Users} valor={totais.total} rotulo="Cadastrados" />
-        <Indicador Icone={UserCheck} valor={totais.ativos} rotulo="Ativos" />
+        <Indicador Icone={Users} valor={resultado?.indicadores.total ?? "–"} rotulo="Cadastrados" />
+        <Indicador Icone={UserCheck} valor={resultado?.indicadores.ativos ?? "–"} rotulo="Ativos" />
       </View>
 
       <View style={[styles.buscaCampo, buscaFocada && styles.buscaCampoFocado]}>
@@ -371,11 +315,13 @@ export default function GerenciarPacientes({
           style={styles.buscaInput}
           value={busca}
           onChangeText={setBusca}
+          onSubmitEditing={() => setBuscaAplicada(termo)}
           onFocus={() => setBuscaFocada(true)}
           onBlur={() => setBuscaFocada(false)}
           placeholder="Buscar por nome, CPF ou e-mail"
           placeholderTextColor={cores.textoSuave}
           returnKeyType="search"
+          maxLength={150}
           autoCorrect={false}
           autoCapitalize="none"
           accessibilityLabel="Buscar pacientes por nome, CPF ou e-mail"
@@ -383,7 +329,10 @@ export default function GerenciarPacientes({
         {busca.length > 0 && (
           <Pressionavel
             style={styles.buscaLimpar}
-            onPress={() => setBusca("")}
+            onPress={() => {
+              setBusca("");
+              setBuscaAplicada("");
+            }}
             accessibilityRole="button"
             accessibilityLabel="Limpar busca"
             hitSlop={10}
@@ -400,7 +349,10 @@ export default function GerenciarPacientes({
             <Pressionavel
               key={f.chave}
               style={[styles.filtro, ativo && styles.filtroAtivo]}
-              onPress={() => setFiltro(f.chave)}
+              onPress={() => {
+                setBuscaAplicada(termo);
+                setFiltro(f.chave);
+              }}
               accessibilityRole="tab"
               accessibilityState={{ selected: ativo }}
               accessibilityLabel={`Filtrar: ${f.label}`}
@@ -417,12 +369,26 @@ export default function GerenciarPacientes({
         </Text>
         <View style={styles.listaContagem}>
           <Text style={styles.listaContagemTexto} accessibilityLiveRegion="polite">
-            {pluralizar(lista.length, "resultado", "resultados")}
+            {paginacao ? pluralizar(paginacao.total, "resultado", "resultados") : "–"}
           </Text>
         </View>
       </View>
     </View>
   );
+
+  let estadoLista = null;
+  let rodapeLista = null;
+  if (erro) {
+    const estadoErro = <EstadoErro erro={erro} onTentarNovamente={tentarNovamente} />;
+    if (lista.length) rodapeLista = estadoErro;
+    else estadoLista = estadoErro;
+  } else if (!dadosVisiveis) {
+    estadoLista = <Carregamento rotulo="Carregando pacientes" />;
+  } else if (!lista.length) {
+    estadoLista = <EstadoVazio comFiltros={!!buscaAplicada || filtro !== "todos"} onLimpar={limparTudo} />;
+  } else if (requisicaoVisivel?.pagina > 1) {
+    rodapeLista = <Carregamento rotulo="Carregando mais pacientes" />;
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
@@ -449,10 +415,15 @@ export default function GerenciarPacientes({
 
       <FlatList
         data={lista}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => String(item.id)}
         renderItem={renderItem}
         ListHeaderComponent={cabecalhoLista}
-        ListEmptyComponent={<EstadoVazio onLimpar={limparTudo} />}
+        ListEmptyComponent={estadoLista}
+        ListFooterComponent={rodapeLista}
+        onEndReached={carregarMais}
+        onEndReachedThreshold={0.4}
+        refreshing={requisicaoVisivel?.atualizando ?? false}
+        onRefresh={atualizar}
         ItemSeparatorComponent={() => <View style={styles.separador} />}
         contentContainerStyle={styles.listaConteudo}
         keyboardShouldPersistTaps="handled"
