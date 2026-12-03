@@ -417,9 +417,6 @@ const styles = StyleSheet.create({
   },
 
   /* --------------------- Ações administrativas ---------------------- */
-  acoesCard: {
-    gap: 10,
-  },
   botaoAcao: {
     minHeight: 52,
     borderRadius: 16,

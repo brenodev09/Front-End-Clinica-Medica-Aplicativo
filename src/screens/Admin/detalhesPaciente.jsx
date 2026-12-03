@@ -6,6 +6,7 @@ import {
   ScrollView,
   Pressable,
   Image,
+  Modal,
   RefreshControl,
   StatusBar,
   Animated,
@@ -31,14 +32,12 @@ import {
   CheckCheck,
   XCircle,
   UserX,
-  UserCheck,
-  Pencil,
   ClipboardList,
   History,
 } from "lucide-react-native";
 
 import styles, { cores } from "../../styles/Admin/detalhesPaciente";
-import { consultarPerfilPaciente } from "../../services/pacientes";
+import { consultarPerfilPaciente, desativarPaciente } from "../../services/pacientes";
 import { urlFotoMedico } from "../../services/medicos";
 import { hojeNaClinica } from "../../utils/datasAgendamento";
 import { mascaraTelefone, OPCOES_SEXO } from "../../utils/formularios";
@@ -219,6 +218,7 @@ function SeloStatusPaciente({ status }) {
     <View
       style={[styles.selo, { backgroundColor: tema.fundo }]}
       accessible
+      accessibilityLiveRegion="polite"
       accessibilityLabel={`Status do paciente: ${tema.label}`}
     >
       <View style={[styles.seloPonto, { backgroundColor: tema.cor }]} />
@@ -321,6 +321,56 @@ function EstadoVazio({ Icone, titulo, texto, onTentarNovamente }) {
   );
 }
 
+function ConfirmacaoDesativacao({ nome, enviando, erro, onFechar, onConfirmar }) {
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onFechar} statusBarTranslucent>
+      <View style={styles.confirmaOverlay}>
+        <Pressable
+          style={styles.overlayToque}
+          onPress={onFechar}
+          disabled={enviando}
+          accessibilityLabel="Fechar confirmação"
+          accessibilityRole="button"
+        />
+        <View style={styles.confirmaCard} accessibilityViewIsModal>
+          <View style={[styles.confirmaIcone, { backgroundColor: cores.vermelhoSuave }]}>
+            <UserX size={26} color={cores.vermelhoTexto} strokeWidth={2.2} />
+          </View>
+          <Text style={styles.confirmaTitulo} accessibilityRole="header">Desativar paciente?</Text>
+          <Text style={styles.confirmaTexto}>
+            {nome} perderá o acesso à conta. O cadastro e os agendamentos serão preservados.
+          </Text>
+          {erro && (
+            <Text style={[styles.confirmaTexto, { color: cores.vermelhoTexto }]} accessibilityRole="alert">
+              {erro}
+            </Text>
+          )}
+          <View style={styles.confirmaBotoes}>
+            <Pressionavel
+              style={[styles.confirmaBotao, styles.confirmaBotaoVoltar]}
+              onPress={onFechar}
+              disabled={enviando}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: enviando }}
+            >
+              <Text style={styles.confirmaBotaoVoltarTexto}>Cancelar</Text>
+            </Pressionavel>
+            <Pressionavel
+              style={[styles.confirmaBotao, { backgroundColor: cores.vermelho }]}
+              onPress={onConfirmar}
+              disabled={enviando}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: enviando, busy: enviando }}
+            >
+              <Text style={styles.confirmaBotaoTexto}>{enviando ? "Desativando…" : "Desativar"}</Text>
+            </Pressionavel>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Tela                                                                */
 /* ------------------------------------------------------------------ */
@@ -328,10 +378,12 @@ export default function PerfilPaciente({ navigation, route }) {
   const pacienteId = route?.params?.pacienteId;
   const idValido = /^[1-9]\d*$/.test(String(pacienteId)) && Number(pacienteId) <= 2147483647;
   const requisicao = useRef(null);
+  const desativacaoEmCurso = useRef(null);
   const [estado, setEstado] = useState(null);
+  const [confirmacao, setConfirmacao] = useState(null);
 
   const carregarPerfil = useCallback(async (atualizando = false) => {
-    if (!idValido || requisicao.current) return;
+    if (!idValido || requisicao.current || desativacaoEmCurso.current === pacienteId) return;
 
     const controller = new AbortController();
     const { signal } = controller;
@@ -368,10 +420,42 @@ export default function PerfilPaciente({ navigation, route }) {
   }, [carregarPerfil]));
 
   const atual = estado?.pacienteId === pacienteId ? estado : null;
+  const confirmacaoAtual = confirmacao?.pacienteId === pacienteId ? confirmacao : null;
   const naoEncontrado = !idValido || atual?.naoEncontrado;
   const carregando = idValido && !atual?.dados && !atual?.erro && !naoEncontrado;
   const voltar = () => {
     if (navigation.canGoBack()) navigation.goBack();
+  };
+
+  const fecharConfirmacao = () => {
+    if (!desativacaoEmCurso.current) setConfirmacao(null);
+  };
+
+  const confirmarDesativacao = async () => {
+    if (desativacaoEmCurso.current || atual?.dados?.paciente.status !== "ativo") return;
+
+    desativacaoEmCurso.current = pacienteId;
+    setConfirmacao({ pacienteId, enviando: true });
+    requisicao.current?.abort();
+    requisicao.current = null;
+    setEstado((anterior) => ({ ...anterior, atualizando: false }));
+
+    try {
+      await desativarPaciente(pacienteId);
+      setEstado((anterior) => {
+        if (anterior?.pacienteId !== pacienteId || !anterior.dados) return anterior;
+        const { dados } = anterior;
+        return { ...anterior, dados: { ...dados, paciente: { ...dados.paciente, status: "inativo" } } };
+      });
+      setConfirmacao(null);
+    } catch (error) {
+      const erro = error.response?.status === 404
+        ? "Paciente não encontrado."
+        : "Não foi possível desativar o paciente. Tente novamente.";
+      setConfirmacao({ pacienteId, enviando: false, erro });
+    } finally {
+      desativacaoEmCurso.current = null;
+    }
   };
 
   return (
@@ -436,13 +520,28 @@ export default function PerfilPaciente({ navigation, route }) {
             )}
           </View>
         )}
-        {atual?.dados && <ConteudoPerfilPaciente key={pacienteId} dados={atual.dados} />}
+        {atual?.dados && (
+          <ConteudoPerfilPaciente
+            key={pacienteId}
+            dados={atual.dados}
+            onDesativar={() => setConfirmacao({ pacienteId, enviando: false })}
+          />
+        )}
       </ScrollView>
+      {confirmacaoAtual && atual?.dados?.paciente.status === "ativo" && (
+        <ConfirmacaoDesativacao
+          nome={atual.dados.paciente.nome}
+          enviando={confirmacaoAtual.enviando}
+          erro={confirmacaoAtual.erro}
+          onFechar={fecharConfirmacao}
+          onConfirmar={confirmarDesativacao}
+        />
+      )}
     </SafeAreaView>
   );
 }
 
-function ConteudoPerfilPaciente({ dados: { paciente, proximas, historico, indicadores: resumo } }) {
+function ConteudoPerfilPaciente({ dados: { paciente, proximas, historico, indicadores: resumo }, onDesativar }) {
   const hoje = hojeNaClinica();
   const agora = useMemo(() => dataCalendario(hoje), [hoje]);
   const nascimento = dataCalendario(paciente.data_nascimento);
@@ -613,49 +712,21 @@ function ConteudoPerfilPaciente({ dados: { paciente, proximas, historico, indica
           />
         )}
 
-        {/* Ações administrativas */}
-        <View style={styles.secao}>
-          <TituloSecao titulo="Ações administrativas" />
-          <View style={styles.acoesCard}>
+        {ativo && (
+          <View style={styles.secao}>
+            <TituloSecao titulo="Ações administrativas" />
             <Pressionavel
-              style={[styles.botaoAcao, { backgroundColor: cores.primariaSuave }]}
-              disabled
-              accessibilityState={{ disabled: true }}
+              style={[styles.botaoAcao, { backgroundColor: cores.vermelhoSuave }]}
+              onPress={onDesativar}
               accessibilityRole="button"
-              accessibilityLabel="Editar informações cadastrais"
             >
-              <Pencil size={18} color={cores.primaria} strokeWidth={2.3} />
-              <Text style={[styles.botaoAcaoTexto, { color: cores.primaria }]}>
-                Editar informações cadastrais
-              </Text>
-            </Pressionavel>
-
-            <Pressionavel
-              style={[
-                styles.botaoAcao,
-                { backgroundColor: ativo ? cores.vermelhoSuave : cores.verdeSuave },
-              ]}
-              disabled
-              accessibilityState={{ disabled: true }}
-              accessibilityRole="button"
-              accessibilityLabel={ativo ? "Desativar paciente" : "Ativar paciente"}
-            >
-              {ativo ? (
-                <UserX size={18} color={cores.vermelhoTexto} strokeWidth={2.3} />
-              ) : (
-                <UserCheck size={18} color={cores.verdeTexto} strokeWidth={2.3} />
-              )}
-              <Text
-                style={[
-                  styles.botaoAcaoTexto,
-                  { color: ativo ? cores.vermelhoTexto : cores.verdeTexto },
-                ]}
-              >
-                {ativo ? "Desativar paciente" : "Ativar paciente"}
+              <UserX size={18} color={cores.vermelhoTexto} strokeWidth={2.3} />
+              <Text style={[styles.botaoAcaoTexto, { color: cores.vermelhoTexto }]}>
+                Desativar paciente
               </Text>
             </Pressionavel>
           </View>
-        </View>
+        )}
       </View>
     </View>
   );

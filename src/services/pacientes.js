@@ -19,3 +19,7 @@ export async function consultarPerfilPaciente(id, { signal } = {}) {
   const { data } = await api.get(`/usuarios/pacientes/${id}`, { signal });
   return data;
 }
+
+export async function desativarPaciente(id) {
+  await api.delete(`/usuarios/pacientes/${id}`);
+}
