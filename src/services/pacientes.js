@@ -14,3 +14,8 @@ export async function listarPacientes({ busca, status, pagina, signal }) {
     })),
   };
 }
+
+export async function consultarPerfilPaciente(id, { signal } = {}) {
+  const { data } = await api.get(`/usuarios/pacientes/${id}`, { signal });
+  return data;
+}

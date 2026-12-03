@@ -1,19 +1,22 @@
-import React, { memo, useEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   View,
   Text,
   ScrollView,
   Pressable,
   Image,
-  Modal,
+  RefreshControl,
   StatusBar,
   Animated,
   Easing,
   AccessibilityInfo,
 } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ArrowLeft,
+  CircleAlert,
   Phone,
   Mail,
   Cake,
@@ -30,91 +33,15 @@ import {
   UserX,
   UserCheck,
   Pencil,
-  Check,
   ClipboardList,
   History,
 } from "lucide-react-native";
 
 import styles, { cores } from "../../styles/Admin/detalhesPaciente";
-
-/* ------------------------------------------------------------------ */
-/* Dados fictícios (substituir pela API futuramente)                   */
-/* As datas são relativas ao dia atual para manter a demonstração      */
-/* sempre coerente.                                                    */
-/* ------------------------------------------------------------------ */
-function dataNoDia(dias, hora, minuto = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() + dias);
-  d.setHours(hora, minuto, 0, 0);
-  return d;
-}
-
-const MEDICOS = {
-  helena: {
-    nome: "Dra. Helena Carvalho",
-    especialidade: "Cardiologia",
-    foto: "https://randomuser.me/api/portraits/women/44.jpg",
-  },
-  rafael: {
-    nome: "Dr. Rafael Menezes",
-    especialidade: "Dermatologia",
-    foto: "https://randomuser.me/api/portraits/men/32.jpg",
-  },
-  camila: {
-    nome: "Dra. Camila Torres",
-    especialidade: "Ginecologia",
-    foto: "https://randomuser.me/api/portraits/women/68.jpg",
-  },
-  andre: {
-    nome: "Dr. André Souza",
-    especialidade: "Ortopedia",
-    foto: "https://randomuser.me/api/portraits/men/45.jpg",
-  },
-  lucas: {
-    nome: "Dr. Lucas Ferraz",
-    especialidade: "Oftalmologia",
-    foto: null,
-  },
-  paulo: {
-    nome: "Dr. Paulo Nogueira",
-    especialidade: "Neurologia",
-    foto: "https://randomuser.me/api/portraits/men/22.jpg",
-  },
-};
-
-function consulta(id, chaveMedico, dias, hora, minuto, status) {
-  return { id, ...MEDICOS[chaveMedico], inicio: dataNoDia(dias, hora, minuto), status };
-}
-
-const PACIENTE_MOCK = {
-  id: "p01",
-  nome: "Ana Beatriz Souza",
-  email: "ana.souza@email.com",
-  cpf: "312.458.907-21",
-  telefone: "(16) 99812-3345",
-  nascimento: new Date(1987, 2, 14),
-  sexo: "Feminino",
-  status: "ativo",
-  foto: "https://randomuser.me/api/portraits/women/65.jpg",
-  consultas: [
-    // Próximas
-    consulta("c01", "camila", 3, 9, 0, "pendente"),
-    consulta("c02", "helena", 10, 14, 0, "confirmada"),
-    // Histórico
-    consulta("c03", "helena", -12, 9, 30, "concluida"),
-    consulta("c04", "lucas", -30, 14, 0, "concluida"),
-    consulta("c05", "rafael", -41, 11, 0, "cancelada"),
-    consulta("c06", "camila", -55, 10, 0, "concluida"),
-    consulta("c07", "helena", -78, 15, 30, "concluida"),
-    consulta("c08", "andre", -92, 8, 30, "falta"),
-    consulta("c09", "andre", -105, 9, 0, "concluida"),
-    consulta("c10", "paulo", -130, 16, 0, "concluida"),
-    consulta("c11", "lucas", -150, 13, 30, "cancelada"),
-    consulta("c12", "rafael", -171, 10, 30, "concluida"),
-    consulta("c13", "helena", -203, 11, 0, "concluida"),
-    consulta("c14", "camila", -240, 14, 30, "concluida"),
-  ],
-};
+import { consultarPerfilPaciente } from "../../services/pacientes";
+import { urlFotoMedico } from "../../services/medicos";
+import { hojeNaClinica } from "../../utils/datasAgendamento";
+import { mascaraTelefone, OPCOES_SEXO } from "../../utils/formularios";
 
 /* ------------------------------------------------------------------ */
 /* Configurações                                                       */
@@ -127,57 +54,20 @@ const STATUS_PACIENTE = {
 // Mesmas cores usadas nas telas de consultas do painel
 const STATUS_CONSULTA = {
   pendente: { label: "Pendente", fundo: cores.ambarSuave, texto: cores.ambarTexto, Icone: Clock },
-  confirmada: { label: "Confirmada", fundo: cores.verdeSuave, texto: cores.verdeTexto, Icone: CheckCircle2 },
-  concluida: { label: "Concluída", fundo: cores.primariaSuave, texto: cores.primariaEscura, Icone: CheckCheck },
-  cancelada: { label: "Cancelada", fundo: cores.vermelhoSuave, texto: cores.vermelhoTexto, Icone: XCircle },
-  falta: { label: "Falta", fundo: cores.cinzaSuave, texto: cores.cinzaTexto, Icone: UserX },
+  agendado: { label: "Confirmada", fundo: cores.verdeSuave, texto: cores.verdeTexto, Icone: CheckCircle2 },
+  concluido: { label: "Concluída", fundo: cores.primariaSuave, texto: cores.primariaEscura, Icone: CheckCheck },
+  cancelado: { label: "Cancelada", fundo: cores.vermelhoSuave, texto: cores.vermelhoTexto, Icone: XCircle },
+  faltou: { label: "Falta", fundo: cores.cinzaSuave, texto: cores.cinzaTexto, Icone: UserX },
 };
-
-const STATUS_PROXIMAS = ["pendente", "confirmada"];
 
 const FILTROS_HISTORICO = [
   { chave: "todas", label: "Todas" },
-  { chave: "concluida", label: "Concluídas" },
-  { chave: "cancelada", label: "Canceladas" },
-  { chave: "falta", label: "Faltas" },
+  { chave: "concluido", label: "Concluídas" },
+  { chave: "cancelado", label: "Canceladas" },
+  { chave: "faltou", label: "Faltas" },
 ];
 
 const TAMANHO_PAGINA = 4;
-
-const TONS = {
-  perigo: { cor: cores.vermelho, fundo: cores.vermelhoSuave },
-  sucesso: { cor: cores.verde, fundo: cores.verdeSuave },
-};
-
-const ACOES_STATUS = {
-  desativar: {
-    tom: "perigo",
-    Icone: UserX,
-    titulo: "Desativar paciente?",
-    descricao: (nome) => `O cadastro de ${nome} ficará inativo na clínica.`,
-    itens: [
-      "O paciente não poderá fazer novos agendamentos pelo aplicativo.",
-      "O histórico de consultas continua preservado.",
-      "Você pode reativar o cadastro quando quiser.",
-    ],
-    rotulo: "Desativar",
-    aviso: "Paciente desativado",
-    novoStatus: "inativo",
-  },
-  ativar: {
-    tom: "sucesso",
-    Icone: UserCheck,
-    titulo: "Ativar paciente?",
-    descricao: (nome) => `O cadastro de ${nome} voltará a ficar ativo na clínica.`,
-    itens: [
-      "O paciente poderá voltar a agendar consultas pelo aplicativo.",
-      "O histórico de consultas continua preservado.",
-    ],
-    rotulo: "Ativar",
-    aviso: "Paciente ativado",
-    novoStatus: "ativo",
-  },
-};
 
 /* ------------------------------------------------------------------ */
 /* Funções auxiliares                                                  */
@@ -189,57 +79,40 @@ const MESES_EXTENSO = [
 ];
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
-const doisDigitos = (n) => String(n).padStart(2, "0");
-
-function inicioDoDia(data) {
-  const d = new Date(data);
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
-function diferencaEmDias(data, agora) {
-  return Math.round((inicioDoDia(data) - inicioDoDia(agora)) / 86400000);
-}
-
-function formatarHora(data) {
-  return `${doisDigitos(data.getHours())}:${doisDigitos(data.getMinutes())}`;
+function dataCalendario(dataISO) {
+  // UTC representa o dia do calendário, sem converter o horário da clínica.
+  const data = new Date(`${dataISO}T00:00:00Z`);
+  return Number.isNaN(data.getTime()) ? null : data;
 }
 
 // Próximas consultas: "Hoje, 2 dez", "Amanhã, 3 dez", "Sex, 5 dez"
 function formatarDataProxima(data, agora) {
-  const diff = diferencaEmDias(data, agora);
-  const base = `${data.getDate()} ${MESES[data.getMonth()]}`;
+  const diff = (data - agora) / 86400000;
+  const base = `${data.getUTCDate()} ${MESES[data.getUTCMonth()]}`;
   if (diff === 0) return `Hoje, ${base}`;
   if (diff === 1) return `Amanhã, ${base}`;
-  return `${DIAS[data.getDay()]}, ${base}`;
+  return `${DIAS[data.getUTCDay()]}, ${base}`;
 }
 
 // Histórico: "12 nov 2026"
 function formatarDataHistorico(data) {
-  return `${data.getDate()} ${MESES[data.getMonth()]} ${data.getFullYear()}`;
+  return `${data.getUTCDate()} ${MESES[data.getUTCMonth()]} ${data.getUTCFullYear()}`;
 }
 
 function rotuloMes(data) {
-  const texto = `${MESES_EXTENSO[data.getMonth()]} de ${data.getFullYear()}`;
+  const texto = `${MESES_EXTENSO[data.getUTCMonth()]} de ${data.getUTCFullYear()}`;
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 function calcularIdade(nascimento, agora) {
-  let idade = agora.getFullYear() - nascimento.getFullYear();
-  const mes = agora.getMonth() - nascimento.getMonth();
-  if (mes < 0 || (mes === 0 && agora.getDate() < nascimento.getDate())) idade -= 1;
+  let idade = agora.getUTCFullYear() - nascimento.getUTCFullYear();
+  const mes = agora.getUTCMonth() - nascimento.getUTCMonth();
+  if (mes < 0 || (mes === 0 && agora.getUTCDate() < nascimento.getUTCDate())) idade -= 1;
   return idade;
 }
 
-// 312.458.907-21 -> ***.458.907-**
-function mascararCpf(cpf) {
-  const partes = cpf.split(/[.-]/);
-  if (partes.length < 4) return cpf;
-  return `***.${partes[1]}.${partes[2]}-**`;
-}
-
 function iniciais(nome) {
-  const partes = nome.replace(/^(Dr|Dra)\.?\s+/i, "").trim().split(" ");
+  const partes = nome.replace(/^(Dr|Dra)\.?\s+/i, "").trim().split(/\s+/);
   const primeira = partes[0]?.[0] || "";
   const ultima = partes.length > 1 ? partes[partes.length - 1][0] : "";
   return `${primeira}${ultima}`.toUpperCase();
@@ -304,10 +177,10 @@ function Entrada({ atraso = 0, children }) {
 
 /* Foto; sem foto (ou se falhar), mostra as iniciais */
 function Avatar({ foto, nome, tamanho = 48 }) {
-  const [falhou, setFalhou] = useState(false);
+  const [fotoComErro, setFotoComErro] = useState(null);
   const medidas = { width: tamanho, height: tamanho, borderRadius: tamanho / 2 };
 
-  if (!foto || falhou) {
+  if (!foto || foto === fotoComErro) {
     return (
       <View style={[styles.avatar, medidas]}>
         <Text style={[styles.avatarTexto, { fontSize: tamanho * 0.34 }]}>{iniciais(nome)}</Text>
@@ -319,7 +192,7 @@ function Avatar({ foto, nome, tamanho = 48 }) {
     <Image
       source={{ uri: foto }}
       style={[styles.avatar, medidas]}
-      onError={() => setFalhou(true)}
+      onError={() => setFotoComErro(foto)}
       accessibilityIgnoresInvertColors
     />
   );
@@ -386,17 +259,18 @@ function LinhaInfo({ Icone, rotulo, valor }) {
 const CartaoConsulta = memo(function CartaoConsulta({ consulta, agora, historico }) {
   const tema = STATUS_CONSULTA[consulta.status];
   const Icone = tema.Icone;
+  const inicio = dataCalendario(consulta.data_local);
   const data = historico
-    ? formatarDataHistorico(consulta.inicio)
-    : formatarDataProxima(consulta.inicio, agora);
+    ? formatarDataHistorico(inicio)
+    : formatarDataProxima(inicio, agora);
 
   return (
     <View style={styles.card}>
       <View style={styles.cardTopo}>
-        <Avatar foto={consulta.foto} nome={consulta.nome} tamanho={46} />
+        <Avatar foto={urlFotoMedico(consulta.foto_medico)} nome={consulta.nome_medico} tamanho={46} />
         <View style={styles.cardInfo}>
           <Text style={styles.medicoNome} numberOfLines={1}>
-            {consulta.nome}
+            {consulta.nome_medico}
           </Text>
           <Text style={styles.medicoEspecialidade} numberOfLines={1}>
             {consulta.especialidade}
@@ -418,7 +292,7 @@ const CartaoConsulta = memo(function CartaoConsulta({ consulta, agora, historico
         <View style={styles.cardRodapeItem}>
           <Clock size={16} color={cores.primaria} />
           <Text style={styles.cardRodapeTexto} numberOfLines={1}>
-            {formatarHora(consulta.inicio)}
+            {consulta.horario}
           </Text>
         </View>
       </View>
@@ -426,7 +300,7 @@ const CartaoConsulta = memo(function CartaoConsulta({ consulta, agora, historico
   );
 });
 
-function EstadoVazio({ Icone, titulo, texto }) {
+function EstadoVazio({ Icone, titulo, texto, onTentarNovamente }) {
   return (
     <View style={styles.vazio}>
       <View style={styles.vazioIcone}>
@@ -434,205 +308,71 @@ function EstadoVazio({ Icone, titulo, texto }) {
       </View>
       <Text style={styles.vazioTitulo}>{titulo}</Text>
       <Text style={styles.vazioTexto}>{texto}</Text>
+      {onTentarNovamente && (
+        <Pressionavel
+          style={[styles.botaoMais, { alignSelf: "stretch" }]}
+          onPress={onTentarNovamente}
+          accessibilityRole="button"
+        >
+          <Text style={styles.botaoMaisTexto}>Tentar novamente</Text>
+        </Pressionavel>
+      )}
     </View>
-  );
-}
-
-/* Aviso rápido que confirma o resultado de uma ação */
-function Aviso({ mensagem }) {
-  const opacidade = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.timing(opacidade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
-  }, [opacidade]);
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      accessibilityLiveRegion="polite"
-      style={[
-        styles.aviso,
-        {
-          opacity: opacidade,
-          transform: [
-            { translateY: opacidade.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
-          ],
-        },
-      ]}
-    >
-      <Check size={16} color="#FFFFFF" strokeWidth={3} />
-      <Text style={styles.avisoTexto}>{mensagem}</Text>
-    </Animated.View>
-  );
-}
-
-/* Modal de confirmação reutilizável */
-function ModalConfirmacao({
-  visivel,
-  Icone,
-  tom = "perigo",
-  titulo,
-  descricao,
-  itens = [],
-  rotuloConfirmar = "Confirmar",
-  rotuloVoltar = "Cancelar",
-  onConfirmar,
-  onFechar,
-}) {
-  const cor = TONS[tom];
-  return (
-    <Modal
-      visible={visivel}
-      transparent
-      animationType="fade"
-      onRequestClose={onFechar}
-      statusBarTranslucent
-    >
-      <View style={styles.confirmaOverlay}>
-        <Pressable style={styles.overlayToque} onPress={onFechar} accessibilityLabel="Fechar" />
-        <View style={styles.confirmaCard} accessibilityViewIsModal>
-          {Icone && (
-            <View style={[styles.confirmaIcone, { backgroundColor: cor.fundo }]}>
-              <Icone size={26} color={cor.cor} strokeWidth={2.2} />
-            </View>
-          )}
-          <Text style={styles.confirmaTitulo} accessibilityRole="header">
-            {titulo}
-          </Text>
-          <Text style={styles.confirmaTexto}>{descricao}</Text>
-
-          {itens.length > 0 && (
-            <View style={styles.confirmaLista}>
-              {itens.map((item) => (
-                <View key={item} style={styles.confirmaItem}>
-                  <View style={[styles.confirmaItemPonto, { backgroundColor: cor.cor }]} />
-                  <Text style={styles.confirmaItemTexto}>{item}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <View style={styles.confirmaBotoes}>
-            <Pressionavel
-              style={[styles.confirmaBotao, styles.confirmaBotaoVoltar]}
-              onPress={onFechar}
-              accessibilityRole="button"
-            >
-              <Text style={styles.confirmaBotaoVoltarTexto}>{rotuloVoltar}</Text>
-            </Pressionavel>
-            <Pressionavel
-              style={[styles.confirmaBotao, { backgroundColor: cor.cor }]}
-              onPress={onConfirmar}
-              accessibilityRole="button"
-            >
-              <Text style={styles.confirmaBotaoTexto} numberOfLines={1}>
-                {rotuloConfirmar}
-              </Text>
-            </Pressionavel>
-          </View>
-        </View>
-      </View>
-    </Modal>
   );
 }
 
 /* ------------------------------------------------------------------ */
 /* Tela                                                                */
 /* ------------------------------------------------------------------ */
-export default function PerfilPaciente({
-  navigation,
-  route,
-  paciente: pacienteProp,
-  onEditar = () => {}, // a tela de edição ainda não existe
-}) {
-  const paciente = pacienteProp || route?.params?.paciente || PACIENTE_MOCK;
-  const agora = useMemo(() => new Date(), []);
+export default function PerfilPaciente({ navigation, route }) {
+  const pacienteId = route?.params?.pacienteId;
+  const idValido = /^[1-9]\d*$/.test(String(pacienteId)) && Number(pacienteId) <= 2147483647;
+  const requisicao = useRef(null);
+  const [estado, setEstado] = useState(null);
 
-  const [status, setStatus] = useState(paciente.status);
-  const [filtro, setFiltro] = useState("todas");
-  const [limite, setLimite] = useState(TAMANHO_PAGINA);
-  // Guardamos a ação ao abrir o modal para o texto não mudar durante o fade de saída
-  const [confirmacao, setConfirmacao] = useState({ visivel: false, acao: "desativar" });
-  const [aviso, setAviso] = useState(null);
-  const temporizadorAviso = useRef(null);
+  const carregarPerfil = useCallback(async (atualizando = false) => {
+    if (!idValido || requisicao.current) return;
 
-  useEffect(() => () => clearTimeout(temporizadorAviso.current), []);
+    const controller = new AbortController();
+    const { signal } = controller;
+    requisicao.current = controller;
+    setEstado((anterior) => ({
+      pacienteId,
+      dados: anterior?.pacienteId === pacienteId ? anterior.dados : null,
+      atualizando,
+    }));
 
-  const { proximas, historico, resumo } = useMemo(() => {
-    const todas = Array.isArray(paciente.consultas) ? paciente.consultas : [];
-    const futuras = todas
-      .filter((c) => c.inicio >= agora && STATUS_PROXIMAS.includes(c.status))
-      .sort((a, b) => a.inicio - b.inicio);
-    const anteriores = todas
-      .filter((c) => !futuras.includes(c))
-      .sort((a, b) => b.inicio - a.inicio); // mais recentes primeiro
-
-    return {
-      proximas: futuras,
-      historico: anteriores,
-      resumo: {
-        total: todas.length,
-        concluidas: todas.filter((c) => c.status === "concluida").length,
-        proximas: futuras.length,
-      },
-    };
-  }, [paciente, agora]);
-
-  const historicoFiltrado = useMemo(
-    () => (filtro === "todas" ? historico : historico.filter((c) => c.status === filtro)),
-    [historico, filtro]
-  );
-
-  const visiveis = historicoFiltrado.slice(0, limite);
-  const restantes = historicoFiltrado.length - visiveis.length;
-
-  const selecionarFiltro = (chave) => {
-    setFiltro(chave);
-    setLimite(TAMANHO_PAGINA);
-  };
-
-  const mostrarAviso = (mensagem) => {
-    clearTimeout(temporizadorAviso.current);
-    setAviso({ id: Date.now(), mensagem });
-    temporizadorAviso.current = setTimeout(() => setAviso(null), 2600);
-  };
-
-  const ativo = status === "ativo";
-  const acaoAtual = ACOES_STATUS[confirmacao.acao];
-
-  const abrirConfirmacao = () =>
-    setConfirmacao({ visivel: true, acao: ativo ? "desativar" : "ativar" });
-
-  const confirmarAcao = () => {
-    setStatus(acaoAtual.novoStatus);
-    setConfirmacao((atual) => ({ ...atual, visivel: false }));
-    mostrarAviso(acaoAtual.aviso);
-  };
-
-  const editar = () => {
-    onEditar(paciente);
-    mostrarAviso("A edição do cadastro ainda não está disponível");
-  };
-
-  const voltar = () => {
-    if (navigation?.canGoBack?.()) navigation.goBack();
-  };
-
-  // Cards do histórico agrupados por mês, do mais recente para o mais antigo
-  const itensHistorico = [];
-  let mesAnterior = null;
-  visiveis.forEach((c) => {
-    const chaveMes = `${c.inicio.getFullYear()}-${c.inicio.getMonth()}`;
-    if (chaveMes !== mesAnterior) {
-      itensHistorico.push(
-        <Text key={`mes-${chaveMes}`} style={styles.mesTitulo} accessibilityRole="header">
-          {rotuloMes(c.inicio)}
-        </Text>
-      );
-      mesAnterior = chaveMes;
+    try {
+      const dados = await consultarPerfilPaciente(pacienteId, { signal });
+      if (!signal.aborted) setEstado({ pacienteId, dados });
+    } catch (error) {
+      if (signal.aborted) return;
+      const status = error.response?.status;
+      setEstado((anterior) => ({
+        pacienteId,
+        dados: [400, 401, 403, 404].includes(status) ? null : anterior?.dados,
+        naoEncontrado: status === 404,
+        erro: status !== 404,
+      }));
+    } finally {
+      if (requisicao.current === controller) requisicao.current = null;
     }
-    itensHistorico.push(<CartaoConsulta key={c.id} consulta={c} agora={agora} historico />);
-  });
+  }, [idValido, pacienteId]);
+
+  useFocusEffect(useCallback(() => {
+    carregarPerfil();
+    return () => {
+      requisicao.current?.abort();
+      requisicao.current = null;
+    };
+  }, [carregarPerfil]));
+
+  const atual = estado?.pacienteId === pacienteId ? estado : null;
+  const naoEncontrado = !idValido || atual?.naoEncontrado;
+  const carregando = idValido && !atual?.dados && !atual?.erro && !naoEncontrado;
+  const voltar = () => {
+    if (navigation.canGoBack()) navigation.goBack();
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
@@ -661,197 +401,262 @@ export default function PerfilPaciente({
         style={styles.scroll}
         contentContainerStyle={styles.scrollConteudo}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          idValido ? (
+            <RefreshControl
+              refreshing={atual?.atualizando ?? false}
+              onRefresh={() => carregarPerfil(true)}
+              tintColor={cores.primaria}
+              colors={[cores.primaria]}
+            />
+          ) : undefined
+        }
       >
-        <View style={styles.limitador}>
-          <View style={styles.bloco}>
-            {/* Card de perfil */}
-            <Entrada>
-              <View style={styles.perfilCard}>
-                <Avatar foto={paciente.foto} nome={paciente.nome} tamanho={84} />
-                <Text style={styles.perfilNome}>{paciente.nome}</Text>
-                <Text style={styles.perfilEmail} numberOfLines={1}>
-                  {paciente.email}
-                </Text>
-                <SeloStatusPaciente status={status} />
-              </View>
-            </Entrada>
-
-            {/* Indicadores */}
-            <Entrada atraso={60}>
-              <View style={styles.indicadores}>
-                <Indicador Icone={ClipboardList} valor={resumo.total} rotulo="Consultas" />
-                <Indicador Icone={CheckCheck} valor={resumo.concluidas} rotulo="Concluídas" />
-                <Indicador Icone={CalendarClock} valor={resumo.proximas} rotulo="Próximas" />
-              </View>
-            </Entrada>
-
-            {/* Informações pessoais */}
-            <Entrada atraso={120}>
-              <View style={styles.secao}>
-                <TituloSecao titulo="Informações pessoais" />
-                <View style={styles.infoCard}>
-                  <LinhaInfo Icone={Fingerprint} rotulo="CPF" valor={paciente.cpf ? mascararCpf(paciente.cpf) : undefined} />
-                  <View style={styles.infoSeparador} />
-                  <LinhaInfo Icone={Phone} rotulo="Telefone" valor={paciente.telefone} />
-                  <View style={styles.infoSeparador} />
-                  <LinhaInfo Icone={Mail} rotulo="E-mail" valor={paciente.email} />
-                  <View style={styles.infoSeparador} />
-                  <LinhaInfo
-                    Icone={Cake}
-                    rotulo="Data de nascimento"
-                    valor={paciente.nascimento ? formatarDataHistorico(paciente.nascimento) : undefined}
-                  />
-                  <View style={styles.infoSeparador} />
-                  <LinhaInfo
-                    Icone={Hourglass}
-                    rotulo="Idade"
-                    valor={paciente.nascimento ? pluralizar(calcularIdade(paciente.nascimento, agora), "ano", "anos") : undefined}
-                  />
-                  <View style={styles.infoSeparador} />
-                  <LinhaInfo Icone={UserRound} rotulo="Sexo" valor={paciente.sexo} />
-                </View>
-              </View>
-            </Entrada>
-
-            {/* Próximas consultas */}
-            <Entrada atraso={180}>
-              <View style={styles.secao}>
-                <TituloSecao titulo="Próximas consultas" contagem={proximas.length} />
-                {proximas.length > 0 ? (
-                  <View style={styles.lista}>
-                    {proximas.map((c) => (
-                      <CartaoConsulta key={c.id} consulta={c} agora={agora} />
-                    ))}
-                  </View>
-                ) : (
-                  <EstadoVazio
-                    Icone={CalendarX}
-                    titulo="Nenhuma consulta agendada"
-                    texto="Este paciente não tem consultas futuras no momento."
-                  />
-                )}
-              </View>
-            </Entrada>
-
-            {/* Histórico */}
-            <Entrada atraso={240}>
-              <View style={styles.secao}>
-                <TituloSecao titulo="Histórico de consultas" contagem={historico.length} />
-              </View>
-            </Entrada>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipsConteudo}
-          >
-            {FILTROS_HISTORICO.map((f) => {
-              const selecionado = filtro === f.chave;
-              return (
-                <Pressionavel
-                  key={f.chave}
-                  style={[styles.chip, selecionado && styles.chipAtivo]}
-                  onPress={() => selecionarFiltro(f.chave)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: selecionado }}
-                  accessibilityLabel={`Filtrar histórico: ${f.label}`}
-                >
-                  <Text style={[styles.chipTexto, selecionado && styles.chipTextoAtivo]}>
-                    {f.label}
-                  </Text>
-                </Pressionavel>
-              );
-            })}
-          </ScrollView>
-
-          <View style={styles.bloco}>
-            {historicoFiltrado.length > 0 ? (
-              <>
-                <View style={styles.lista}>{itensHistorico}</View>
-                {restantes > 0 && (
-                  <Pressionavel
-                    style={styles.botaoMais}
-                    onPress={() => setLimite((atual) => atual + TAMANHO_PAGINA)}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.botaoMaisTexto}>
-                      Mostrar mais {Math.min(restantes, TAMANHO_PAGINA)}{" "}
-                      {restantes === 1 ? "consulta" : "consultas"}
-                    </Text>
-                  </Pressionavel>
-                )}
-              </>
-            ) : (
+        {(naoEncontrado || atual?.erro || carregando) && (
+          <View style={[styles.limitador, styles.bloco]}>
+            {naoEncontrado && (
               <EstadoVazio
-                Icone={History}
-                titulo={historico.length === 0 ? "Sem histórico de consultas" : "Nenhuma consulta neste filtro"}
-                texto={
-                  historico.length === 0
-                    ? "As consultas anteriores do paciente aparecerão aqui."
-                    : "Tente outro status para ver mais consultas."
-                }
+                Icone={UserRound}
+                titulo="Paciente não encontrado"
+                texto="Volte ao gerenciamento de pacientes e selecione um cadastro."
               />
             )}
-
-            {/* Ações administrativas */}
-            <View style={styles.secao}>
-              <TituloSecao titulo="Ações administrativas" />
-              <View style={styles.acoesCard}>
-                <Pressionavel
-                  style={[styles.botaoAcao, { backgroundColor: cores.primariaSuave }]}
-                  onPress={editar}
-                  accessibilityRole="button"
-                  accessibilityLabel="Editar informações cadastrais"
-                >
-                  <Pencil size={18} color={cores.primaria} strokeWidth={2.3} />
-                  <Text style={[styles.botaoAcaoTexto, { color: cores.primaria }]}>
-                    Editar informações cadastrais
-                  </Text>
-                </Pressionavel>
-
-                <Pressionavel
-                  style={[
-                    styles.botaoAcao,
-                    { backgroundColor: ativo ? cores.vermelhoSuave : cores.verdeSuave },
-                  ]}
-                  onPress={abrirConfirmacao}
-                  accessibilityRole="button"
-                  accessibilityLabel={ativo ? "Desativar paciente" : "Ativar paciente"}
-                >
-                  {ativo ? (
-                    <UserX size={18} color={cores.vermelhoTexto} strokeWidth={2.3} />
-                  ) : (
-                    <UserCheck size={18} color={cores.verdeTexto} strokeWidth={2.3} />
-                  )}
-                  <Text
-                    style={[
-                      styles.botaoAcaoTexto,
-                      { color: ativo ? cores.vermelhoTexto : cores.verdeTexto },
-                    ]}
-                  >
-                    {ativo ? "Desativar paciente" : "Ativar paciente"}
-                  </Text>
-                </Pressionavel>
+            {atual?.erro && (
+              <EstadoVazio
+                Icone={CircleAlert}
+                titulo="Não foi possível carregar o perfil"
+                texto="Tente novamente para atualizar os dados do paciente."
+                onTentarNovamente={() => carregarPerfil(true)}
+              />
+            )}
+            {carregando && (
+              <View style={styles.vazio}>
+                <ActivityIndicator color={cores.primaria} accessibilityLabel="Carregando perfil do paciente" />
               </View>
+            )}
+          </View>
+        )}
+        {atual?.dados && <ConteudoPerfilPaciente key={pacienteId} dados={atual.dados} />}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function ConteudoPerfilPaciente({ dados: { paciente, proximas, historico, indicadores: resumo } }) {
+  const hoje = hojeNaClinica();
+  const agora = useMemo(() => dataCalendario(hoje), [hoje]);
+  const nascimento = dataCalendario(paciente.data_nascimento);
+  const idade = nascimento && nascimento <= agora ? calcularIdade(nascimento, agora) : null;
+  const sexo = OPCOES_SEXO.find(({ valor }) => valor === paciente.sexo)?.rotulo;
+  const ativo = paciente.status === "ativo";
+  const [filtro, setFiltro] = useState("todas");
+  const [limite, setLimite] = useState(TAMANHO_PAGINA);
+
+  const historicoFiltrado = useMemo(
+    () => (filtro === "todas" ? historico : historico.filter((c) => c.status === filtro)),
+    [historico, filtro]
+  );
+  const visiveis = historicoFiltrado.slice(0, limite);
+  const restantes = historicoFiltrado.length - visiveis.length;
+
+  const selecionarFiltro = (chave) => {
+    setFiltro(chave);
+    setLimite(TAMANHO_PAGINA);
+  };
+
+  // Cards do histórico agrupados por mês, do mais recente para o mais antigo.
+  const itensHistorico = [];
+  let mesAnterior = null;
+  visiveis.forEach((consulta) => {
+    const chaveMes = consulta.data_local.slice(0, 7);
+    if (chaveMes !== mesAnterior) {
+      itensHistorico.push(
+        <Text key={`mes-${chaveMes}`} style={styles.mesTitulo} accessibilityRole="header">
+          {rotuloMes(dataCalendario(consulta.data_local))}
+        </Text>
+      );
+      mesAnterior = chaveMes;
+    }
+    itensHistorico.push(<CartaoConsulta key={consulta.id} consulta={consulta} historico />);
+  });
+
+  return (
+    <View style={styles.limitador}>
+      <View style={styles.bloco}>
+        {/* Card de perfil */}
+        <Entrada>
+          <View style={styles.perfilCard}>
+            <Avatar foto={paciente.foto_perfil} nome={paciente.nome} tamanho={84} />
+            <Text style={styles.perfilNome}>{paciente.nome}</Text>
+            <Text style={styles.perfilEmail} numberOfLines={1}>
+              {paciente.email}
+            </Text>
+            <SeloStatusPaciente status={paciente.status} />
+          </View>
+        </Entrada>
+
+        {/* Indicadores */}
+        <Entrada atraso={60}>
+          <View style={styles.indicadores}>
+            <Indicador Icone={ClipboardList} valor={resumo.total} rotulo="Consultas" />
+            <Indicador Icone={CheckCheck} valor={resumo.concluidas} rotulo="Concluídas" />
+            <Indicador Icone={CalendarClock} valor={resumo.proximas} rotulo="Próximas" />
+          </View>
+        </Entrada>
+
+        {/* Informações pessoais */}
+        <Entrada atraso={120}>
+          <View style={styles.secao}>
+            <TituloSecao titulo="Informações pessoais" />
+            <View style={styles.infoCard}>
+              <LinhaInfo Icone={Fingerprint} rotulo="CPF" valor={paciente.cpf} />
+              <View style={styles.infoSeparador} />
+              <LinhaInfo Icone={Phone} rotulo="Telefone" valor={mascaraTelefone(paciente.telefone)} />
+              <View style={styles.infoSeparador} />
+              <LinhaInfo Icone={Mail} rotulo="E-mail" valor={paciente.email} />
+              <View style={styles.infoSeparador} />
+              <LinhaInfo
+                Icone={Cake}
+                rotulo="Data de nascimento"
+                valor={nascimento ? formatarDataHistorico(nascimento) : undefined}
+              />
+              <View style={styles.infoSeparador} />
+              <LinhaInfo
+                Icone={Hourglass}
+                rotulo="Idade"
+                valor={idade !== null ? pluralizar(idade, "ano", "anos") : undefined}
+              />
+              <View style={styles.infoSeparador} />
+              <LinhaInfo Icone={UserRound} rotulo="Sexo" valor={sexo} />
             </View>
           </View>
-        </View>
+        </Entrada>
+
+        {/* Próximas consultas */}
+        <Entrada atraso={180}>
+          <View style={styles.secao}>
+            <TituloSecao titulo="Próximas consultas" contagem={proximas.length} />
+            {proximas.length > 0 ? (
+              <View style={styles.lista}>
+                {proximas.map((c) => (
+                  <CartaoConsulta key={c.id} consulta={c} agora={agora} />
+                ))}
+              </View>
+            ) : (
+              <EstadoVazio
+                Icone={CalendarX}
+                titulo="Nenhuma consulta agendada"
+                texto="Este paciente não tem consultas futuras no momento."
+              />
+            )}
+          </View>
+        </Entrada>
+
+        {/* Histórico */}
+        <Entrada atraso={240}>
+          <View style={styles.secao}>
+            <TituloSecao titulo="Histórico de consultas" contagem={historico.length} />
+          </View>
+        </Entrada>
+      </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipsConteudo}
+      >
+        {FILTROS_HISTORICO.map((f) => {
+          const selecionado = filtro === f.chave;
+          return (
+            <Pressionavel
+              key={f.chave}
+              style={[styles.chip, selecionado && styles.chipAtivo]}
+              onPress={() => selecionarFiltro(f.chave)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: selecionado }}
+              accessibilityLabel={`Filtrar histórico: ${f.label}`}
+            >
+              <Text style={[styles.chipTexto, selecionado && styles.chipTextoAtivo]}>
+                {f.label}
+              </Text>
+            </Pressionavel>
+          );
+        })}
       </ScrollView>
 
-      {aviso && <Aviso key={aviso.id} mensagem={aviso.mensagem} />}
+      <View style={styles.bloco}>
+        {historicoFiltrado.length > 0 ? (
+          <>
+            <View style={styles.lista}>{itensHistorico}</View>
+            {restantes > 0 && (
+              <Pressionavel
+                style={styles.botaoMais}
+                onPress={() => setLimite((atual) => atual + TAMANHO_PAGINA)}
+                accessibilityRole="button"
+              >
+                <Text style={styles.botaoMaisTexto}>
+                  Mostrar mais {Math.min(restantes, TAMANHO_PAGINA)}{" "}
+                  {restantes === 1 ? "consulta" : "consultas"}
+                </Text>
+              </Pressionavel>
+            )}
+          </>
+        ) : (
+          <EstadoVazio
+            Icone={History}
+            titulo={historico.length === 0 ? "Sem histórico de consultas" : "Nenhuma consulta neste filtro"}
+            texto={
+              historico.length === 0
+                ? "As consultas anteriores do paciente aparecerão aqui."
+                : "Tente outro status para ver mais consultas."
+            }
+          />
+        )}
 
-      <ModalConfirmacao
-        visivel={confirmacao.visivel}
-        Icone={acaoAtual.Icone}
-        tom={acaoAtual.tom}
-        titulo={acaoAtual.titulo}
-        descricao={acaoAtual.descricao(paciente.nome)}
-        itens={acaoAtual.itens}
-        rotuloConfirmar={acaoAtual.rotulo}
-        onConfirmar={confirmarAcao}
-        onFechar={() => setConfirmacao((atual) => ({ ...atual, visivel: false }))}
-      />
-    </SafeAreaView>
+        {/* Ações administrativas */}
+        <View style={styles.secao}>
+          <TituloSecao titulo="Ações administrativas" />
+          <View style={styles.acoesCard}>
+            <Pressionavel
+              style={[styles.botaoAcao, { backgroundColor: cores.primariaSuave }]}
+              disabled
+              accessibilityState={{ disabled: true }}
+              accessibilityRole="button"
+              accessibilityLabel="Editar informações cadastrais"
+            >
+              <Pencil size={18} color={cores.primaria} strokeWidth={2.3} />
+              <Text style={[styles.botaoAcaoTexto, { color: cores.primaria }]}>
+                Editar informações cadastrais
+              </Text>
+            </Pressionavel>
+
+            <Pressionavel
+              style={[
+                styles.botaoAcao,
+                { backgroundColor: ativo ? cores.vermelhoSuave : cores.verdeSuave },
+              ]}
+              disabled
+              accessibilityState={{ disabled: true }}
+              accessibilityRole="button"
+              accessibilityLabel={ativo ? "Desativar paciente" : "Ativar paciente"}
+            >
+              {ativo ? (
+                <UserX size={18} color={cores.vermelhoTexto} strokeWidth={2.3} />
+              ) : (
+                <UserCheck size={18} color={cores.verdeTexto} strokeWidth={2.3} />
+              )}
+              <Text
+                style={[
+                  styles.botaoAcaoTexto,
+                  { color: ativo ? cores.vermelhoTexto : cores.verdeTexto },
+                ]}
+              >
+                {ativo ? "Desativar paciente" : "Ativar paciente"}
+              </Text>
+            </Pressionavel>
+          </View>
+        </View>
+      </View>
+    </View>
   );
 }
