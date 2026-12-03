@@ -303,7 +303,7 @@ function EstadoVazio({ onLimpar }) {
 export default function GerenciarPacientes({
   navigation,
   pacientes = PACIENTES_MOCK,
-  onVerPerfil = () => {}, // o perfil detalhado ainda não existe
+  onVerPerfil,
 }) {
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todos");
@@ -346,9 +346,14 @@ export default function GerenciarPacientes({
     if (navigation?.canGoBack?.()) navigation.goBack();
   };
 
+  const abrirPerfil = useCallback((paciente) => {
+    if (onVerPerfil) return onVerPerfil(paciente);
+    navigation.navigate("DetalhesPaciente", { paciente });
+  }, [navigation, onVerPerfil]);
+
   const renderItem = useCallback(
-    ({ item }) => <CartaoPaciente paciente={item} onVerPerfil={onVerPerfil} />,
-    [onVerPerfil]
+    ({ item }) => <CartaoPaciente paciente={item} onVerPerfil={abrirPerfil} />,
+    [abrirPerfil]
   );
 
   // Mantido como elemento (e não como componente declarado aqui dentro)
