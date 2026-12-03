@@ -94,8 +94,8 @@ export default function FotoPerfilConta({
           hitSlop={8}
         >
           {enviando
-            ? <ActivityIndicator size="small" color="#2563EB" />
-            : <Ionicons name="camera" size={15} color="#2563EB" />}
+            ? <ActivityIndicator size="small" color="#2B5443" />
+            : <Ionicons name="camera" size={15} color="#2B5443" />}
         </Pressable>
       </View>
       {erro ? <Text style={[styles.erro, molduraStyle && styles.erroPaciente]} accessibilityRole="alert">{erro}</Text> : null}
@@ -114,11 +114,11 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#DBEAFE",
+    borderColor: "#E3EEE6",
     backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
   },
-  erro: { marginTop: 8, color: "#B91C1C", textAlign: "center", fontSize: 13 },
+  erro: { marginTop: 8, color: "#B54A4A", textAlign: "center", fontSize: 13 },
   erroPaciente: { color: "#FFFFFF" },
 });

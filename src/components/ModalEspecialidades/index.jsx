@@ -16,7 +16,7 @@ import { ChevronRight, Stethoscope, X } from "lucide-react-native";
 import { especialidadeEstaAtiva } from "../../hooks/useEspecialidadesAtivas";
 import { api } from "../../services/api";
 import { obterIconeEspecialidade } from "../../utils/iconsEspecialidades";
-import styles, { azul } from "./styles";
+import styles, { marca } from "./styles";
 
 function LinhaEspecialidade({ item, onSelecionar }) {
   const ativa = especialidadeEstaAtiva(item);
@@ -36,14 +36,14 @@ function LinhaEspecialidade({ item, onSelecionar }) {
         {uri && uri !== imagemComErro ? (
           <Image source={{ uri }} style={styles.imagem} onError={() => setImagemComErro(uri)} />
         ) : (
-          <Icone size={22} color={azul} strokeWidth={2} />
+          <Icone size={22} color={marca} strokeWidth={2} />
         )}
       </View>
       <View style={styles.textos}>
         <Text style={styles.nome}>{item.nome}</Text>
         {!ativa && <Text style={styles.indisponivel}>Indisponível para agendamento</Text>}
       </View>
-      {ativa && <ChevronRight color={azul} size={19} />}
+      {ativa && <ChevronRight color={marca} size={19} />}
     </Pressable>
   );
 }
@@ -114,11 +114,11 @@ export default function ModalEspecialidades({ especialidades, carregando, erro, 
               accessibilityRole="button"
               accessibilityLabel="Fechar especialidades"
             >
-              <X size={22} color={azul} />
+              <X size={22} color={marca} />
             </Pressable>
           </View>
           {carregando ? (
-            <ActivityIndicator color={azul} style={styles.estado} accessibilityLabel="Carregando especialidades" />
+            <ActivityIndicator color={marca} style={styles.estado} accessibilityLabel="Carregando especialidades" />
           ) : erro ? (
             <Text style={styles.estado} accessibilityLiveRegion="polite">
               Não foi possível carregar as especialidades.

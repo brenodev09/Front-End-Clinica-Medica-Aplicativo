@@ -8,34 +8,34 @@ import { StyleSheet } from "react-native";
 /* Paleta (a mesma da tela de Gerenciamento de Pacientes)              */
 /* ------------------------------------------------------------------ */
 export const cores = {
-  fundo: "#F3F5F9",
+  fundo: "#EFF0EE",
   superficie: "#FFFFFF",
 
-  primaria: "#2563EB",
-  primariaEscura: "#1D4ED8",
-  primariaSuave: "#EAF1FF",
+  primaria: "#2B5443",
+  primariaEscura: "#2B5443",
+  primariaSuave: "#E3EEE6",
 
-  texto: "#0F172A",
-  textoSecundario: "#475569",
-  textoSuave: "#94A3B8",
-  borda: "#E6ECF5",
+  texto: "#1D3329",
+  textoSecundario: "#4F6158",
+  textoSuave: "#93A399",
+  borda: "#DCE2DD",
 
-  verde: "#16A34A",
-  verdeSuave: "#E6F7EC",
-  verdeTexto: "#15803D",
+  verde: "#2F6B50",
+  verdeSuave: "#E3EEE6",
+  verdeTexto: "#2B5443",
 
-  ambarSuave: "#FEF6E0",
-  ambarTexto: "#B45309",
+  ambarSuave: "#F7ECD9",
+  ambarTexto: "#B8802F",
 
-  vermelho: "#EF4444",
-  vermelhoSuave: "#FDECEC",
-  vermelhoTexto: "#B91C1C",
+  vermelho: "#B54A4A",
+  vermelhoSuave: "#FCE8E8",
+  vermelhoTexto: "#B54A4A",
 
-  cinza: "#94A3B8",
-  cinzaSuave: "#F1F5F9",
-  cinzaTexto: "#475569",
+  cinza: "#93A399",
+  cinzaSuave: "#EFF0EE",
+  cinzaTexto: "#4F6158",
 
-  overlay: "rgba(15, 23, 42, 0.45)",
+  overlay: "rgba(20, 40, 32, 0.45)",
 };
 
 /* ------------------------------------------------------------------ */
@@ -45,7 +45,7 @@ const ESPACO = 20; // margem lateral padrão
 const LARGURA_MAXIMA = 720; // evita que a tela estique demais no web/tablet
 
 const sombraSuave = {
-  shadowColor: "#0F172A",
+  shadowColor: "#1D3329",
   shadowOffset: { width: 0, height: 3 },
   shadowOpacity: 0.05,
   shadowRadius: 10,
@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
     color: cores.textoSecundario,
   },
   chipTextoAtivo: {
-    color: "#FFFFFF",
+    color: '#FBE3B8',
     fontWeight: "700",
   },
   mesTitulo: {
@@ -447,7 +447,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 18,
-    shadowColor: "#0F172A",
+    shadowColor: "#1D3329",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.18,
     shadowRadius: 14,
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: 14,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: '#FBE3B8',
     textAlign: "center",
   },
 
@@ -554,7 +554,7 @@ const styles = StyleSheet.create({
   confirmaBotaoTexto: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: '#FBE3B8',
   },
 });
 

@@ -17,7 +17,7 @@ function CampoSenha({ rotulo, valor, onChangeText, autoComplete, bloqueado }) {
         <View style={styles.campo}>
             <Text style={styles.rotulo}>{rotulo}</Text>
             <View style={[styles.controle, focado && styles.foco]}>
-                <Lock size={17} color={focado ? '#2563EB' : '#64748B'} />
+                <Lock size={17} color={focado ? '#2B5443' : '#6B7D73'} />
                 <TextInput
                     accessibilityLabel={rotulo}
                     style={styles.input}
@@ -38,7 +38,7 @@ function CampoSenha({ rotulo, valor, onChangeText, autoComplete, bloqueado }) {
                     style={locais.olho}
                     hitSlop={4}
                 >
-                    <Icone size={19} color="#475569" />
+                    <Icone size={19} color="#4F6158" />
                 </Pressable>
             </View>
         </View>
@@ -91,13 +91,13 @@ export default function AlterarSenhaAdmin({ navigation }) {
                             accessibilityLabel="Voltar ao perfil"
                             style={({ pressed }) => [styles.voltar, pressed && styles.pressionado]}
                         >
-                            <ArrowLeft size={22} color="#0F172A" />
+                            <ArrowLeft size={22} color="#1D3329" />
                         </Pressable>
                         <Text accessibilityRole="header" style={styles.titulo}>Alterar senha</Text>
                     </View>
 
                     <View style={styles.identidade}>
-                        <View style={styles.avatar}><ShieldCheck color="#2563EB" size={28} /></View>
+                        <View style={styles.avatar}><ShieldCheck color="#2B5443" size={28} /></View>
                         <View style={styles.identidadeTexto}>
                             <Text style={styles.nome}>Segurança da conta</Text>
                             <Text style={locais.ajuda}>Conta de administrador</Text>
@@ -142,6 +142,6 @@ export default function AlterarSenhaAdmin({ navigation }) {
 }
 
 const locais = StyleSheet.create({
-    ajuda: { color: '#475569', fontSize: 13, lineHeight: 18 },
+    ajuda: { color: '#4F6158', fontSize: 13, lineHeight: 18 },
     olho: { minWidth: 34, minHeight: 42, alignItems: 'center', justifyContent: 'center' },
 });

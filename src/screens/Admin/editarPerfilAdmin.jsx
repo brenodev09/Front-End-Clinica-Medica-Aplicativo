@@ -17,7 +17,7 @@ function Campo({ rotulo, Icone, valor, onChangeText, placeholder, ...props }) {
         <View style={styles.campo}>
             <Text style={styles.rotulo}>{rotulo}</Text>
             <View style={[styles.controle, !editavel && styles.leitura, focado && styles.foco]}>
-                <Icone size={18} color={focado ? '#2563EB' : '#64748B'} />
+                <Icone size={18} color={focado ? '#2B5443' : '#6B7D73'} />
                 {editavel ? (
                     <TextInput
                         accessibilityLabel={rotulo}
@@ -27,7 +27,7 @@ function Campo({ rotulo, Icone, valor, onChangeText, placeholder, ...props }) {
                         onFocus={() => setFocado(true)}
                         onBlur={() => setFocado(false)}
                         placeholder={placeholder}
-                        placeholderTextColor="#64748B"
+                        placeholderTextColor="#6B7D73"
                         {...props}
                     />
                 ) : (
@@ -109,7 +109,7 @@ export default function EditarPerfilAdmin({ navigation }) {
                             disabled={salvando}
                             style={({ pressed }) => [styles.voltar, pressed && styles.pressionado]}
                         >
-                            <ArrowLeft size={22} color="#0F172A" />
+                            <ArrowLeft size={22} color="#1D3329" />
                         </Pressable>
                         <Text accessibilityRole="header" style={styles.titulo}>Editar perfil</Text>
                     </View>
@@ -124,12 +124,12 @@ export default function EditarPerfilAdmin({ navigation }) {
                                     accessibilityLabel="Foto do administrador"
                                     onError={() => setFotoComErro(uri)}
                                 />
-                            ) : <UserRound size={28} color="#2563EB" />}
+                            ) : <UserRound size={28} color="#2B5443" />}
                         </View>
                         <View style={styles.identidadeTexto}>
                             <Text style={styles.nome} numberOfLines={2}>{tituloConta}</Text>
                             <View style={styles.funcao}>
-                                <ShieldCheck size={15} color="#2563EB" />
+                                <ShieldCheck size={15} color="#2B5443" />
                                 <Text style={styles.funcaoTexto}>Administrador</Text>
                             </View>
                         </View>

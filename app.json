@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Clinica Médica",
-    "slug": "clinica-medica",
+    "name": "Acolhe",
+    "slug": "acolhe",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#2B5443",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -25,6 +25,11 @@
       "expo-image",
       "expo-secure-store",
       "@react-native-community/datetimepicker"
-    ]
+    ],
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#2B5443"
+    }
   }
 }

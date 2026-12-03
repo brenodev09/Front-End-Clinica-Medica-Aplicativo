@@ -3,6 +3,7 @@ import {
     createContext,
     useContext,
     useEffect,
+    useRef,
     useState
 } from "react";
 
@@ -19,6 +20,18 @@ export function AuthProvider({ children }) {
     const [usuario, setUsuario] = useState(null);
     const [token, setToken] = useState(null);
     const [carregando, setCarregando] = useState(true);
+
+    // Tela de carregamento exibida na troca entre áreas (login, cadastro -> início, sair)
+    const [transicao, setTransicao] = useState(null);
+    const temporizadorTransicao = useRef(null);
+
+    function iniciarTransicao(mensagem = "Carregando...", duracao = 1800) {
+        clearTimeout(temporizadorTransicao.current);
+        setTransicao({ mensagem });
+        temporizadorTransicao.current = setTimeout(() => setTransicao(null), duracao);
+    }
+
+    useEffect(() => () => clearTimeout(temporizadorTransicao.current), []);
 
     useEffect(() => {
         carregarDados();
@@ -148,6 +161,7 @@ export function AuthProvider({ children }) {
                 "Authorization"
             ] = `Bearer ${tokenRecebido}`;
 
+            iniciarTransicao("Entrando...", 1800);
             setUsuario(usuarioLogado);
             setToken(tokenRecebido);
 
@@ -184,6 +198,7 @@ export function AuthProvider({ children }) {
             "Authorization"
         ];
 
+        iniciarTransicao("Saindo...", 1200);
         setUsuario(null);
         setToken(null);
     }
@@ -357,6 +372,8 @@ export function AuthProvider({ children }) {
                 usuario,
                 token,
                 carregando,
+                transicao,
+                iniciarTransicao,
                 estaLogado,
                 cadastrar,
                 login,

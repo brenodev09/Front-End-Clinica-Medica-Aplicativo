@@ -47,7 +47,7 @@ function Campo({
             <TextInput
                 style={styles.input}
                 placeholder={placeholder}
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor="#93A399"
                 value={value}
                 onChangeText={onChangeText}
                 keyboardType={keyboardType}
@@ -280,7 +280,7 @@ export default function CadastroMedico({ navigation }) {
     return (
         <SafeAreaView style={styles.container}>
             <StatusBar
-                backgroundColor="#F8FAFC"
+                backgroundColor="#EFF0EE"
                 barStyle="dark-content"
             />
 
@@ -334,7 +334,7 @@ export default function CadastroMedico({ navigation }) {
                 {/* Dados pessoais */}
                 <View style={styles.secao}>
                     <View style={styles.tituloSecaoContainer}>
-                        <View style={styles.linhaAzul} />
+                        <View style={styles.linhaMarca} />
                         <Text style={styles.tituloSecao}>Dados pessoais</Text>
                     </View>
 
@@ -376,7 +376,7 @@ export default function CadastroMedico({ navigation }) {
                 {/* Dados profissionais */}
                 <View style={styles.secao}>
                     <View style={styles.tituloSecaoContainer}>
-                        <View style={styles.linhaAzul} />
+                        <View style={styles.linhaMarca} />
                         <Text style={styles.tituloSecao}>
                             Dados profissionais
                         </Text>
@@ -414,7 +414,7 @@ export default function CadastroMedico({ navigation }) {
                 {/* Acesso à conta */}
                 <View style={styles.secao}>
                     <View style={styles.tituloSecaoContainer}>
-                        <View style={styles.linhaAzul} />
+                        <View style={styles.linhaMarca} />
                         <Text style={styles.tituloSecao}>Acesso à conta</Text>
                     </View>
 
@@ -425,7 +425,7 @@ export default function CadastroMedico({ navigation }) {
                             <TextInput
                                 style={styles.inputSenha}
                                 placeholder="Crie uma senha inicial"
-                                placeholderTextColor="#94A3B8"
+                                placeholderTextColor="#93A399"
                                 value={senha}
                                 onChangeText={setSenha}
                                 secureTextEntry={!mostrarSenha}
@@ -518,7 +518,7 @@ export default function CadastroMedico({ navigation }) {
                             {tipoSelecao === 'especialidade' &&
                                 carregandoEspecialidades && (
                                     <ActivityIndicator
-                                        color="#2563EB"
+                                        color="#2B5443"
                                         style={{ marginVertical: 24 }}
                                     />
                                 )}

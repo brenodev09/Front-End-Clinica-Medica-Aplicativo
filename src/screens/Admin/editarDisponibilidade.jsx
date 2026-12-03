@@ -1,3 +1,4 @@
+import CarregandoBloco from '../../components/CarregandoBloco';
 import AvatarAgendaMedico from "../../components/AvatarAgendaMedico";
 import { useEffect, useState } from "react";
 import {
@@ -396,7 +397,7 @@ export default function EditarDisponibilidade({ navigation, route }) {
     return (
         <View style={styles.container}>
             <StatusBar
-                backgroundColor="#F8FAFC"
+                backgroundColor="#EFF0EE"
                 barStyle="dark-content"
             />
 
@@ -415,7 +416,7 @@ export default function EditarDisponibilidade({ navigation, route }) {
                         accessibilityRole="button"
                         accessibilityLabel="Voltar"
                     >
-                        <ArrowLeft size={22} color="#1E293B" />
+                        <ArrowLeft size={22} color="#1D3329" />
                     </TouchableOpacity>
 
                     <View style={styles.headerText}>
@@ -430,17 +431,11 @@ export default function EditarDisponibilidade({ navigation, route }) {
                 </View>
 
                 {carregandoDados ? (
-                    <View style={styles.loadingBox}>
-                        <ActivityIndicator size="large" color="#2563EB" />
-
-                        <Text style={styles.loadingText}>
-                            Carregando disponibilidade...
-                        </Text>
-                    </View>
+                    <CarregandoBloco mensagem="Carregando disponibilidade..." />
                 ) : !carregado ? (
                     erro ? (
                         <View style={styles.errorBox} accessibilityRole="alert">
-                            <Info size={16} color="#B91C1C" />
+                            <Info size={16} color="#B54A4A" />
 
                             <Text style={styles.errorText}>{erro}</Text>
                         </View>
@@ -462,7 +457,7 @@ export default function EditarDisponibilidade({ navigation, route }) {
 
                                 {medico.especialidade ? (
                                     <View style={styles.specialtyRow}>
-                                        <Stethoscope size={14} color="#64748B" />
+                                        <Stethoscope size={14} color="#6B7D73" />
 
                                         <Text style={styles.doctorSpecialty}>
                                             {medico.especialidade}
@@ -481,7 +476,7 @@ export default function EditarDisponibilidade({ navigation, route }) {
                         {/* Identificação da edição */}
                         <View style={styles.editInfoBanner}>
                             <View style={styles.editInfoIcon}>
-                                <Pencil size={18} color="#2563EB" />
+                                <Pencil size={18} color="#2B5443" />
                             </View>
 
                             <View style={styles.editInfoContent}>
@@ -498,7 +493,7 @@ export default function EditarDisponibilidade({ navigation, route }) {
 
                         {!ativo ? (
                             <View style={styles.warningBox}>
-                                <Info size={16} color="#92400E" />
+                                <Info size={16} color="#8A5F28" />
 
                                 <Text style={styles.warningText}>
                                     Esta disponibilidade está desativada.
@@ -570,7 +565,7 @@ export default function EditarDisponibilidade({ navigation, route }) {
                             </View>
 
                             <View style={styles.selectionHint}>
-                                <Info size={15} color="#64748B" />
+                                <Info size={15} color="#6B7D73" />
 
                                 <Text style={styles.selectionHintText}>
                                     Uma regra representa um dia da semana. Para
@@ -604,14 +599,14 @@ export default function EditarDisponibilidade({ navigation, route }) {
                                     </Text>
 
                                     <View style={styles.timeInputContainer}>
-                                        <Clock3 size={18} color="#2563EB" />
+                                        <Clock3 size={18} color="#2B5443" />
 
                                         <TextInput
                                             style={styles.timeInput}
                                             value={horaInicio}
                                             onChangeText={alterarHoraInicio}
                                             placeholder="08:00"
-                                            placeholderTextColor="#94A3B8"
+                                            placeholderTextColor="#93A399"
                                             keyboardType="number-pad"
                                             maxLength={5}
                                             selectTextOnFocus
@@ -627,14 +622,14 @@ export default function EditarDisponibilidade({ navigation, route }) {
                                     </Text>
 
                                     <View style={styles.timeInputContainer}>
-                                        <Clock3 size={18} color="#2563EB" />
+                                        <Clock3 size={18} color="#2B5443" />
 
                                         <TextInput
                                             style={styles.timeInput}
                                             value={horaFim}
                                             onChangeText={alterarHoraFim}
                                             placeholder="12:00"
-                                            placeholderTextColor="#94A3B8"
+                                            placeholderTextColor="#93A399"
                                             keyboardType="number-pad"
                                             maxLength={5}
                                             selectTextOnFocus
@@ -670,7 +665,7 @@ export default function EditarDisponibilidade({ navigation, route }) {
                         <View style={styles.sectionCard}>
                             <View style={styles.optionHeader}>
                                 <View style={styles.optionIcon}>
-                                    <Timer size={19} color="#2563EB" />
+                                    <Timer size={19} color="#2B5443" />
                                 </View>
 
                                 <View style={styles.optionHeaderText}>
@@ -718,7 +713,7 @@ export default function EditarDisponibilidade({ navigation, route }) {
 
                             <View style={styles.optionHeader}>
                                 <View style={styles.optionIcon}>
-                                    <Clock3 size={19} color="#2563EB" />
+                                    <Clock3 size={19} color="#2B5443" />
                                 </View>
 
                                 <View style={styles.optionHeaderText}>
@@ -771,7 +766,7 @@ export default function EditarDisponibilidade({ navigation, route }) {
                                 <View style={styles.summaryIcon}>
                                     <CalendarDays
                                         size={21}
-                                        color="#2563EB"
+                                        color="#2B5443"
                                     />
                                 </View>
 
@@ -834,7 +829,7 @@ export default function EditarDisponibilidade({ navigation, route }) {
                         {/* Mensagem de erro */}
                         {erro ? (
                             <View style={styles.errorBox} accessibilityRole="alert">
-                                <Info size={16} color="#B91C1C" />
+                                <Info size={16} color="#B54A4A" />
 
                                 <Text style={styles.errorText}>{erro}</Text>
                             </View>
@@ -917,7 +912,7 @@ export default function EditarDisponibilidade({ navigation, route }) {
                                     disabled={enviando}
                                     activeOpacity={0.8}
                                 >
-                                    <Power size={18} color="#DC2626" />
+                                    <Power size={18} color="#B54A4A" />
 
                                     <Text style={styles.deactivateButtonText}>
                                         Desativar disponibilidade
@@ -938,7 +933,7 @@ export default function EditarDisponibilidade({ navigation, route }) {
                         </TouchableOpacity>
 
                         <View style={styles.footerNote}>
-                            <Info size={15} color="#64748B" />
+                            <Info size={15} color="#6B7D73" />
 
                             <Text style={styles.footerNoteText}>
                                 Dois períodos do mesmo dia não podem se

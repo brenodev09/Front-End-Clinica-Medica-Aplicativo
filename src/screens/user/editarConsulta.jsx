@@ -70,8 +70,8 @@ function MesCalendario({ ano, mes, selecionada, dataOriginal, onSelecionar }) {
   return (
     <View style={styles.calendarioCard}>
       <View style={styles.calendarioLegenda}>
-        <View style={styles.legendaItem}><View style={[styles.legendaPonto, { backgroundColor: "#2563EB" }]} /><Text style={styles.legendaTexto}>Selecionado</Text></View>
-        <View style={styles.legendaItem}><View style={[styles.legendaPonto, { backgroundColor: "#CBD5E1" }]} /><Text style={styles.legendaTexto}>Data passada</Text></View>
+        <View style={styles.legendaItem}><View style={[styles.legendaPonto, { backgroundColor: "#2B5443" }]} /><Text style={styles.legendaTexto}>Selecionado</Text></View>
+        <View style={styles.legendaItem}><View style={[styles.legendaPonto, { backgroundColor: "#C9D4CC" }]} /><Text style={styles.legendaTexto}>Data passada</Text></View>
       </View>
       <View style={styles.calendarioGrade}>
         {DIAS.map((dia, i) => (
@@ -117,9 +117,9 @@ function Comparacao({ antigo, novo, horarioAntigo, horarioNovo, motivoAntigo, mo
         <Text style={styles.comparacaoHora}>{horarioAntigo || "--:--"} h</Text>
         {exibirMotivo && <Text style={styles.comparacaoMotivo} numberOfLines={2}>Motivo: {motivoAntigo || "Não informado"}</Text>}
       </View>
-      <View style={styles.comparacaoSeta}><ArrowRight size={17} color="#2563EB" /></View>
+      <View style={styles.comparacaoSeta}><ArrowRight size={17} color="#2B5443" /></View>
       <View style={[styles.comparacaoColuna, styles.comparacaoColunaNova]}>
-        <Text style={[styles.comparacaoRotulo, { color: "#2563EB" }]}>NOVO</Text>
+        <Text style={[styles.comparacaoRotulo, { color: "#2B5443" }]}>NOVO</Text>
         <Text style={styles.comparacaoData}>{formatarData(novo)}</Text>
         <Text style={styles.comparacaoHora}>{horarioNovo || "--:--"} h</Text>
         {exibirMotivo && <Text style={styles.comparacaoMotivo} numberOfLines={2}>Motivo: {motivoNovo || "Não informado"}</Text>}
@@ -274,11 +274,11 @@ export default function EditarConsulta({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F7F9FC" />
+      <StatusBar barStyle="dark-content" backgroundColor="#EFF0EE" />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={styles.header}>
           <TouchableOpacity style={styles.voltarBotao} onPress={voltar} disabled={salvando} accessibilityLabel="Voltar">
-            <ArrowLeft size={21} color="#0F172A" />
+            <ArrowLeft size={21} color="#1D3329" />
           </TouchableOpacity>
           <View style={styles.headerTexto}>
             <Text style={styles.headerTitulo}>{reagendamento ? "Solicitar reagendamento" : "Editar consulta"}</Text>
@@ -316,13 +316,13 @@ export default function EditarConsulta({ navigation, route }) {
                   <View style={styles.flex}>
                     <Text style={styles.medicoNome}>{nome}</Text>
                     <Text style={styles.medicoEspecialidade}>{consulta.especialidade || "Especialidade não informada"}</Text>
-                    <View style={styles.medicoTipo}><Stethoscope size={13} color="#94A3B8" /><Text style={styles.medicoTipoTexto}>Consulta médica</Text></View>
+                    <View style={styles.medicoTipo}><Stethoscope size={13} color="#93A399" /><Text style={styles.medicoTipoTexto}>Consulta médica</Text></View>
                   </View>
                 </View>
                 <View style={styles.linhaDivisoria} />
-                <View style={styles.metaLinha}><CalendarDays size={17} color="#2563EB" /><Text style={styles.metaTexto}>{formatarData(dataOriginal)}</Text></View>
-                <View style={styles.metaLinha}><Clock3 size={17} color="#2563EB" /><Text style={styles.metaTexto}>{horarioOriginal} h</Text></View>
-                <View style={styles.metaLinha}><FileText size={17} color="#2563EB" /><Text style={styles.metaTexto}>Motivo: {motivoOriginal || "Não informado"}</Text></View>
+                <View style={styles.metaLinha}><CalendarDays size={17} color="#2B5443" /><Text style={styles.metaTexto}>{formatarData(dataOriginal)}</Text></View>
+                <View style={styles.metaLinha}><Clock3 size={17} color="#2B5443" /><Text style={styles.metaTexto}>{horarioOriginal} h</Text></View>
+                <View style={styles.metaLinha}><FileText size={17} color="#2B5443" /><Text style={styles.metaTexto}>Motivo: {motivoOriginal || "Não informado"}</Text></View>
               </View>
 
               <View style={styles.secaoCabecalho}><Text style={styles.tituloSecao}>1. Escolha uma nova data</Text><Text style={styles.subtituloSecao}>Navegue pelos próximos 12 meses</Text></View>
@@ -335,9 +335,9 @@ export default function EditarConsulta({ navigation, route }) {
                 ))}
               </ScrollView>
               <View style={styles.mesNavegacao}>
-                <TouchableOpacity disabled={indiceMes === 0} onPress={() => setIndiceMes((n) => n - 1)} style={[styles.mesSeta, indiceMes === 0 && styles.botaoInativo]} accessibilityLabel="Mês anterior"><ChevronLeft size={21} color="#334155" /></TouchableOpacity>
+                <TouchableOpacity disabled={indiceMes === 0} onPress={() => setIndiceMes((n) => n - 1)} style={[styles.mesSeta, indiceMes === 0 && styles.botaoInativo]} accessibilityLabel="Mês anterior"><ChevronLeft size={21} color="#2F4439" /></TouchableOpacity>
                 <Text style={styles.mesTitulo}>{MESES[mesAtual.mes]} de {mesAtual.ano}</Text>
-                <TouchableOpacity disabled={indiceMes === meses.length - 1} onPress={() => setIndiceMes((n) => n + 1)} style={[styles.mesSeta, indiceMes === meses.length - 1 && styles.botaoInativo]} accessibilityLabel="Próximo mês"><ChevronRight size={21} color="#334155" /></TouchableOpacity>
+                <TouchableOpacity disabled={indiceMes === meses.length - 1} onPress={() => setIndiceMes((n) => n + 1)} style={[styles.mesSeta, indiceMes === meses.length - 1 && styles.botaoInativo]} accessibilityLabel="Próximo mês"><ChevronRight size={21} color="#2F4439" /></TouchableOpacity>
               </View>
               <MesCalendario ano={mesAtual.ano} mes={mesAtual.mes} selecionada={dataSelecionada} dataOriginal={dataOriginal} onSelecionar={selecionarData} />
 
@@ -353,7 +353,7 @@ export default function EditarConsulta({ navigation, route }) {
                         <TouchableOpacity key={inicio} onPress={() => setHorarioSelecionado(inicio)}
                           accessibilityRole="button" accessibilityLabel={atual ? `Manter horário atual, ${hora}` : hora}
                           accessibilityState={{ selected: ativo }} style={[styles.horarioBotao, ativo && styles.horarioBotaoAtivo]}>
-                          <Clock3 size={14} color={ativo ? "#FFFFFF" : "#2563EB"} />
+                          <Clock3 size={14} color={ativo ? "#FFFFFF" : "#2B5443"} />
                           <Text style={[styles.horarioTexto, ativo && styles.horarioTextoAtivo]}>{hora}</Text>
                         </TouchableOpacity>
                       );
@@ -362,7 +362,7 @@ export default function EditarConsulta({ navigation, route }) {
                 )}
                 {podeManterHorario && <Text style={styles.horarioAtualNota}>Horário atual da consulta: {horarioOriginal} h.</Text>}
                 {carregandoHorarios ? (
-                  <View style={styles.estadoHorarios}><ActivityIndicator color="#2563EB" /><Text style={styles.subtituloSecao}>Buscando horários disponíveis...</Text></View>
+                  <View style={styles.estadoHorarios}><ActivityIndicator color="#2B5443" /><Text style={styles.subtituloSecao}>Buscando horários disponíveis...</Text></View>
                 ) : disponibilidadeDoDia?.erro ? (
                   <View style={styles.estadoHorarios}>
                     <Text style={styles.erroTexto}>{disponibilidadeDoDia.erro}</Text>
@@ -373,15 +373,15 @@ export default function EditarConsulta({ navigation, route }) {
 
               <View style={styles.secaoCabecalho}><Text style={styles.tituloSecao}>{reagendamento ? "3. Motivo do reagendamento" : "3. Motivo da consulta"}</Text><Text style={styles.subtituloSecao}>Opcional</Text></View>
               <View style={styles.motivoCard}>
-                <TextInput style={styles.motivoInput} value={motivo} onChangeText={setMotivo} multiline maxLength={500} placeholder={reagendamento ? "Descreva o motivo do reagendamento..." : "Descreva o motivo da consulta..."} placeholderTextColor="#94A3B8" textAlignVertical="top" />
+                <TextInput style={styles.motivoInput} value={motivo} onChangeText={setMotivo} multiline maxLength={500} placeholder={reagendamento ? "Descreva o motivo do reagendamento..." : "Descreva o motivo da consulta..."} placeholderTextColor="#93A399" textAlignVertical="top" />
                 <Text style={styles.caracteres}>{motivo.length}/500</Text>
               </View>
 
               <View style={styles.resumoNovo}>
-                <View style={styles.resumoTituloLinha}><ShieldCheck size={20} color="#2563EB" /><Text style={styles.resumoTitulo}>Resumo das alterações</Text></View>
+                <View style={styles.resumoTituloLinha}><ShieldCheck size={20} color="#2B5443" /><Text style={styles.resumoTitulo}>Resumo das alterações</Text></View>
                 <Comparacao {...comparacao} />
               </View>
-              <View style={styles.infoRodape}><Info size={15} color="#64748B" /><Text style={styles.infoRodapeTexto}>{reagendamento ? "A clínica avaliará a nova data e o horário solicitados." : "Após a edição, a consulta continuará aguardando a confirmação da clínica."}</Text></View>
+              <View style={styles.infoRodape}><Info size={15} color="#6B7D73" /><Text style={styles.infoRodapeTexto}>{reagendamento ? "A clínica avaliará a nova data e o horário solicitados." : "Após a edição, a consulta continuará aguardando a confirmação da clínica."}</Text></View>
             </>
           )}
         </ScrollView>
@@ -399,7 +399,7 @@ export default function EditarConsulta({ navigation, route }) {
           <View style={styles.modalCard}>
             {mostrarResultado ? (
               <>
-                <View style={[styles.modalIcone, { backgroundColor: "#DCFCE7" }]}><CheckCircle2 size={32} color="#16A34A" /></View>
+                <View style={[styles.modalIcone, { backgroundColor: "#E3EEE6" }]}><CheckCircle2 size={32} color="#2F6B50" /></View>
                 <Text style={styles.modalTitulo}>{reagendamento ? "Solicitação enviada" : "Consulta atualizada"}</Text>
                 <Text style={styles.modalDescricao}>{reagendamento
                   ? "Aguarde a avaliação da clínica. Até lá, sua consulta segue no horário atual."
@@ -408,8 +408,8 @@ export default function EditarConsulta({ navigation, route }) {
               </>
             ) : (
               <>
-                <TouchableOpacity onPress={fecharConfirmacao} disabled={salvando} style={styles.modalFechar} accessibilityLabel="Fechar"><X size={21} color="#64748B" /></TouchableOpacity>
-                <View style={styles.modalIcone}><ShieldCheck size={30} color="#2563EB" /></View>
+                <TouchableOpacity onPress={fecharConfirmacao} disabled={salvando} style={styles.modalFechar} accessibilityLabel="Fechar"><X size={21} color="#6B7D73" /></TouchableOpacity>
+                <View style={styles.modalIcone}><ShieldCheck size={30} color="#2B5443" /></View>
                 <Text style={styles.modalTitulo}>{reagendamento ? "Solicitar reagendamento?" : "Confirmar alterações?"}</Text>
                 <Text style={styles.modalDescricao}>Confira o agendamento atual e a nova escolha antes de continuar.</Text>
                 <Comparacao {...comparacao} />

@@ -1,9 +1,9 @@
 import { StyleSheet } from "react-native";
 
-export const azul = "#1E6BFF";
-const texto = "#0F1B33";
-const textoSecundario = "#42516B";
-const azulClaro = "#EAF2FF";
+export const marca = "#2B5443";
+const texto = "#1D3329";
+const textoSecundario = "#4F6158";
+const marcaClara = "#E3EEE6";
 
 export default StyleSheet.create({
   raiz: {
@@ -12,7 +12,7 @@ export default StyleSheet.create({
   },
   fundo: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(15, 27, 51, 0.45)",
+    backgroundColor: "rgba(20, 40, 32, 0.45)",
   },
   areaFechar: {
     flex: 1,
@@ -44,7 +44,7 @@ export default StyleSheet.create({
     borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: azulClaro,
+    backgroundColor: marcaClara,
   },
   lista: {
     flexGrow: 0,
@@ -56,16 +56,16 @@ export default StyleSheet.create({
     gap: 12,
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E7EDF5",
+    borderBottomColor: "#DCE2DD",
   },
   linhaPressionada: {
-    backgroundColor: azulClaro,
+    backgroundColor: marcaClara,
   },
   icone: {
     width: 42,
     height: 42,
     borderRadius: 12,
-    backgroundColor: azulClaro,
+    backgroundColor: marcaClara,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",

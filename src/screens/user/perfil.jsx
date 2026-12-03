@@ -10,7 +10,6 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from "@react-navigation/native";
 import { styles, cores } from '../../styles/user/perfil';
@@ -20,27 +19,27 @@ import { OPCOES_SEXO, mascaraTelefone, isoParaBr } from '../../utils/formularios
 
 /* ---------- Dados de exemplo (apenas visual) ---------- */
 const estatisticas = [
-  { id: 'consultas', icone: 'calendar-outline', numero: 18, rotulo: 'Consultas' },
-  { id: 'exames', icone: 'flask-outline', numero: 12, rotulo: 'Exames' },
-  { id: 'especialistas', icone: 'people-outline', numero: 6, rotulo: 'Especialistas' },
+  { id: 'consultas', icone: 'calendar', numero: 18, rotulo: 'Consultas' },
+  { id: 'exames', icone: 'flask', numero: 12, rotulo: 'Exames' },
+  { id: 'especialistas', icone: 'people', numero: 6, rotulo: 'Especialistas' },
 ];
 
 const dadosSaude = [
-  { id: 'sangue', icone: 'water-outline', rotulo: 'Tipo sanguíneo', valor: 'O+', unidade: '' },
-  { id: 'altura', icone: 'resize-outline', rotulo: 'Altura', valor: '1,68', unidade: ' m' },
-  { id: 'peso', icone: 'barbell-outline', rotulo: 'Peso', valor: '64', unidade: ' kg' },
-  { id: 'imc', icone: 'pulse-outline', rotulo: 'IMC', valor: '22,7', unidade: '' },
+  { id: 'sangue', icone: 'water', rotulo: 'Tipo sanguíneo', valor: 'O+', unidade: '' },
+  { id: 'altura', icone: 'resize', rotulo: 'Altura', valor: '1,68', unidade: ' m' },
+  { id: 'peso', icone: 'barbell', rotulo: 'Peso', valor: '64', unidade: ' kg' },
+  { id: 'imc', icone: 'pulse', rotulo: 'IMC', valor: '22,7', unidade: '' },
 ];
 
 const menu = [
-  { id: 'dados', icone: 'person-outline', titulo: 'Dados Pessoais' },
-  { id: 'consultas', icone: 'calendar-outline', titulo: 'Minhas Consultas' },
-  { id: 'exames', icone: 'document-text-outline', titulo: 'Exames' },
-  { id: 'convenios', icone: 'shield-checkmark-outline', titulo: 'Convênios' },
-  { id: 'historico', icone: 'time-outline', titulo: 'Histórico Médico' },
-  { id: 'notificacoes', icone: 'notifications-outline', titulo: 'Notificações', badge: 3 },
-  { id: 'configuracoes', icone: 'settings-outline', titulo: 'Configurações' },
-  { id: 'ajuda', icone: 'help-circle-outline', titulo: 'Ajuda' },
+  { id: 'dados', icone: 'person', titulo: 'Dados Pessoais' },
+  { id: 'consultas', icone: 'calendar', titulo: 'Minhas Consultas' },
+  { id: 'exames', icone: 'document-text', titulo: 'Exames' },
+  { id: 'convenios', icone: 'shield-checkmark', titulo: 'Convênios' },
+  { id: 'historico', icone: 'time', titulo: 'Histórico Médico' },
+  { id: 'notificacoes', icone: 'notifications', titulo: 'Notificações', badge: 3 },
+  { id: 'configuracoes', icone: 'settings', titulo: 'Configurações' },
+  { id: 'ajuda', icone: 'help-circle', titulo: 'Ajuda' },
 ];
 
 const TIPOS = { paciente: 'Paciente', medico: 'Médico', admin: 'Administrador' };
@@ -80,11 +79,11 @@ export default function PerfilScreen() {
   const sexoTexto = OPCOES_SEXO.find((opcao) => opcao.valor === usuario?.sexo)?.rotulo;
 
   const infoPessoal = [
-    { id: 'email', icone: 'mail-outline', rotulo: 'E-mail', valor: usuario?.email },
-    { id: 'telefone', icone: 'call-outline', rotulo: 'Telefone', valor: mascaraTelefone(usuario?.telefone) || 'Não informado' },
-    { id: 'nascimento', icone: 'gift-outline', rotulo: 'Data de nascimento', valor: isoParaBr(usuario?.data_nascimento) || 'Não informado' },
-    { id: 'cpf', icone: 'card-outline', rotulo: 'CPF', valor: cpfOculto(usuario?.cpf) },
-    { id: 'sexo', icone: 'male-female-outline', rotulo: 'Sexo', valor: sexoTexto || 'Não informado' },
+    { id: 'email', icone: 'mail', rotulo: 'E-mail', valor: usuario?.email },
+    { id: 'telefone', icone: 'call', rotulo: 'Telefone', valor: mascaraTelefone(usuario?.telefone) || 'Não informado' },
+    { id: 'nascimento', icone: 'gift', rotulo: 'Data de nascimento', valor: isoParaBr(usuario?.data_nascimento) || 'Não informado' },
+    { id: 'cpf', icone: 'card', rotulo: 'CPF', valor: cpfOculto(usuario?.cpf) },
+    { id: 'sexo', icone: 'male-female', rotulo: 'Sexo', valor: sexoTexto || 'Não informado' },
   ];
 
 
@@ -108,7 +107,7 @@ export default function PerfilScreen() {
 
   function confirmarExclusao() {
     Alert.alert(
-      "Excluir conta",
+      "Excluir Conta",
       "Sua conta será desativada e você será desconectado. Deseja continuar?",
       [
         { text: "Cancelar", style: "cancel" },
@@ -130,19 +129,15 @@ export default function PerfilScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
-      <StatusBar barStyle="light-content" backgroundColor={cores.azul} />
+      <StatusBar barStyle="light-content" backgroundColor="#2B5443" />
 
       <ScrollView
+        style={styles.scrollView}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scroll}
       >
         {/* ---------- Cabeçalho ---------- */}
-        <LinearGradient
-          colors={[cores.azul, cores.azulClaro]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.header}
-        >
+        <View style={styles.header}>
           <View style={styles.headerTopo}>
             <View style={{ width: 40 }} />
             <Text style={styles.headerTitulo}>Meu Perfil</Text>
@@ -151,7 +146,7 @@ export default function PerfilScreen() {
               activeOpacity={0.8}
               onPress={() => navigation.navigate("EditarPerfil")}
             >
-              <Ionicons name="create-outline" size={20} color={cores.branco} />
+              <Ionicons name="create" size={20} color={cores.branco} />
             </TouchableOpacity>
           </View>
 
@@ -160,26 +155,23 @@ export default function PerfilScreen() {
             iniciais={iniciais}
             molduraStyle={styles.avatarAnel}
             avatarStyle={styles.avatar}
-            iniciaisStyle={{ fontSize: 34, fontWeight: "700", color: cores.azul }}
+            iniciaisStyle={{ fontSize: 34, fontWeight: "700", color: "#2B5443" }}
             cameraStyle={styles.avatarCamera}
           />
 
           <Text style={styles.nome}>{usuario?.nome || "Visitante"}</Text>
 
           <View style={styles.infoComplementar}>
-            <Ionicons name="ribbon-outline" size={14} color={cores.branco} />
+            <Ionicons name="ribbon" size={14} color={cores.branco} />
             <Text style={styles.infoComplementarTexto}>{textoTipo}</Text>
           </View>
-        </LinearGradient>
+        </View>
 
         {/* ---------- Estatísticas rápidas ---------- */}
         <View style={styles.statsContainer}>
           {estatisticas.map((item, index) => (
             <React.Fragment key={item.id}>
               <View style={styles.statItem}>
-                <View style={styles.statIcone}>
-                  <Ionicons name={item.icone} size={18} color={cores.azul} />
-                </View>
                 <Text style={styles.statNumero}>{item.numero}</Text>
                 <Text style={styles.statRotulo}>{item.rotulo}</Text>
               </View>
@@ -212,14 +204,14 @@ export default function PerfilScreen() {
               <Text style={styles.medicoEspecialidade}>{consulta.especialidade}</Text>
 
               <View style={styles.consultaMeta}>
-                <Ionicons name="time-outline" size={15} color={cores.azul} />
+                <Ionicons name="time" size={15} color={cores.marca} />
                 <Text style={styles.consultaMetaTexto}>{consulta.horario}</Text>
               </View>
             </View>
           </View>
 
           </>) : carregando ? (
-            <ActivityIndicator size="small" color={cores.azul} accessibilityLabel="Carregando próxima consulta" />
+            <ActivityIndicator size="small" color={cores.marca} accessibilityLabel="Carregando próxima consulta" />
           ) : (
             <Text style={styles.consultaMetaTexto}>{mensagem}</Text>
           )}
@@ -243,7 +235,7 @@ export default function PerfilScreen() {
               ]}
             >
               <View style={styles.linhaIcone}>
-                <Ionicons name={item.icone} size={19} color={cores.azul} />
+                <Ionicons name={item.icone} size={19} color={cores.marca} />
               </View>
               <View>
                 <Text style={styles.linhaRotulo}>{item.rotulo}</Text>
@@ -266,7 +258,7 @@ export default function PerfilScreen() {
             {dadosSaude.map((item) => (
               <View key={item.id} style={styles.saudeTile}>
                 <View style={styles.saudeTileTopo}>
-                  <Ionicons name={item.icone} size={16} color={cores.azul} />
+                  <Ionicons name={item.icone} size={16} color={cores.marca} />
                   <Text style={styles.saudeTileRotulo}>{item.rotulo}</Text>
                 </View>
                 <Text style={styles.saudeTileValor}>
@@ -297,7 +289,7 @@ export default function PerfilScreen() {
               style={[styles.menuItem, index < menu.length - 1 && styles.menuItemBorda]}
             >
               <View style={styles.menuIcone}>
-                <Ionicons name={item.icone} size={20} color={cores.azul} />
+                <Ionicons name={item.icone} size={20} color={cores.marca} />
               </View>
               <Text style={styles.menuTexto}>{item.titulo}</Text>
               {item.badge ? (
@@ -305,7 +297,7 @@ export default function PerfilScreen() {
                   <Text style={styles.menuBadgeTexto}>{item.badge}</Text>
                 </View>
               ) : null}
-              <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+              <Ionicons name="chevron-forward" size={18} color="#93A399" />
             </TouchableOpacity>
           ))}
         </View>
@@ -320,7 +312,6 @@ export default function PerfilScreen() {
 
         {/* ---------- Sair da conta ---------- */}
         <TouchableOpacity onPress={sairConta} disabled={carregandoLogout} style={styles.botaoSair}>
-          <Ionicons name="log-out-outline" size={20} color={cores.vermelho} />
           <Text style={styles.botaoSairTexto}>
             {carregandoLogout
               ? "Saindo..."
@@ -330,11 +321,10 @@ export default function PerfilScreen() {
 
         {/* ---------- Excluir conta (apenas desativa) ---------- */}
         <TouchableOpacity onPress={confirmarExclusao} disabled={excluindo} style={styles.botaoSair}>
-          <Ionicons name="trash-outline" size={20} color={cores.vermelho} />
           <Text style={styles.botaoSairTexto}>
             {excluindo
               ? "Excluindo..."
-              : "Excluir conta"}
+              : "Excluir Conta"}
           </Text>
         </TouchableOpacity>
 

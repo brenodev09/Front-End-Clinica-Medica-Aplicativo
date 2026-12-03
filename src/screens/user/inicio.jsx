@@ -1,3 +1,4 @@
+import Entrada from '../../components/Entrada';
 import React, { useState } from 'react';
 import { useNavigation } from "@react-navigation/native";
 import {
@@ -9,7 +10,6 @@ import {
   StatusBar,
   ActivityIndicator,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ModalEspecialidades from '../../components/ModalEspecialidades';
 import { useAuth } from "../../context/authContext.jsx"
@@ -26,24 +26,14 @@ import {
   Clock,
   Heart,
   Stethoscope,
-  Home as HomeIcon,
-  CalendarDays,
-  Users,
-  User,
   Droplets,
-  ShieldPlus,
+  ShieldCheck,
 } from 'lucide-react-native';
 
 import styles from '../../styles/user/inicial.js';
+import { cores } from '../../theme';
 
-const BLUE = '#1E6BFF';
-const MUTED = '#8A97AB';
-
-/* Imagens da web (troque os links quando quiser) */
-const IMAGES = {
-  heroDoctor:
-    'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=600&q=80',
-};
+const BRAND = cores.verde;
 
 const urlImagem = (caminho) => (caminho ? `${api.defaults.baseURL}${caminho}` : null);
 
@@ -52,40 +42,37 @@ const TIPS = [
     id: 'checkup',
     tag: 'Prevenção',
     title: 'Check-up anual: cuidar hoje é viver melhor amanhã',
-    colors: ['#0B3FA8', '#1E6BFF'],
-    Icon: ShieldPlus,
+    cor: cores.verde,
+    Icon: ShieldCheck,
   },
   {
     id: 'agua',
-    tag: 'Dica do dia',
+    tag: 'Dica',
     title: 'Beba água ao longo do dia e mantenha o corpo em equilíbrio',
-    colors: ['#2F8CFF', '#6DB5FF'],
+    cor: cores.verdeMedio,
     Icon: Droplets,
   },
   {
-    id: 'rosa',
+    id: 'saude',
     tag: 'Campanha',
-    title: 'Outubro Rosa: a mamografia em dia salva vidas',
-    colors: ['#E0568C', '#F28DB2'],
+    title: 'Exames em dia salvam vidas: agende o seu',
+    cor: cores.verdeProfundo,
     Icon: Heart,
   },
 ];
 
-const TABS = [
-  { id: 'inicio', label: 'Início', Icon: HomeIcon, active: true },
-  { id: 'consultas', label: 'Consultas', Icon: CalendarDays },
-  { id: 'medicos', label: 'Médicos', Icon: Users },
-  { id: 'perfil', label: 'Perfil', Icon: User },
-];
-
 /* Imagem remota com fallback visual caso o link falhe */
-function RemoteImage({ uri, style, fallbackStyle, iconSize = 28 }) {
+function RemoteImage({ uri, style, fallbackStyle, iconSize = 28, inicial }) {
   const [failed, setFailed] = useState(false);
 
   if (!uri || failed) {
     return (
       <View style={[style, styles.imageFallback, fallbackStyle]}>
-        <Stethoscope size={iconSize} color={BLUE} strokeWidth={2} />
+        {inicial ? (
+          <Text style={styles.inicialTexto}>{inicial}</Text>
+        ) : (
+          <Stethoscope size={iconSize} color={BRAND} strokeWidth={2} />
+        )}
       </View>
     );
   }
@@ -126,37 +113,36 @@ export default function Home() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F3F6FB" />
+      <StatusBar barStyle="light-content" backgroundColor={cores.verde} />
+
+      {/* ---------- Cabeçalho ---------- */}
+      <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
+        <RemoteImage
+          key={fotoPerfil}
+          uri={fotoPerfil}
+          style={styles.avatar}
+          iconSize={22}
+          inicial={primeiroNome.charAt(0).toUpperCase()}
+        />
+
+        <View style={styles.headerTexts}>
+          <Text style={styles.greeting} numberOfLines={1}>Olá, {primeiroNome}</Text>
+          <Text style={styles.greetingSub}>Vamos cuidar da sua saúde hoje?</Text>
+        </View>
+
+        <TouchableOpacity style={styles.bellButton} activeOpacity={0.8} accessibilityLabel="Notificações">
+          <Bell size={22} color={cores.creme} strokeWidth={2} />
+          <View style={styles.bellDot} />
+        </TouchableOpacity>
+      </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingTop: insets.top + 12 },
-        ]}
+        contentContainerStyle={styles.scrollContent}
       >
-        {/* ---------- Cabeçalho ---------- */}
-        <View style={styles.header}>
-          <RemoteImage key={fotoPerfil} uri={fotoPerfil} style={styles.avatar} iconSize={22} />
-
-          <View style={styles.headerTexts}>
-            <Text style={styles.greeting} numberOfLines={1}>Olá, {primeiroNome}</Text>
-            <Text style={styles.greetingSub}>Vamos cuidar da sua saúde hoje?</Text>
-          </View>
-
-          <TouchableOpacity style={styles.bellButton} activeOpacity={0.8}>
-            <Bell size={22} color="#0F1B33" strokeWidth={2} />
-            <View style={styles.bellDot} />
-          </TouchableOpacity>
-        </View>
-
         {/* ---------- Card principal ---------- */}
-        <LinearGradient
-          colors={['#0B3FA8', '#1E6BFF', '#4C9BFF']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.hero}
-        >
+        <Entrada ordem={0}>
+        <View style={styles.hero}>
           <View style={styles.heroCircle} />
 
           <View style={styles.heroContent}>
@@ -165,7 +151,7 @@ export default function Home() {
             </View>
             <Text style={styles.heroTitle}>Cuide da sua saúde hoje</Text>
             <Text style={styles.heroText}>
-              Agende consultas com especialistas em poucos toques.
+              Agende consultas com especialistas em poucos toques
             </Text>
 
             <TouchableOpacity
@@ -176,29 +162,15 @@ export default function Home() {
             >
               <Text style={styles.heroButtonText}>Agendar consulta</Text>
               <View style={styles.heroButtonIcon}>
-                <ArrowRight size={14} color="#FFFFFF" strokeWidth={2.5} />
+                <ArrowRight size={18} color={cores.creme} strokeWidth={2.5} />
               </View>
             </TouchableOpacity>
           </View>
-
-          <View style={styles.heroImageArea}>
-            <RemoteImage
-              uri={IMAGES.heroDoctor}
-              style={styles.heroImage}
-              fallbackStyle={styles.heroImageFallback}
-              iconSize={48}
-            />
-            <LinearGradient
-              colors={['#2A78FF', 'rgba(42,120,255,0)']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 0.7, y: 0 }}
-              style={styles.heroImageFade}
-              pointerEvents="none"
-            />
-          </View>
-        </LinearGradient>
+        </View>
+        </Entrada>
 
         {/* ---------- Especialidades ---------- */}
+        <Entrada ordem={1}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Especialidades</Text>
           <TouchableOpacity
@@ -211,7 +183,7 @@ export default function Home() {
         </View>
 
         {carregandoEsp ? (
-          <ActivityIndicator color={BLUE} style={styles.specialtiesState} />
+          <ActivityIndicator color={BRAND} style={styles.specialtiesState} />
         ) : erroEsp ? (
           <Text style={styles.specialtiesStateText}>
             Não foi possível carregar as especialidades.
@@ -242,7 +214,7 @@ export default function Home() {
                     style={[styles.specialtyCircle, active && styles.specialtyCircleActive]}
                   >
                     {Icon ? (
-                      <Icon size={26} color={active ? '#FFFFFF' : BLUE} strokeWidth={2} />
+                      <Icon size={26} color={active ? cores.creme : BRAND} strokeWidth={2} />
                     ) : uri ? (
                       <RemoteImage
                         uri={uri}
@@ -251,7 +223,7 @@ export default function Home() {
                         iconSize={26}
                       />
                     ) : (
-                      <Stethoscope size={26} color={active ? '#FFFFFF' : BLUE} strokeWidth={2} />
+                      <Stethoscope size={26} color={active ? cores.creme : BRAND} strokeWidth={2} />
                     )}
                   </View>
                   <Text
@@ -265,8 +237,10 @@ export default function Home() {
             })}
           </ScrollView>
         )}
+        </Entrada>
 
         {/* ---------- Próxima consulta ---------- */}
+        <Entrada ordem={2}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Próxima consulta</Text>
           <TouchableOpacity onPress={() => navigation.navigate("MinhasConsultas")} accessibilityRole="button">
@@ -283,6 +257,7 @@ export default function Home() {
               uri={urlFotoMedico(consulta.foto_medico)}
               style={styles.doctorPhoto}
               iconSize={24}
+              inicial={consulta.nome_medico?.replace(/^(dr|dra)\.?\s+/i, '').charAt(0).toUpperCase()}
             />
 
             <View style={styles.doctorInfo}>
@@ -301,7 +276,7 @@ export default function Home() {
           <View style={styles.appointmentBottom}>
             <View style={styles.metaItem}>
               <View style={styles.metaIcon}>
-                <Calendar size={16} color={BLUE} strokeWidth={2} />
+                <Calendar size={16} color={cores.verde} strokeWidth={2} />
               </View>
               <View>
                 <Text style={styles.metaLabel}>Data</Text>
@@ -311,7 +286,7 @@ export default function Home() {
 
             <View style={styles.metaItem}>
               <View style={styles.metaIcon}>
-                <Clock size={16} color={BLUE} strokeWidth={2} />
+                <Clock size={16} color={cores.verde} strokeWidth={2} />
               </View>
               <View>
                 <Text style={styles.metaLabel}>Horário</Text>
@@ -320,17 +295,19 @@ export default function Home() {
             </View>
 
             <View style={styles.chevronCircle}>
-              <ChevronRight size={18} color={BLUE} strokeWidth={2.5} />
+              <ChevronRight size={18} color={cores.creme} strokeWidth={2.5} />
             </View>
           </View>
           </>) : carregando ? (
-            <ActivityIndicator size="small" color={BLUE} accessibilityLabel="Carregando próxima consulta" />
+            <ActivityIndicator size="small" color={BRAND} accessibilityLabel="Carregando próxima consulta" />
           ) : (
             <Text style={styles.metaValue}>{mensagem}</Text>
           )}
         </View>
+        </Entrada>
 
         {/* ---------- Campanhas e dicas ---------- */}
+        <Entrada ordem={3}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Campanhas e dicas</Text>
           <Text style={styles.sectionLink}>Ver mais</Text>
@@ -342,18 +319,13 @@ export default function Home() {
           style={styles.bleed}
           contentContainerStyle={styles.tipsRow}
         >
-          {TIPS.map(({ id, tag, title, colors, Icon }) => (
-            <LinearGradient
+          {TIPS.map(({ id, tag, title, cor, Icon }) => (
+            <View
               key={id}
-              colors={colors}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.tipCard}
+              style={[styles.tipCard, { backgroundColor: cor }]}
             >
-              <View style={styles.tipCircle} />
-
               <View style={styles.tipIconWrap}>
-                <Icon size={20} color="#FFFFFF" strokeWidth={2} />
+                <Icon size={20} color={cores.creme} strokeWidth={2} />
               </View>
 
               <View style={styles.tipTexts}>
@@ -365,11 +337,12 @@ export default function Home() {
 
               <View style={styles.tipLinkRow}>
                 <Text style={styles.tipLink}>Saiba mais</Text>
-                <ArrowRight size={14} color="#FFFFFF" strokeWidth={2.5} />
+                <ArrowRight size={14} color={cores.creme} strokeWidth={2.5} />
               </View>
-            </LinearGradient>
+            </View>
           ))}
         </ScrollView>
+        </Entrada>
       </ScrollView>
       {modalEspecialidadesAberto && (
         <ModalEspecialidades

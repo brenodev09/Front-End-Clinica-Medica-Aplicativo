@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#F8FAFC",
+        backgroundColor: "#EFF0EE",
     },
 
     scrollContent: {
@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
         borderRadius: 13,
         backgroundColor: "#FFFFFF",
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: "#DCE2DD",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -38,13 +38,13 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 22,
         fontWeight: "800",
-        color: "#0F172A",
+        color: "#1D3329",
         letterSpacing: -0.5,
     },
 
     subtitle: {
         fontSize: 12,
-        color: "#64748B",
+        color: "#6B7D73",
         marginTop: 5,
         lineHeight: 18,
     },
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
         gap: 13,
         backgroundColor: "#FFFFFF",
         borderWidth: 1,
-        borderColor: "#E8EDF4",
+        borderColor: "#DCE2DD",
         borderRadius: 17,
         padding: 16,
         marginBottom: 27,
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
         width: 52,
         height: 52,
         borderRadius: 16,
-        backgroundColor: "#EFF6FF",
+        backgroundColor: "#EEF4F0",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     fieldLabel: {
         fontSize: 9,
         fontWeight: "800",
-        color: "#94A3B8",
+        color: "#93A399",
         letterSpacing: 0.8,
         marginBottom: 5,
     },
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     doctorName: {
         fontSize: 16,
         fontWeight: "700",
-        color: "#0F172A",
+        color: "#1D3329",
         marginBottom: 5,
     },
 
@@ -99,12 +99,12 @@ const styles = StyleSheet.create({
 
     doctorSpecialty: {
         fontSize: 12,
-        color: "#64748B",
+        color: "#6B7D73",
     },
 
     crm: {
         fontSize: 11,
-        color: "#94A3B8",
+        color: "#93A399",
     },
 
     // Cabeçalho das seções
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
         width: 35,
         height: 35,
         borderRadius: 11,
-        backgroundColor: "#DBEAFE",
+        backgroundColor: "#E3EEE6",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     stepNumberText: {
         fontSize: 12,
         fontWeight: "800",
-        color: "#2563EB",
+        color: "#2B5443",
     },
 
     sectionHeadingText: {
@@ -138,12 +138,12 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 16,
         fontWeight: "800",
-        color: "#0F172A",
+        color: "#1D3329",
     },
 
     sectionDescription: {
         fontSize: 12,
-        color: "#64748B",
+        color: "#6B7D73",
         marginTop: 4,
         lineHeight: 18,
     },
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     sectionCard: {
         backgroundColor: "#FFFFFF",
         borderWidth: 1,
-        borderColor: "#E8EDF4",
+        borderColor: "#DCE2DD",
         borderRadius: 17,
         padding: 16,
         marginBottom: 26,
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
         height: 61,
         borderRadius: 13,
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: "#DCE2DD",
         backgroundColor: "#FFFFFF",
         alignItems: "center",
         justifyContent: "center",
@@ -180,14 +180,14 @@ const styles = StyleSheet.create({
     },
 
     dayButtonSelected: {
-        backgroundColor: "#2563EB",
-        borderColor: "#2563EB",
+        backgroundColor: "#2B5443",
+        borderColor: "#2B5443",
     },
 
     dayButtonText: {
         fontSize: 13,
         fontWeight: "700",
-        color: "#475569",
+        color: "#4F6158",
     },
 
     dayButtonTextSelected: {
@@ -213,13 +213,13 @@ const styles = StyleSheet.create({
         marginTop: 16,
         paddingTop: 13,
         borderTopWidth: 1,
-        borderTopColor: "#F1F5F9",
+        borderTopColor: "#EFF0EE",
     },
 
     selectionHintText: {
         flex: 1,
         fontSize: 11,
-        color: "#64748B",
+        color: "#6B7D73",
         lineHeight: 17,
     },
 
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     inputLabel: {
         fontSize: 11,
         fontWeight: "600",
-        color: "#475569",
+        color: "#4F6158",
         marginBottom: 9,
     },
 
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         gap: 7,
         borderWidth: 1,
-        borderColor: "#CBD5E1",
+        borderColor: "#C9D4CC",
         borderRadius: 12,
         paddingHorizontal: 10,
         backgroundColor: "#FFFFFF",
@@ -259,12 +259,12 @@ const styles = StyleSheet.create({
         paddingVertical: 0,
         fontSize: 15,
         fontWeight: "700",
-        color: "#0F172A",
+        color: "#1D3329",
     },
 
     inputHelper: {
         fontSize: 11,
-        color: "#94A3B8",
+        color: "#93A399",
         marginTop: 12,
         lineHeight: 17,
     },
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
         width: 39,
         height: 39,
         borderRadius: 12,
-        backgroundColor: "#EFF6FF",
+        backgroundColor: "#EEF4F0",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -293,12 +293,12 @@ const styles = StyleSheet.create({
     optionTitle: {
         fontSize: 13,
         fontWeight: "700",
-        color: "#0F172A",
+        color: "#1D3329",
     },
 
     optionDescription: {
         fontSize: 11,
-        color: "#64748B",
+        color: "#6B7D73",
         marginTop: 4,
         lineHeight: 16,
     },
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 11,
         paddingVertical: 10,
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: "#DCE2DD",
         borderRadius: 11,
         backgroundColor: "#FFFFFF",
         alignItems: "center",
@@ -323,32 +323,32 @@ const styles = StyleSheet.create({
     },
 
     optionButtonSelected: {
-        backgroundColor: "#EFF6FF",
-        borderColor: "#2563EB",
+        backgroundColor: "#EEF4F0",
+        borderColor: "#2B5443",
     },
 
     optionButtonText: {
         fontSize: 11,
         fontWeight: "600",
-        color: "#64748B",
+        color: "#6B7D73",
     },
 
     optionButtonTextSelected: {
-        color: "#2563EB",
+        color: "#2B5443",
         fontWeight: "800",
     },
 
     innerDivider: {
         height: 1,
-        backgroundColor: "#EEF2F7",
+        backgroundColor: "#E8ECE8",
         marginVertical: 21,
     },
 
     // Resumo
     summaryCard: {
-        backgroundColor: "#EFF6FF",
+        backgroundColor: "#EEF4F0",
         borderWidth: 1,
-        borderColor: "#DBEAFE",
+        borderColor: "#E3EEE6",
         borderRadius: 17,
         padding: 16,
         marginBottom: 20,
@@ -376,18 +376,18 @@ const styles = StyleSheet.create({
     summaryTitle: {
         fontSize: 14,
         fontWeight: "800",
-        color: "#1E3A8A",
+        color: "#2B5443",
     },
 
     summarySubtitle: {
         fontSize: 11,
-        color: "#3B82F6",
+        color: "#2B5443",
         marginTop: 4,
     },
 
     summaryDivider: {
         height: 1,
-        backgroundColor: "#DBEAFE",
+        backgroundColor: "#E3EEE6",
         marginVertical: 15,
     },
 
@@ -402,14 +402,14 @@ const styles = StyleSheet.create({
     summaryLabel: {
         flex: 1,
         fontSize: 12,
-        color: "#475569",
+        color: "#4F6158",
     },
 
     summaryValue: {
         flex: 1.2,
         fontSize: 12,
         fontWeight: "700",
-        color: "#1E3A8A",
+        color: "#2B5443",
         textAlign: "right",
     },
 
@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         gap: 9,
-        backgroundColor: "#2563EB",
+        backgroundColor: "#2B5443",
         borderRadius: 13,
         marginBottom: 11,
         paddingHorizontal: 15,
@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
     saveButtonText: {
         fontSize: 14,
         fontWeight: "800",
-        color: "#FFFFFF",
+        color: '#FBE3B8',
     },
 
     cancelButton: {
@@ -438,14 +438,14 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         borderRadius: 13,
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: "#DCE2DD",
         backgroundColor: "#FFFFFF",
     },
 
     cancelButtonText: {
         fontSize: 13,
         fontWeight: "700",
-        color: "#475569",
+        color: "#4F6158",
     },
 
     // Aviso inferior
@@ -461,7 +461,7 @@ const styles = StyleSheet.create({
         flex: 1,
         fontSize: 11,
         lineHeight: 17,
-        color: "#64748B",
+        color: "#6B7D73",
     },
 
     // Mensagens e estados da integração com a API
@@ -469,9 +469,9 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "flex-start",
         gap: 8,
-        backgroundColor: "#FEF2F2",
+        backgroundColor: "#FCE8E8",
         borderWidth: 1,
-        borderColor: "#FECACA",
+        borderColor: "#F0C4C4",
         borderRadius: 12,
         padding: 12,
         marginBottom: 14,
@@ -481,7 +481,7 @@ const styles = StyleSheet.create({
         flex: 1,
         fontSize: 12,
         lineHeight: 18,
-        color: "#B91C1C",
+        color: "#B54A4A",
     },
 
     disabled: {

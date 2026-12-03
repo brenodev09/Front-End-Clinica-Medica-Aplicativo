@@ -59,9 +59,9 @@ const STATUS = {
   },
   concluido: {
     label: "Concluída",
-    cor: cores.primaria,
-    fundo: cores.primariaSuave,
-    texto: cores.primariaEscura,
+    cor: "#6B7D73",
+    fundo: "#E8ECE8",
+    texto: "#4F6158",
     Icone: CheckCheck,
   },
   cancelado: {

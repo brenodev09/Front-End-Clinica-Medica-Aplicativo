@@ -1,3 +1,4 @@
+import Entrada from '../../components/Entrada';
 import React, { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
@@ -7,9 +8,9 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Bell,
   CalendarCheck,
@@ -27,8 +28,8 @@ import { styles, cores } from '../../styles/Admin/inicioAdmin';
 
 const INDICADORES = [
   { chave: 'consultasPendentes', icone: Clock, rotulo: 'Consultas pendentes', tom: 'alerta' },
-  { chave: 'medicosAtivos', icone: Stethoscope, rotulo: 'Médicos ativos', tom: 'azul' },
-  { chave: 'pacientesCadastrados', icone: Users, rotulo: 'Pacientes cadastrados', tom: 'azul' },
+  { chave: 'medicosAtivos', icone: Stethoscope, rotulo: 'Médicos ativos', tom: 'marca' },
+  { chave: 'pacientesCadastrados', icone: Users, rotulo: 'Pacientes cadastrados', tom: 'marca' },
 ];
 
 const ATALHOS = [
@@ -44,7 +45,7 @@ const STATUS = {
 };
 
 const TONS = {
-  azul: { cor: cores.azul, fundo: cores.azulFundo },
+  marca: { cor: cores.marca, fundo: cores.marcaFundo },
   alerta: { cor: cores.ambar, fundo: cores.ambarFundo },
 };
 
@@ -92,7 +93,7 @@ function TituloSecao({ titulo, detalhe, acao, aoPressionar }) {
 }
 
 function CartaoIndicador({ icone: Icone, valor, rotulo, tom }) {
-  const cor = TONS[tom] || TONS.azul;
+  const cor = TONS[tom] || TONS.marca;
 
   return (
     <View style={styles.indicador}>
@@ -115,7 +116,7 @@ function Atalho({ icone: Icone, rotulo, aoPressionar }) {
       accessibilityLabel={rotulo}
     >
       <View style={styles.atalhoIcone}>
-        <Icone size={22} color={cores.azul} strokeWidth={2} />
+        <Icone size={22} color={cores.marca} strokeWidth={2} />
       </View>
       <Text style={styles.atalhoTexto} numberOfLines={1}>{rotulo}</Text>
     </TouchableOpacity>
@@ -217,9 +218,10 @@ export default function HomeAdmin({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="dark-content" backgroundColor={cores.fundo} />
+      <StatusBar barStyle="light-content" backgroundColor={cores.marca} />
 
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
@@ -252,12 +254,13 @@ export default function HomeAdmin({ navigation }) {
             accessibilityRole="button"
             accessibilityLabel="Notificações"
           >
-            <Bell size={20} color={cores.texto} strokeWidth={2} />
+            <Bell size={20} color="#FBE3B8" strokeWidth={2} />
             <View style={styles.pontoNotificacao} />
           </TouchableOpacity>
         </View>
 
         {/* ---------- Resumo do dia ---------- */}
+        <Entrada ordem={0}>
         <View style={styles.secao}>
           <TituloSecao titulo="Resumo do dia" detalhe={obterDataHoje()} />
 
@@ -299,8 +302,10 @@ export default function HomeAdmin({ navigation }) {
             </View>
           ) : null}
         </View>
+        </Entrada>
 
         {/* ---------- Atalhos ---------- */}
+        <Entrada ordem={1}>
         <View style={styles.secao}>
           <TituloSecao titulo="Acesso rápido" />
 
@@ -315,8 +320,10 @@ export default function HomeAdmin({ navigation }) {
             ))}
           </View>
         </View>
+        </Entrada>
 
         {/* ---------- Próximas consultas ---------- */}
+        <Entrada ordem={2}>
         <View style={styles.secao}>
           <TituloSecao
             titulo="Próximas consultas"
@@ -336,7 +343,7 @@ export default function HomeAdmin({ navigation }) {
 
             {carregandoConsultas && proximasConsultas === null ? (
               <View style={styles.listaEstado}>
-                <ActivityIndicator size="small" color={cores.azul} accessibilityLabel="Carregando próximas consultas" />
+                <ActivityIndicator size="small" color={cores.marca} accessibilityLabel="Carregando próximas consultas" />
               </View>
             ) : null}
 
@@ -358,6 +365,7 @@ export default function HomeAdmin({ navigation }) {
             ) : null}
           </View>
         </View>
+        </Entrada>
       </ScrollView>
     </SafeAreaView>
   );

@@ -1,170 +1,55 @@
 import { StyleSheet } from 'react-native';
 
-/* Mesma paleta da tela de cadastro:
-   azul #1E6BFF · azul profundo #0B3FA8 · branco · cinzas suaves */
+import { cores } from '../theme';
+
+/* Login — verde Acolhe: topo escuro com a logo e folha cinza arredondada */
 
 const styles = StyleSheet.create({
-    /* ---------- Estrutura ---------- */
     screen: {
         flex: 1,
-        backgroundColor: '#F3F6FB',
+        backgroundColor: cores.verde,
     },
     scrollContent: {
         flexGrow: 1,
-        paddingBottom: 32,
     },
 
-    /* ---------- Cabeçalho ---------- */
+    /* ---------- Topo ---------- */
     header: {
-        width: '100%',
         alignItems: 'center',
         justifyContent: 'flex-end',
-        paddingBottom: 56,
-        overflow: 'hidden',
-        borderBottomLeftRadius: 36,
-        borderBottomRightRadius: 36,
-    },
-    circleLarge: {
-        position: 'absolute',
-        top: -70,
-        right: -60,
-        width: 220,
-        height: 220,
-        borderRadius: 110,
-        backgroundColor: 'rgba(255, 255, 255, 0.10)',
-    },
-    circleSmall: {
-        position: 'absolute',
-        top: 70,
-        left: -50,
-        width: 130,
-        height: 130,
-        borderRadius: 65,
-        backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    },
-
-    /* ---------- Ilustração do médico ---------- */
-    doctorWrapper: {
-        width: 160,
-        height: 150,
-        alignItems: 'center',
-        justifyContent: 'flex-end',
-    },
-    doctorHalo: {
-        position: 'absolute',
-        bottom: -30,
-        width: 170,
-        height: 170,
-        borderRadius: 85,
-        backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    },
-    doctorHead: {
-        width: 66,
-        height: 66,
-        borderRadius: 33,
-        backgroundColor: '#F6CBA8',
-        overflow: 'hidden',
-        alignItems: 'center',
-        zIndex: 2,
-    },
-    doctorHair: {
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        width: 66,
-        height: 26,
-        backgroundColor: '#1F2D4A',
-    },
-    doctorEyeLeft: {
-        position: 'absolute',
-        top: 36,
-        left: 20,
-        width: 6,
-        height: 6,
-        borderRadius: 3,
-        backgroundColor: '#1F2D4A',
-    },
-    doctorEyeRight: {
-        position: 'absolute',
-        top: 36,
-        right: 20,
-        width: 6,
-        height: 6,
-        borderRadius: 3,
-        backgroundColor: '#1F2D4A',
-    },
-    doctorSmile: {
-        position: 'absolute',
-        top: 46,
-        width: 16,
-        height: 8,
-        borderBottomWidth: 2,
-        borderBottomColor: '#C98563',
-        borderBottomLeftRadius: 8,
-        borderBottomRightRadius: 8,
-    },
-    doctorBody: {
-        width: 132,
-        height: 78,
-        marginTop: -6,
-        alignItems: 'center',
-        backgroundColor: '#FFFFFF',
-        borderTopLeftRadius: 66,
-        borderTopRightRadius: 66,
+        paddingHorizontal: 24,
+        paddingBottom: 40,
         overflow: 'hidden',
     },
-    doctorShirt: {
-        width: 34,
-        height: 56,
-        marginTop: 6,
-        backgroundColor: '#CFE3FF',
-        borderBottomLeftRadius: 17,
-        borderBottomRightRadius: 17,
-    },
-    doctorStethoscope: {
-        position: 'absolute',
-        top: 32,
-        left: 26,
-    },
-    doctorBadge: {
-        position: 'absolute',
-        top: 38,
-        right: 24,
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: '#1E6BFF',
-    },
-
-    /* ---------- Card ---------- */
-    card: {
-        marginTop: -40,
-        marginHorizontal: 20,
-        paddingTop: 28,
-        paddingBottom: 24,
-        paddingHorizontal: 22,
-        backgroundColor: '#FFFFFF',
-        borderRadius: 28,
-        shadowColor: '#0B3FA8',
-        shadowOffset: { width: 0, height: 12 },
-        shadowOpacity: 0.12,
-        shadowRadius: 24,
-        elevation: 10,
-    },
-    title: {
+    titulo: {
+        marginTop: 20,
         fontSize: 28,
         fontWeight: '700',
-        color: '#0F1B33',
-        letterSpacing: -0.4,
+        color: cores.dourado,
+        letterSpacing: -0.3,
+        textAlign: 'center',
     },
-    subtitle: {
-        marginTop: 6,
-        marginBottom: 24,
-        fontSize: 14,
-        lineHeight: 21,
-        color: '#6B7A90',
+    subtitulo: {
+        marginTop: 8,
+        fontSize: 15,
+        color: '#FBE3B8',
+        textAlign: 'center',
+    },
+
+    /* ---------- Folha ---------- */
+    sheet: {
+        flex: 1,
+        paddingTop: 32,
+        paddingHorizontal: 20,
+        paddingBottom: 32,
+        backgroundColor: '#EAEBEA',
+        borderTopLeftRadius: 40,
+        borderTopRightRadius: 40,
+    },
+    sheetInner: {
+        width: '100%',
+        maxWidth: 440,
+        alignSelf: 'center',
     },
 
     /* ---------- Campos ---------- */
@@ -174,29 +59,28 @@ const styles = StyleSheet.create({
     fieldLabel: {
         marginBottom: 8,
         marginLeft: 4,
-        fontSize: 13,
-        fontWeight: '600',
-        color: '#3A4A63',
+        fontSize: 15,
+        fontWeight: '500',
+        color: cores.verde,
     },
     inputRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        height: 56,
+        height: 54,
         paddingHorizontal: 16,
-        backgroundColor: '#FFFFFF',
-        borderWidth: 1.5,
-        borderColor: '#E3E8F0',
-        borderRadius: 18,
+        backgroundColor: cores.branco,
+        borderWidth: 1,
+        borderColor: cores.borda,
+        borderRadius: 14,
     },
     input: {
         flex: 1,
         height: '100%',
-        marginLeft: 12,
         fontSize: 15,
-        color: '#0F1B33',
+        color: cores.textoForte,
     },
 
-    /* ---------- Esqueceu a senha ---------- */
+    /* ---------- Esqueci a senha ---------- */
     forgotButton: {
         alignSelf: 'flex-end',
         marginTop: -4,
@@ -205,62 +89,53 @@ const styles = StyleSheet.create({
     },
     forgotText: {
         fontSize: 13,
-        fontWeight: '600',
-        color: '#6B7A90',
+        fontWeight: '700',
+        color: cores.verde,
+        textDecorationLine: 'underline',
     },
 
     /* ---------- Botão principal ---------- */
     button: {
         width: '100%',
-        height: 58,
-        marginTop: 20,
+        height: 56,
+        marginTop: 24,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#1E6BFF',
-        borderRadius: 60,
-        shadowColor: '#1E6BFF',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.35,
-        shadowRadius: 16,
-        elevation: 8,
+        backgroundColor: cores.verde,
+        borderRadius: 30,
     },
     buttonText: {
         fontSize: 17,
-        fontWeight: '700',
-        color: '#FFFFFF',
+        fontWeight: '600',
+        color: cores.creme,
         letterSpacing: 0.3,
     },
 
     /* ---------- Rodapé ---------- */
-
     footer: {
-        marginTop: 28,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
+        marginTop: 36,
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
     },
-
     footerText: {
         fontSize: 15,
-        color: "#6B7A90",
+        color: cores.texto,
     },
-
     footerButton: {
-        paddingVertical:7 ,
-        // paddingHorizontal: 7,
+        paddingVertical: 6,
     },
-
     footerButtonText: {
         fontSize: 15,
-        fontWeight: "700",
-        color: "#1E6BFF",
+        fontWeight: '700',
+        color: cores.verde,
+        textDecorationLine: 'underline',
     },
-
     footerButtonPressed: {
         opacity: 0.6,
     },
-
 });
 
 export default styles;

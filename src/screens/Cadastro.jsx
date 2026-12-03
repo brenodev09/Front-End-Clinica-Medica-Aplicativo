@@ -13,7 +13,8 @@ import {
     StyleSheet,
     useWindowDimensions,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import Logo from '../components/Logo';
+import { cores } from '../theme';
 import {
     User,
     Mail,
@@ -22,8 +23,6 @@ import {
     Eye,
     EyeOff,
     AlertCircle,
-    Stethoscope,
-    Plus,
     Phone,
     CreditCard,
     Calendar,
@@ -41,8 +40,8 @@ import {
     dataValida,
 } from '../utils/formularios';
 
-const BLUE = '#1E6BFF';
-const ICON = '#8A97AB';
+const BRAND = cores.verde;
+const ICON = cores.textoMudo;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -101,31 +100,6 @@ function validar({ nome, email, telefone, cpf, nascimento, sexo, senha, confirma
     return erros;
 }
 
-function DoctorIllustration() {
-    return (
-        <View style={styles.doctorWrapper}>
-            <View style={styles.doctorHalo} />
-
-            <View style={styles.doctorHead}>
-                <View style={styles.doctorHair} />
-                <View style={styles.doctorEyeLeft} />
-                <View style={styles.doctorEyeRight} />
-                <View style={styles.doctorSmile} />
-            </View>
-
-            <View style={styles.doctorBody}>
-                <View style={styles.doctorShirt} />
-                <View style={styles.doctorStethoscope}>
-                    <Stethoscope size={26} color={BLUE} strokeWidth={2} />
-                </View>
-                <View style={styles.doctorBadge}>
-                    <Plus size={14} color="#FFFFFF" strokeWidth={3} />
-                </View>
-            </View>
-        </View>
-    );
-}
-
 function Field({
     label,
     icon: Icon,
@@ -153,7 +127,7 @@ function Field({
                 <TextInput
                     style={styles.input}
                     placeholder={placeholder}
-                    placeholderTextColor="#A9B3C2"
+                    placeholderTextColor="#A9B6AE"
                     value={value}
                     onChangeText={onChangeText}
                     secureTextEntry={secure && !mostrar}
@@ -178,7 +152,7 @@ function Field({
 
 export default function Cadastro({ navigation }) {
     const { height } = useWindowDimensions();
-    const { cadastrar } = useAuth();
+    const { cadastrar, login } = useAuth();
 
     const [form, setForm] = useState({
         nome: '',
@@ -232,7 +206,11 @@ export default function Cadastro({ navigation }) {
                 return;
             }
 
-            navigation.navigate('Login');
+            // Conta criada: entra direto no app (a tela de carregamento cobre a troca)
+            const entrada = await login(form.email.trim().toLowerCase(), form.senha);
+            if (!entrada.sucesso) {
+                navigation.navigate('Login');
+            }
         } catch (error) {
             console.error(error);
             setErroGeral('Ocorreu um erro inesperado. Tente novamente.');
@@ -247,7 +225,7 @@ export default function Cadastro({ navigation }) {
             style={styles.screen}
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-            <StatusBar barStyle="light-content" backgroundColor="#0B3FA8" />
+            <StatusBar barStyle="light-content" backgroundColor={cores.verde} />
 
             <ScrollView
                 contentContainerStyle={styles.scrollContent}
@@ -255,16 +233,9 @@ export default function Cadastro({ navigation }) {
                 keyboardShouldPersistTaps="handled"
             >
                 {/* Cabeçalho (≈35% da altura da tela) */}
-                <LinearGradient
-                    colors={['#0B3FA8', '#1E6BFF', '#4C9BFF']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={[styles.header, { height: height * 0.35 }]}
-                >
-                    <View style={styles.circleLarge} />
-                    <View style={styles.circleSmall} />
-                    <DoctorIllustration />
-                </LinearGradient>
+                <View style={[styles.header, { height: Math.max(height * 0.3, 240) }]}>
+                    <Logo tamanho={104} comNome />
+                </View>
 
                 {/* Card sobreposto ao cabeçalho */}
                 <View style={styles.card}>
@@ -382,7 +353,7 @@ export default function Cadastro({ navigation }) {
 
                     {erroGeral ? (
                         <View style={styles.formError}>
-                            <AlertCircle size={18} color="#D93D4F" strokeWidth={2} />
+                            <AlertCircle size={18} color="#B54A4A" strokeWidth={2} />
                             <Text style={styles.formErrorText}>{erroGeral}</Text>
                         </View>
                     ) : null}
@@ -432,22 +403,22 @@ const extras = StyleSheet.create({
         height: 48,
         borderRadius: 14,
         borderWidth: 1.5,
-        borderColor: '#E3E8F0',
+        borderColor: '#DCE2DD',
         backgroundColor: '#FFFFFF',
         alignItems: 'center',
         justifyContent: 'center',
         marginRight: 8,
     },
     opcaoAtiva: {
-        borderColor: BLUE,
-        backgroundColor: '#EFF6FF',
+        borderColor: BRAND,
+        backgroundColor: '#EEF4F0',
     },
     opcaoTexto: {
         fontSize: 14,
         fontWeight: '600',
-        color: '#64748B',
+        color: '#6B7D73',
     },
     opcaoTextoAtivo: {
-        color: BLUE,
+        color: BRAND,
     },
 });

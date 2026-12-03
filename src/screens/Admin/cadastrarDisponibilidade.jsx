@@ -268,7 +268,7 @@ export default function CadastrarDisponibilidade({ navigation, route }) {
     return (
         <View style={styles.container}>
             <StatusBar
-                backgroundColor="#F8FAFC"
+                backgroundColor="#EFF0EE"
                 barStyle="dark-content"
             />
 
@@ -287,7 +287,7 @@ export default function CadastrarDisponibilidade({ navigation, route }) {
                         accessibilityRole="button"
                         accessibilityLabel="Voltar"
                     >
-                        <ArrowLeft size={22} color="#1E293B" />
+                        <ArrowLeft size={22} color="#1D3329" />
                     </TouchableOpacity>
 
                     <View style={styles.headerText}>
@@ -316,7 +316,7 @@ export default function CadastrarDisponibilidade({ navigation, route }) {
 
                         {especialidade ? (
                             <View style={styles.specialtyRow}>
-                                <Stethoscope size={14} color="#64748B" />
+                                <Stethoscope size={14} color="#6B7D73" />
 
                                 <Text style={styles.doctorSpecialty}>
                                     {especialidade}
@@ -396,7 +396,7 @@ export default function CadastrarDisponibilidade({ navigation, route }) {
                     </View>
 
                     <View style={styles.selectionHint}>
-                        <Info size={15} color="#64748B" />
+                        <Info size={15} color="#6B7D73" />
 
                         <Text style={styles.selectionHintText}>
                             Você pode selecionar mais de um dia. Cada dia
@@ -430,14 +430,14 @@ export default function CadastrarDisponibilidade({ navigation, route }) {
                             </Text>
 
                             <View style={styles.timeInputContainer}>
-                                <Clock3 size={18} color="#2563EB" />
+                                <Clock3 size={18} color="#2B5443" />
 
                                 <TextInput
                                     style={styles.timeInput}
                                     value={horaInicio}
                                     onChangeText={alterarHoraInicio}
                                     placeholder="08:00"
-                                    placeholderTextColor="#94A3B8"
+                                    placeholderTextColor="#93A399"
                                     keyboardType="number-pad"
                                     maxLength={5}
                                     selectTextOnFocus
@@ -453,14 +453,14 @@ export default function CadastrarDisponibilidade({ navigation, route }) {
                             </Text>
 
                             <View style={styles.timeInputContainer}>
-                                <Clock3 size={18} color="#2563EB" />
+                                <Clock3 size={18} color="#2B5443" />
 
                                 <TextInput
                                     style={styles.timeInput}
                                     value={horaFim}
                                     onChangeText={alterarHoraFim}
                                     placeholder="12:00"
-                                    placeholderTextColor="#94A3B8"
+                                    placeholderTextColor="#93A399"
                                     keyboardType="number-pad"
                                     maxLength={5}
                                     selectTextOnFocus
@@ -496,7 +496,7 @@ export default function CadastrarDisponibilidade({ navigation, route }) {
                 <View style={styles.sectionCard}>
                     <View style={styles.optionHeader}>
                         <View style={styles.optionIcon}>
-                            <Timer size={19} color="#2563EB" />
+                            <Timer size={19} color="#2B5443" />
                         </View>
 
                         <View style={styles.optionHeaderText}>
@@ -544,7 +544,7 @@ export default function CadastrarDisponibilidade({ navigation, route }) {
 
                     <View style={styles.optionHeader}>
                         <View style={styles.optionIcon}>
-                            <Clock3 size={19} color="#2563EB" />
+                            <Clock3 size={19} color="#2B5443" />
                         </View>
 
                         <View style={styles.optionHeaderText}>
@@ -597,7 +597,7 @@ export default function CadastrarDisponibilidade({ navigation, route }) {
                         <View style={styles.summaryIcon}>
                             <CalendarDays
                                 size={21}
-                                color="#2563EB"
+                                color="#2B5443"
                             />
                         </View>
 
@@ -660,7 +660,7 @@ export default function CadastrarDisponibilidade({ navigation, route }) {
                 {/* Mensagem de erro */}
                 {mensagemErro ? (
                     <View style={styles.errorBox} accessibilityRole="alert">
-                        <Info size={16} color="#B91C1C" />
+                        <Info size={16} color="#B54A4A" />
 
                         <Text style={styles.errorText}>
                             {mensagemErro}
@@ -701,7 +701,7 @@ export default function CadastrarDisponibilidade({ navigation, route }) {
                 </TouchableOpacity>
 
                 <View style={styles.footerNote}>
-                    <Info size={15} color="#64748B" />
+                    <Info size={15} color="#6B7D73" />
 
                     <Text style={styles.footerNoteText}>
                         Um mesmo dia pode ter mais de um período, desde que

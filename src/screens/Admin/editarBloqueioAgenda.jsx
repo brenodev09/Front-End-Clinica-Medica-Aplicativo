@@ -43,16 +43,16 @@ const estilosLocais = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 8,
-    backgroundColor: "#FEF2F2",
+    backgroundColor: "#FCE8E8",
     borderWidth: 1,
-    borderColor: "#FECACA",
+    borderColor: "#F0C4C4",
     borderRadius: 12,
     padding: 12,
     marginBottom: 12,
   },
   erroTexto: {
     flex: 1,
-    color: "#B91C1C",
+    color: "#B54A4A",
     fontSize: 13,
     lineHeight: 18,
   },
@@ -68,7 +68,7 @@ const estiloInputWeb = {
   padding: 0,
   fontSize: 15,
   fontFamily: "inherit",
-  color: "#0F172A",
+  color: "#1D3329",
 };
 
 const dois = (n) => String(n).padStart(2, "0");
@@ -329,7 +329,7 @@ export default function EditarBloqueio({ navigation, route }) {
       <View style={styles.container}>
         <ScrollView contentContainerStyle={styles.conteudo}>
           <View style={estilosLocais.erroCaixa}>
-            <AlertCircle size={16} color="#B91C1C" />
+            <AlertCircle size={16} color="#B54A4A" />
             <Text style={estilosLocais.erroTexto}>
               Bloqueio não identificado. Volte à lista e selecione um bloqueio.
             </Text>
@@ -348,7 +348,7 @@ export default function EditarBloqueio({ navigation, route }) {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+      <StatusBar barStyle="dark-content" backgroundColor="#EFF0EE" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -360,7 +360,7 @@ export default function EditarBloqueio({ navigation, route }) {
             style={styles.botaoVoltar}
             onPress={() => navigation.goBack()}
           >
-            <ArrowLeft size={22} color="#334155" />
+            <ArrowLeft size={22} color="#2F4439" />
           </TouchableOpacity>
 
           <View style={styles.cabecalhoTexto}>
@@ -374,7 +374,7 @@ export default function EditarBloqueio({ navigation, route }) {
         {/* Identificação */}
         <View style={styles.identificacao}>
           <View style={styles.identificacaoIcone}>
-            <Stethoscope size={21} color="#2563EB" />
+            <Stethoscope size={21} color="#2B5443" />
           </View>
 
           <View style={styles.identificacaoTexto}>
@@ -413,7 +413,7 @@ export default function EditarBloqueio({ navigation, route }) {
         <View style={styles.secao}>
           <View style={styles.secaoCabecalho}>
             <View style={styles.iconeSecao}>
-              <FileText size={19} color="#2563EB" />
+              <FileText size={19} color="#2B5443" />
             </View>
             <View>
               <Text style={styles.tituloSecao}>Motivo do bloqueio</Text>
@@ -430,7 +430,7 @@ export default function EditarBloqueio({ navigation, route }) {
             value={motivo}
             onChangeText={setMotivo}
             placeholder="Ex: Compromisso pessoal"
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor="#93A399"
             multiline
             maxLength={255}
             textAlignVertical="top"
@@ -468,7 +468,7 @@ export default function EditarBloqueio({ navigation, route }) {
         <View style={styles.secao}>
           <View style={styles.secaoCabecalho}>
             <View style={styles.iconeSecao}>
-              <CalendarDays size={19} color="#2563EB" />
+              <CalendarDays size={19} color="#2B5443" />
             </View>
             <View>
               <Text style={styles.tituloSecao}>Período do bloqueio</Text>
@@ -482,7 +482,7 @@ export default function EditarBloqueio({ navigation, route }) {
 
           {ehWeb ? (
             <View style={styles.campoData}>
-              <CalendarDays size={19} color="#64748B" />
+              <CalendarDays size={19} color="#6B7D73" />
               <InputWeb
                 tipo="date"
                 valor={dataInicio}
@@ -495,7 +495,7 @@ export default function EditarBloqueio({ navigation, route }) {
               style={styles.campoData}
               onPress={() => setSeletor("dataInicio")}
             >
-              <CalendarDays size={19} color="#64748B" />
+              <CalendarDays size={19} color="#6B7D73" />
               <Text style={styles.valorCampo}>{formatarData(dataInicio)}</Text>
               <Text style={styles.editarCampo}>Alterar</Text>
             </TouchableOpacity>
@@ -505,7 +505,7 @@ export default function EditarBloqueio({ navigation, route }) {
 
           {ehWeb ? (
             <View style={styles.campoData}>
-              <CalendarDays size={19} color="#64748B" />
+              <CalendarDays size={19} color="#6B7D73" />
               <InputWeb
                 tipo="date"
                 valor={dataFim}
@@ -518,7 +518,7 @@ export default function EditarBloqueio({ navigation, route }) {
               style={styles.campoData}
               onPress={() => setSeletor("dataFim")}
             >
-              <CalendarDays size={19} color="#64748B" />
+              <CalendarDays size={19} color="#6B7D73" />
               <Text style={styles.valorCampo}>{formatarData(dataFim)}</Text>
               <Text style={styles.editarCampo}>Alterar</Text>
             </TouchableOpacity>
@@ -538,8 +538,8 @@ export default function EditarBloqueio({ navigation, route }) {
             <Switch
               value={diaInteiro}
               onValueChange={setDiaInteiro}
-              trackColor={{ false: "#CBD5E1", true: "#93C5FD" }}
-              thumbColor={diaInteiro ? "#2563EB" : "#F8FAFC"}
+              trackColor={{ false: "#C9D4CC", true: "#BFDCCB" }}
+              thumbColor={diaInteiro ? "#2B5443" : "#EFF0EE"}
             />
           </View>
 
@@ -550,7 +550,7 @@ export default function EditarBloqueio({ navigation, route }) {
 
                 {ehWeb ? (
                   <View style={styles.campoHorario}>
-                    <Clock3 size={18} color="#64748B" />
+                    <Clock3 size={18} color="#6B7D73" />
                     <InputWeb
                       tipo="time"
                       valor={horaInicio}
@@ -562,7 +562,7 @@ export default function EditarBloqueio({ navigation, route }) {
                     style={styles.campoHorario}
                     onPress={() => setSeletor("horaInicio")}
                   >
-                    <Clock3 size={18} color="#64748B" />
+                    <Clock3 size={18} color="#6B7D73" />
                     <Text style={styles.valorCampo}>
                       {formatarHora(horaInicio)}
                     </Text>
@@ -575,7 +575,7 @@ export default function EditarBloqueio({ navigation, route }) {
 
                 {ehWeb ? (
                   <View style={styles.campoHorario}>
-                    <Clock3 size={18} color="#64748B" />
+                    <Clock3 size={18} color="#6B7D73" />
                     <InputWeb
                       tipo="time"
                       valor={horaFim}
@@ -587,7 +587,7 @@ export default function EditarBloqueio({ navigation, route }) {
                     style={styles.campoHorario}
                     onPress={() => setSeletor("horaFim")}
                   >
-                    <Clock3 size={18} color="#64748B" />
+                    <Clock3 size={18} color="#6B7D73" />
                     <Text style={styles.valorCampo}>
                       {formatarHora(horaFim)}
                     </Text>
@@ -602,7 +602,7 @@ export default function EditarBloqueio({ navigation, route }) {
         <View style={styles.resumo}>
           <View style={styles.resumoCabecalho}>
             <View style={styles.iconeResumo}>
-              <CalendarDays size={18} color="#2563EB" />
+              <CalendarDays size={18} color="#2B5443" />
             </View>
             <Text style={styles.tituloResumo}>Resumo do bloqueio</Text>
           </View>
@@ -630,7 +630,7 @@ export default function EditarBloqueio({ navigation, route }) {
 
           {alteracoes && (
             <View style={styles.avisoAlteracao}>
-              <AlertCircle size={16} color="#B45309" />
+              <AlertCircle size={16} color="#B8802F" />
               <Text style={styles.avisoTexto}>
                 Existem alterações não salvas
               </Text>
@@ -641,7 +641,7 @@ export default function EditarBloqueio({ navigation, route }) {
         {/* Erro */}
         {erro ? (
           <View style={estilosLocais.erroCaixa} accessibilityRole="alert">
-            <AlertCircle size={16} color="#B91C1C" />
+            <AlertCircle size={16} color="#B54A4A" />
             <Text style={estilosLocais.erroTexto}>{erro}</Text>
           </View>
         ) : null}

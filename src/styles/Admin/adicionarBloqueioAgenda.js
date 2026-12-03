@@ -5,7 +5,7 @@ const styles = StyleSheet.create({
 
     container: {
         flex: 1,
-        backgroundColor: "#F8FAFC"
+        backgroundColor: "#EFF0EE"
     },
 
     conteudo: {
@@ -27,7 +27,7 @@ const styles = StyleSheet.create({
         borderRadius: 14,
         backgroundColor: "#FFFFFF",
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: "#DCE2DD",
         alignItems: "center",
         justifyContent: "center",
         marginRight: 13
@@ -40,12 +40,12 @@ const styles = StyleSheet.create({
     titulo: {
         fontSize: 22,
         fontWeight: "800",
-        color: "#0F172A"
+        color: "#1D3329"
     },
 
     subtitulo: {
         fontSize: 13,
-        color: "#64748B",
+        color: "#6B7D73",
         marginTop: 4
     },
 
@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
         backgroundColor: "#FFFFFF",
         borderRadius: 18,
         borderWidth: 1,
-        borderColor: "#E8EEF5",
+        borderColor: "#E8ECE8",
         padding: 17,
         marginBottom: 16
     },
@@ -68,31 +68,31 @@ const styles = StyleSheet.create({
     textoTituloSecao: {
         fontSize: 16,
         fontWeight: "700",
-        color: "#1E293B",
+        color: "#1D3329",
         marginLeft: 9
     },
 
     label: {
         fontSize: 13,
         fontWeight: "600",
-        color: "#475569",
+        color: "#4F6158",
         marginBottom: 8
     },
 
     input: {
         height: 50,
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: "#DCE2DD",
         borderRadius: 11,
         paddingHorizontal: 13,
         fontSize: 14,
-        color: "#1E293B",
+        color: "#1D3329",
         backgroundColor: "#FFFFFF"
     },
 
     textoSugestoes: {
         fontSize: 12,
-        color: "#64748B",
+        color: "#6B7D73",
         marginTop: 17,
         marginBottom: 10
     },
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
 
     sugestao: {
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: "#DCE2DD",
         borderRadius: 20,
         paddingHorizontal: 12,
         paddingVertical: 8,
@@ -113,18 +113,18 @@ const styles = StyleSheet.create({
     },
 
     sugestaoSelecionada: {
-        backgroundColor: "#EFF6FF",
-        borderColor: "#2563EB"
+        backgroundColor: "#EEF4F0",
+        borderColor: "#2B5443"
     },
 
     textoSugestao: {
         fontSize: 12,
-        color: "#64748B",
+        color: "#6B7D73",
         fontWeight: "500"
     },
 
     textoSugestaoSelecionada: {
-        color: "#2563EB",
+        color: "#2B5443",
         fontWeight: "700"
     },
 
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     seletor: {
         minHeight: 51,
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: "#DCE2DD",
         borderRadius: 11,
         paddingHorizontal: 10,
         flexDirection: "row",
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
         flex: 1,
         fontSize: 13,
         fontWeight: "600",
-        color: "#1E293B"
+        color: "#1D3329"
     },
 
     // DIA INTEIRO
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
         marginTop: 22,
         paddingTop: 17,
         borderTopWidth: 1,
-        borderTopColor: "#F1F5F9",
+        borderTopColor: "#EFF0EE",
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between"
@@ -176,22 +176,22 @@ const styles = StyleSheet.create({
     textoDiaInteiro: {
         fontSize: 14,
         fontWeight: "700",
-        color: "#1E293B"
+        color: "#1D3329"
     },
 
     descricaoDiaInteiro: {
         fontSize: 12,
-        color: "#64748B",
+        color: "#6B7D73",
         marginTop: 4
     },
 
     // RESUMO
     resumo: {
-        backgroundColor: "#EFF6FF",
+        backgroundColor: "#EEF4F0",
         borderRadius: 17,
         padding: 17,
         borderWidth: 1,
-        borderColor: "#DBEAFE",
+        borderColor: "#E3EEE6",
         marginBottom: 22
     },
 
@@ -201,19 +201,19 @@ const styles = StyleSheet.create({
         alignItems: "flex-start",
         paddingVertical: 9,
         borderBottomWidth: 1,
-        borderBottomColor: "#DBEAFE",
+        borderBottomColor: "#E3EEE6",
         gap: 12
     },
 
     labelResumo: {
         fontSize: 13,
-        color: "#64748B"
+        color: "#6B7D73"
     },
 
     valorResumo: {
         flex: 1,
         fontSize: 13,
-        color: "#1E293B",
+        color: "#1D3329",
         fontWeight: "700",
         textAlign: "right"
     },
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
 
     botaoCadastrar: {
         height: 54,
-        backgroundColor: "#2563EB",
+        backgroundColor: "#2B5443",
         borderRadius: 13,
         alignItems: "center",
         justifyContent: "center",
@@ -236,14 +236,14 @@ const styles = StyleSheet.create({
     textoBotaoCadastrar: {
         fontSize: 15,
         fontWeight: "700",
-        color: "#FFFFFF"
+        color: '#FBE3B8'
     },
 
     botaoCancelar: {
         height: 51,
         backgroundColor: "#FFFFFF",
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: "#DCE2DD",
         borderRadius: 13,
         alignItems: "center",
         justifyContent: "center"
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     textoBotaoCancelar: {
         fontSize: 14,
         fontWeight: "700",
-        color: "#475569"
+        color: "#4F6158"
     }
 
 });

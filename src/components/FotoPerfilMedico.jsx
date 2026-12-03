@@ -11,7 +11,7 @@ function Avatar({ uri }) {
 
   return (
     <View style={styles.avatar}>
-      <Ionicons name="person-outline" size={38} color="#2563EB" />
+      <Ionicons name="person-outline" size={38} color="#2B5443" />
       {uri && !indisponivel && (
         <Image
           source={{ uri }}
@@ -119,8 +119,8 @@ const styles = StyleSheet.create({
     height: 100,
     borderRadius: 50,
     borderWidth: 1,
-    borderColor: '#D7E5FF',
-    backgroundColor: '#EAF2FF',
+    borderColor: '#E3EEE6',
+    backgroundColor: '#E3EEE6',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -133,12 +133,12 @@ const styles = StyleSheet.create({
     height: 34,
     borderRadius: 17,
     borderWidth: 2,
-    borderColor: '#F8FAFC',
-    backgroundColor: '#2563EB',
+    borderColor: '#EFF0EE',
+    backgroundColor: '#2B5443',
     alignItems: 'center',
     justifyContent: 'center',
   },
   desabilitado: { opacity: 0.6 },
-  legenda: { color: '#475569', fontSize: 13, fontWeight: '600' },
-  erro: { color: '#B91C1C', fontSize: 13, textAlign: 'center' },
+  legenda: { color: '#4F6158', fontSize: 13, fontWeight: '600' },
+  erro: { color: '#B54A4A', fontSize: 13, textAlign: 'center' },
 });

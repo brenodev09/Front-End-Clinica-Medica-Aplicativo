@@ -543,7 +543,7 @@ export default function GerenciarAgendaMedico({
     return (
         <View style={styles.container}>
             <StatusBar
-                backgroundColor="#F8FAFC"
+                backgroundColor="#EFF0EE"
                 barStyle="dark-content"
             />
 
@@ -560,7 +560,7 @@ export default function GerenciarAgendaMedico({
                         accessibilityRole="button"
                         accessibilityLabel="Voltar"
                     >
-                        <ArrowLeft size={22} color="#1E293B" />
+                        <ArrowLeft size={22} color="#1D3329" />
                     </TouchableOpacity>
 
                     <View style={styles.headerText}>
@@ -587,7 +587,7 @@ export default function GerenciarAgendaMedico({
                             <View style={styles.specialtyRow}>
                                 <Stethoscope
                                     size={14}
-                                    color="#64748B"
+                                    color="#6B7D73"
                                 />
 
                                 <Text style={styles.doctorSpecialty}>
@@ -602,7 +602,7 @@ export default function GerenciarAgendaMedico({
                     </View>
 
                     <View style={styles.doctorBadge}>
-                        <CircleCheck size={15} color="#15803D" />
+                        <CircleCheck size={15} color="#2B5443" />
 
                         <Text style={styles.doctorBadgeText}>
                             Médico
@@ -612,7 +612,7 @@ export default function GerenciarAgendaMedico({
 
                 {!medicoIdentificado ? (
                     <View style={styles.errorBox} accessibilityRole="alert">
-                        <Info size={16} color="#B91C1C" />
+                        <Info size={16} color="#B54A4A" />
 
                         <Text style={styles.errorText}>
                             Médico não identificado. Volte à lista e selecione
@@ -625,10 +625,10 @@ export default function GerenciarAgendaMedico({
                         {!(abaBloqueios ? carregandoBloqueios : carregando) ? (
                             <View style={styles.statsContainer}>
                                 <View style={styles.statCard}>
-                                    <View style={styles.statIconBlue}>
+                                    <View style={styles.statIconBrand}>
                                         <CalendarDays
                                             size={19}
-                                            color="#2563EB"
+                                            color="#2B5443"
                                         />
                                     </View>
 
@@ -645,7 +645,7 @@ export default function GerenciarAgendaMedico({
                                     <View style={styles.statIconGreen}>
                                         <CircleCheck
                                             size={19}
-                                            color="#16A34A"
+                                            color="#2F6B50"
                                         />
                                     </View>
 
@@ -662,7 +662,7 @@ export default function GerenciarAgendaMedico({
                                     <View style={styles.statIconGray}>
                                         <Clock3
                                             size={19}
-                                            color="#64748B"
+                                            color="#6B7D73"
                                         />
                                     </View>
 
@@ -697,7 +697,7 @@ export default function GerenciarAgendaMedico({
                                     >
                                         <Icone
                                             size={16}
-                                            color={selecionada ? "#2563EB" : "#64748B"}
+                                            color={selecionada ? "#2B5443" : "#6B7D73"}
                                         />
 
                                         <Text
@@ -776,7 +776,7 @@ export default function GerenciarAgendaMedico({
                                         style={styles.errorBox}
                                         accessibilityRole="alert"
                                     >
-                                        <Info size={16} color="#B91C1C" />
+                                        <Info size={16} color="#B54A4A" />
 
                                         <Text style={styles.errorText}>
                                             {erroAcao}
@@ -789,7 +789,7 @@ export default function GerenciarAgendaMedico({
                                         style={styles.errorBox}
                                         accessibilityRole="alert"
                                     >
-                                        <Info size={16} color="#B91C1C" />
+                                        <Info size={16} color="#B54A4A" />
 
                                         <View style={styles.errorContent}>
                                             <Text style={styles.errorTextBlock}>
@@ -813,7 +813,7 @@ export default function GerenciarAgendaMedico({
                                     <View style={styles.loadingBox}>
                                         <ActivityIndicator
                                             size="large"
-                                            color="#2563EB"
+                                            color="#2B5443"
                                         />
 
                                         <Text style={styles.loadingText}>
@@ -904,7 +904,7 @@ export default function GerenciarAgendaMedico({
                                                     >
                                                         <MoreVertical
                                                             size={21}
-                                                            color="#64748B"
+                                                            color="#6B7D73"
                                                         />
                                                     </TouchableOpacity>
                                                 </View>
@@ -915,7 +915,7 @@ export default function GerenciarAgendaMedico({
                                                     <View style={styles.timeIcon}>
                                                         <Clock3
                                                             size={17}
-                                                            color="#2563EB"
+                                                            color="#2B5443"
                                                         />
                                                     </View>
 
@@ -940,7 +940,7 @@ export default function GerenciarAgendaMedico({
                                                     <View style={styles.detailItem}>
                                                         <Timer
                                                             size={16}
-                                                            color="#64748B"
+                                                            color="#6B7D73"
                                                         />
 
                                                         <Text style={styles.detailText}>
@@ -955,7 +955,7 @@ export default function GerenciarAgendaMedico({
                                                     <View style={styles.detailItem}>
                                                         <Clock3
                                                             size={16}
-                                                            color="#64748B"
+                                                            color="#6B7D73"
                                                         />
 
                                                         <Text style={styles.detailText}>
@@ -976,7 +976,7 @@ export default function GerenciarAgendaMedico({
                                                     >
                                                         <Pencil
                                                             size={16}
-                                                            color="#2563EB"
+                                                            color="#2B5443"
                                                         />
 
                                                         <Text
@@ -1007,7 +1007,7 @@ export default function GerenciarAgendaMedico({
                                                         {processando ? (
                                                             <ActivityIndicator
                                                                 size="small"
-                                                                color="#64748B"
+                                                                color="#6B7D73"
                                                             />
                                                         ) : (
                                                             <Text
@@ -1032,7 +1032,7 @@ export default function GerenciarAgendaMedico({
                                     <View style={styles.emptyState}>
                                         <CalendarDays
                                             size={35}
-                                            color="#94A3B8"
+                                            color="#93A399"
                                         />
 
                                         <Text style={styles.emptyTitle}>
@@ -1050,7 +1050,7 @@ export default function GerenciarAgendaMedico({
                                 <View style={styles.footerNote}>
                                     <CalendarClock
                                         size={16}
-                                        color="#64748B"
+                                        color="#6B7D73"
                                     />
 
                                     <Text style={styles.footerNoteText}>
@@ -1115,7 +1115,7 @@ export default function GerenciarAgendaMedico({
                                         style={styles.errorBox}
                                         accessibilityRole="alert"
                                     >
-                                        <Info size={16} color="#B91C1C" />
+                                        <Info size={16} color="#B54A4A" />
 
                                         <Text style={styles.errorText}>
                                             {erroAcaoBloqueio}
@@ -1128,7 +1128,7 @@ export default function GerenciarAgendaMedico({
                                         style={styles.errorBox}
                                         accessibilityRole="alert"
                                     >
-                                        <Info size={16} color="#B91C1C" />
+                                        <Info size={16} color="#B54A4A" />
 
                                         <View style={styles.errorContent}>
                                             <Text style={styles.errorTextBlock}>
@@ -1152,7 +1152,7 @@ export default function GerenciarAgendaMedico({
                                     <View style={styles.loadingBox}>
                                         <ActivityIndicator
                                             size="large"
-                                            color="#2563EB"
+                                            color="#2B5443"
                                         />
 
                                         <Text style={styles.loadingText}>
@@ -1242,7 +1242,7 @@ export default function GerenciarAgendaMedico({
                                                         activeOpacity={0.7}
                                                         accessibilityLabel="Editar bloqueio"
                                                     >
-                                                        <MoreVertical size={21} color="#64748B" />
+                                                        <MoreVertical size={21} color="#6B7D73" />
                                                     </TouchableOpacity>
                                                 </View>
 
@@ -1250,7 +1250,7 @@ export default function GerenciarAgendaMedico({
 
                                                 <View style={styles.timeRow}>
                                                     <View style={styles.timeIcon}>
-                                                        <Clock3 size={17} color="#2563EB" />
+                                                        <Clock3 size={17} color="#2B5443" />
                                                     </View>
 
                                                     <View style={styles.timeInfo}>
@@ -1266,7 +1266,7 @@ export default function GerenciarAgendaMedico({
 
                                                 <View style={styles.detailsRow}>
                                                     <View style={styles.detailItem}>
-                                                        <CalendarDays size={16} color="#64748B" />
+                                                        <CalendarDays size={16} color="#6B7D73" />
 
                                                         <Text style={styles.detailText}>
                                                             {formatarDataComDia(item.data)}
@@ -1280,7 +1280,7 @@ export default function GerenciarAgendaMedico({
                                                         onPress={() => editarBloqueio(item)}
                                                         activeOpacity={0.7}
                                                     >
-                                                        <Pencil size={16} color="#2563EB" />
+                                                        <Pencil size={16} color="#2B5443" />
 
                                                         <Text style={styles.editButtonText}>Editar</Text>
                                                     </TouchableOpacity>
@@ -1303,7 +1303,7 @@ export default function GerenciarAgendaMedico({
                                                         {processando ? (
                                                             <ActivityIndicator
                                                                 size="small"
-                                                                color="#64748B"
+                                                                color="#6B7D73"
                                                             />
                                                         ) : (
                                                             <Text
@@ -1324,7 +1324,7 @@ export default function GerenciarAgendaMedico({
                                     })
                                 ) : !erroBloqueios ? (
                                     <View style={styles.emptyState}>
-                                        <CalendarOff size={35} color="#94A3B8" />
+                                        <CalendarOff size={35} color="#93A399" />
 
                                         <Text style={styles.emptyTitle}>Nenhum bloqueio encontrado</Text>
 
@@ -1337,7 +1337,7 @@ export default function GerenciarAgendaMedico({
                                 ) : null}
 
                                 <View style={styles.footerNote}>
-                                    <CalendarOff size={16} color="#64748B" />
+                                    <CalendarOff size={16} color="#6B7D73" />
 
                                     <Text style={styles.footerNoteText}>
                                         Os bloqueios impedem agendamentos em datas e horários específicos,
@@ -1367,8 +1367,8 @@ export default function GerenciarAgendaMedico({
                                 size={27}
                                 color={
                                     acaoPendente.ativar
-                                        ? "#16A34A"
-                                        : "#DC2626"
+                                        ? "#2F6B50"
+                                        : "#B54A4A"
                                 }
                             />
                         </View>
@@ -1435,7 +1435,7 @@ export default function GerenciarAgendaMedico({
                         <View style={styles.confirmHandle} />
 
                         <View style={styles.confirmIcon}>
-                            <CalendarOff size={27} color="#DC2626" />
+                            <CalendarOff size={27} color="#B54A4A" />
                         </View>
 
                         <Text style={styles.confirmTitle}>Desativar bloqueio?</Text>

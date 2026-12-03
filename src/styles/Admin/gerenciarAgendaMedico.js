@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#F8FAFC",
+        backgroundColor: "#EFF0EE",
     },
 
     scrollContent: {
@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
         borderRadius: 13,
         backgroundColor: "#FFFFFF",
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: "#DCE2DD",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -38,13 +38,13 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 23,
         fontWeight: "800",
-        color: "#0F172A",
+        color: "#1D3329",
         letterSpacing: -0.5,
     },
 
     subtitle: {
         fontSize: 13,
-        color: "#64748B",
+        color: "#6B7D73",
         marginTop: 4,
         lineHeight: 19,
     },
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         borderWidth: 1,
-        borderColor: "#E8EDF4",
+        borderColor: "#DCE2DD",
         marginBottom: 20,
     },
 
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
         width: 54,
         height: 54,
         borderRadius: 17,
-        backgroundColor: "#EFF6FF",
+        backgroundColor: "#EEF4F0",
         alignItems: "center",
         justifyContent: "center",
         marginRight: 12,
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     doctorName: {
         fontSize: 16,
         fontWeight: "700",
-        color: "#0F172A",
+        color: "#1D3329",
         marginBottom: 5,
     },
 
@@ -91,19 +91,19 @@ const styles = StyleSheet.create({
 
     doctorSpecialty: {
         fontSize: 13,
-        color: "#64748B",
+        color: "#6B7D73",
     },
 
     crm: {
         fontSize: 12,
-        color: "#94A3B8",
+        color: "#93A399",
     },
 
     doctorBadge: {
         flexDirection: "row",
         alignItems: "center",
         gap: 4,
-        backgroundColor: "#F0FDF4",
+        backgroundColor: "#E3EEE6",
         paddingHorizontal: 8,
         paddingVertical: 6,
         borderRadius: 9,
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     doctorBadgeText: {
         fontSize: 10,
         fontWeight: "700",
-        color: "#15803D",
+        color: "#2B5443",
     },
 
     // Indicadores
@@ -129,16 +129,16 @@ const styles = StyleSheet.create({
         backgroundColor: "#FFFFFF",
         borderRadius: 16,
         borderWidth: 1,
-        borderColor: "#E8EDF4",
+        borderColor: "#DCE2DD",
         paddingVertical: 14,
         paddingHorizontal: 10,
     },
 
-    statIconBlue: {
+    statIconBrand: {
         width: 34,
         height: 34,
         borderRadius: 11,
-        backgroundColor: "#EFF6FF",
+        backgroundColor: "#EEF4F0",
         alignItems: "center",
         justifyContent: "center",
         marginBottom: 10,
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
         width: 34,
         height: 34,
         borderRadius: 11,
-        backgroundColor: "#F0FDF4",
+        backgroundColor: "#E3EEE6",
         alignItems: "center",
         justifyContent: "center",
         marginBottom: 10,
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
         width: 34,
         height: 34,
         borderRadius: 11,
-        backgroundColor: "#F1F5F9",
+        backgroundColor: "#EFF0EE",
         alignItems: "center",
         justifyContent: "center",
         marginBottom: 10,
@@ -167,13 +167,13 @@ const styles = StyleSheet.create({
     statNumber: {
         fontSize: 23,
         fontWeight: "800",
-        color: "#0F172A",
+        color: "#1D3329",
         marginBottom: 3,
     },
 
     statLabel: {
         fontSize: 11,
-        color: "#64748B",
+        color: "#6B7D73",
         fontWeight: "500",
     },
 
@@ -193,12 +193,12 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 19,
         fontWeight: "800",
-        color: "#0F172A",
+        color: "#1D3329",
     },
 
     sectionDescription: {
         fontSize: 12,
-        color: "#64748B",
+        color: "#6B7D73",
         marginTop: 5,
         lineHeight: 18,
     },
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         gap: 5,
-        backgroundColor: "#2563EB",
+        backgroundColor: "#2B5443",
         paddingHorizontal: 12,
         height: 42,
         borderRadius: 12,
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     addButtonText: {
         fontSize: 12,
         fontWeight: "700",
-        color: "#FFFFFF",
+        color: '#FBE3B8',
     },
 
     // Filtros
@@ -232,18 +232,18 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         borderRadius: 22,
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: "#DCE2DD",
         backgroundColor: "#FFFFFF",
     },
 
     filterButtonActive: {
-        backgroundColor: "#2563EB",
-        borderColor: "#2563EB",
+        backgroundColor: "#2B5443",
+        borderColor: "#2B5443",
     },
 
     filterText: {
         fontSize: 12,
-        color: "#64748B",
+        color: "#6B7D73",
         fontWeight: "600",
     },
 
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
         borderRadius: 17,
         padding: 16,
         borderWidth: 1,
-        borderColor: "#E8EDF4",
+        borderColor: "#DCE2DD",
         marginBottom: 14,
     },
 
@@ -278,23 +278,23 @@ const styles = StyleSheet.create({
         width: 47,
         height: 47,
         borderRadius: 14,
-        backgroundColor: "#EFF6FF",
+        backgroundColor: "#EEF4F0",
         alignItems: "center",
         justifyContent: "center",
     },
 
     dayBadgeInactive: {
-        backgroundColor: "#F1F5F9",
+        backgroundColor: "#EFF0EE",
     },
 
     dayBadgeText: {
         fontSize: 12,
         fontWeight: "800",
-        color: "#2563EB",
+        color: "#2B5443",
     },
 
     dayBadgeTextInactive: {
-        color: "#94A3B8",
+        color: "#93A399",
     },
 
     dayInfo: {
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     dayName: {
         fontSize: 15,
         fontWeight: "700",
-        color: "#0F172A",
+        color: "#1D3329",
     },
 
     statusBadge: {
@@ -319,11 +319,11 @@ const styles = StyleSheet.create({
     },
 
     statusActive: {
-        backgroundColor: "#F0FDF4",
+        backgroundColor: "#E3EEE6",
     },
 
     statusInactive: {
-        backgroundColor: "#F1F5F9",
+        backgroundColor: "#EFF0EE",
     },
 
     statusDot: {
@@ -333,11 +333,11 @@ const styles = StyleSheet.create({
     },
 
     statusDotActive: {
-        backgroundColor: "#16A34A",
+        backgroundColor: "#2F6B50",
     },
 
     statusDotInactive: {
-        backgroundColor: "#94A3B8",
+        backgroundColor: "#93A399",
     },
 
     statusText: {
@@ -346,11 +346,11 @@ const styles = StyleSheet.create({
     },
 
     statusTextActive: {
-        color: "#15803D",
+        color: "#2B5443",
     },
 
     statusTextInactive: {
-        color: "#64748B",
+        color: "#6B7D73",
     },
 
     moreButton: {
@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
 
     cardDivider: {
         height: 1,
-        backgroundColor: "#EEF2F7",
+        backgroundColor: "#E8ECE8",
         marginVertical: 15,
     },
 
@@ -379,7 +379,7 @@ const styles = StyleSheet.create({
         width: 37,
         height: 37,
         borderRadius: 11,
-        backgroundColor: "#EFF6FF",
+        backgroundColor: "#EEF4F0",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -391,13 +391,13 @@ const styles = StyleSheet.create({
 
     timeLabel: {
         fontSize: 11,
-        color: "#64748B",
+        color: "#6B7D73",
     },
 
     timeValue: {
         fontSize: 17,
         fontWeight: "800",
-        color: "#0F172A",
+        color: "#1D3329",
     },
 
     detailsRow: {
@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
 
     detailText: {
         fontSize: 11,
-        color: "#64748B",
+        color: "#6B7D73",
         fontWeight: "500",
     },
 
@@ -425,7 +425,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         gap: 10,
         borderTopWidth: 1,
-        borderTopColor: "#EEF2F7",
+        borderTopColor: "#E8ECE8",
         paddingTop: 14,
     },
 
@@ -434,8 +434,8 @@ const styles = StyleSheet.create({
         height: 42,
         borderRadius: 11,
         borderWidth: 1,
-        borderColor: "#BFDBFE",
-        backgroundColor: "#F8FBFF",
+        borderColor: "#BFDCCB",
+        backgroundColor: "#F6F7F5",
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
     },
 
     editButtonText: {
-        color: "#2563EB",
+        color: "#2B5443",
         fontSize: 13,
         fontWeight: "700",
     },
@@ -457,11 +457,11 @@ const styles = StyleSheet.create({
     },
 
     deactivateButton: {
-        backgroundColor: "#FEF2F2",
+        backgroundColor: "#FCE8E8",
     },
 
     activateButton: {
-        backgroundColor: "#F0FDF4",
+        backgroundColor: "#E3EEE6",
     },
 
     statusActionText: {
@@ -470,11 +470,11 @@ const styles = StyleSheet.create({
     },
 
     deactivateText: {
-        color: "#DC2626",
+        color: "#B54A4A",
     },
 
     activateText: {
-        color: "#15803D",
+        color: "#2B5443",
     },
 
     // Estado vazio
@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
         backgroundColor: "#FFFFFF",
         borderRadius: 17,
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: "#DCE2DD",
         borderStyle: "dashed",
         alignItems: "center",
         padding: 28,
@@ -492,14 +492,14 @@ const styles = StyleSheet.create({
     emptyTitle: {
         fontSize: 14,
         fontWeight: "700",
-        color: "#334155",
+        color: "#2F4439",
         marginTop: 13,
         textAlign: "center",
     },
 
     emptyDescription: {
         fontSize: 12,
-        color: "#94A3B8",
+        color: "#93A399",
         textAlign: "center",
         marginTop: 6,
         lineHeight: 18,
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         backgroundColor: "#FFFFFF",
         borderWidth: 1,
-        borderColor: "#E8EDF4",
+        borderColor: "#DCE2DD",
         borderRadius: 16,
         padding: 15,
         marginTop: 7,
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
         width: 46,
         height: 46,
         borderRadius: 14,
-        backgroundColor: "#EFF6FF",
+        backgroundColor: "#EEF4F0",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -534,12 +534,12 @@ const styles = StyleSheet.create({
     blockTitle: {
         fontSize: 14,
         fontWeight: "700",
-        color: "#0F172A",
+        color: "#1D3329",
     },
 
     blockDescription: {
         fontSize: 11,
-        color: "#64748B",
+        color: "#6B7D73",
         marginTop: 5,
         lineHeight: 16,
     },
@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
     footerNoteText: {
         flex: 1,
         fontSize: 11,
-        color: "#64748B",
+        color: "#6B7D73",
         lineHeight: 17,
     },
 
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
 
     confirmBackdrop: {
         ...StyleSheet.absoluteFillObject,
-        backgroundColor: "rgba(15, 23, 42, 0.48)",
+        backgroundColor: "rgba(20, 40, 32, 0.48)",
     },
 
     confirmModal: {
@@ -588,7 +588,7 @@ const styles = StyleSheet.create({
         width: 42,
         height: 4,
         borderRadius: 4,
-        backgroundColor: "#DCE3ED",
+        backgroundColor: "#DCE2DD",
         marginBottom: 18,
     },
 
@@ -596,7 +596,7 @@ const styles = StyleSheet.create({
         width: 54,
         height: 54,
         borderRadius: 18,
-        backgroundColor: "#FEF2F2",
+        backgroundColor: "#FCE8E8",
         alignItems: "center",
         justifyContent: "center",
         marginBottom: 15,
@@ -605,7 +605,7 @@ const styles = StyleSheet.create({
     confirmTitle: {
         fontSize: 17,
         fontWeight: "800",
-        color: "#0F172A",
+        color: "#1D3329",
         textAlign: "center",
         marginBottom: 9,
     },
@@ -613,7 +613,7 @@ const styles = StyleSheet.create({
     confirmDescription: {
         fontSize: 13,
         lineHeight: 20,
-        color: "#64748B",
+        color: "#6B7D73",
         textAlign: "center",
         marginBottom: 22,
         paddingHorizontal: 4,
@@ -621,7 +621,7 @@ const styles = StyleSheet.create({
 
     confirmHighlight: {
         fontWeight: "700",
-        color: "#334155",
+        color: "#2F4439",
     },
 
     confirmActions: {
@@ -635,7 +635,7 @@ const styles = StyleSheet.create({
         height: 47,
         borderRadius: 13,
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: "#DCE2DD",
         backgroundColor: "#FFFFFF",
         alignItems: "center",
         justifyContent: "center",
@@ -644,14 +644,14 @@ const styles = StyleSheet.create({
     confirmCancelText: {
         fontSize: 13,
         fontWeight: "700",
-        color: "#475569",
+        color: "#4F6158",
     },
 
     confirmDeleteButton: {
         flex: 1,
         height: 47,
         borderRadius: 13,
-        backgroundColor: "#DC2626",
+        backgroundColor: "#B54A4A",
         alignItems: "center",
         justifyContent: "center",
     },
@@ -659,7 +659,7 @@ const styles = StyleSheet.create({
     confirmDeleteText: {
         fontSize: 13,
         fontWeight: "800",
-        color: "#FFFFFF",
+        color: '#FBE3B8',
     },
 
 
@@ -667,9 +667,9 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "flex-start",
         gap: 8,
-        backgroundColor: "#FEF2F2",
+        backgroundColor: "#FCE8E8",
         borderWidth: 1,
-        borderColor: "#FECACA",
+        borderColor: "#F0C4C4",
         borderRadius: 12,
         padding: 12,
         marginBottom: 14,
@@ -684,19 +684,19 @@ const styles = StyleSheet.create({
         flex: 1,
         fontSize: 12,
         lineHeight: 18,
-        color: "#B91C1C",
+        color: "#B54A4A",
     },
 
     errorTextBlock: {
         fontSize: 12,
         lineHeight: 18,
-        color: "#B91C1C",
+        color: "#B54A4A",
     },
 
     retryText: {
         fontSize: 12,
         fontWeight: "800",
-        color: "#B91C1C",
+        color: "#B54A4A",
         textDecorationLine: "underline",
     },
 
@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
 
     loadingText: {
         fontSize: 13,
-        color: "#64748B",
+        color: "#6B7D73",
     },
 
     processing: {
@@ -717,7 +717,7 @@ const styles = StyleSheet.create({
     },
 
     confirmActivateButton: {
-        backgroundColor: "#16A34A",
+        backgroundColor: "#2F6B50",
     },
 
 
@@ -727,7 +727,7 @@ const styles = StyleSheet.create({
         gap: 4,
         padding: 4,
         borderRadius: 15,
-        backgroundColor: "#F1F5F9",
+        backgroundColor: "#EFF0EE",
         marginBottom: 24,
     },
 
@@ -745,32 +745,32 @@ const styles = StyleSheet.create({
 
     tabButtonActive: {
         backgroundColor: "#FFFFFF",
-        borderColor: "#E2E8F0",
+        borderColor: "#DCE2DD",
     },
 
     tabText: {
         fontSize: 12,
         fontWeight: "600",
-        color: "#64748B",
+        color: "#6B7D73",
     },
 
     tabTextActive: {
         fontWeight: "800",
-        color: "#2563EB",
+        color: "#2B5443",
     },
 
     // Data do bloqueio (dentro do dayBadge)
     blockDayNumber: {
         fontSize: 17,
         fontWeight: "800",
-        color: "#2563EB",
+        color: "#2B5443",
         lineHeight: 20,
     },
 
     blockMonthText: {
         fontSize: 9,
         fontWeight: "800",
-        color: "#2563EB",
+        color: "#2B5443",
         letterSpacing: 0.4,
     },
 

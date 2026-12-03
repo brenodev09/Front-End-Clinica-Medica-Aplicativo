@@ -2,20 +2,20 @@
 import { StyleSheet, Platform } from "react-native";
 
 const C = {
-  blue: "#2563EB",
-  blueDark: "#1D4ED8",
-  blueLight: "#EAF1FF",
-  background: "#F5F7FC",
+  brand: "#2B5443",
+  brandDark: "#2B5443",
+  brandLight: "#E3EEE6",
+  background: "#EFF0EE",
   white: "#FFFFFF",
-  title: "#18243B",
-  text: "#42516B",
-  muted: "#8795AC",
-  border: "#E7EDF5",
+  title: "#1D3329",
+  text: "#4F6158",
+  muted: "#93A399",
+  border: "#DCE2DD",
 };
 
 const shadow = Platform.select({
   ios: {
-    shadowColor: "#203864",
+    shadowColor: "#1F3F32",
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.06,
     shadowRadius: 14,
@@ -24,7 +24,7 @@ const shadow = Platform.select({
     elevation: 3,
   },
   web: {
-    boxShadow: "0px 5px 18px rgba(32, 56, 100, 0.06)",
+    boxShadow: "0px 5px 18px rgba(31, 63, 50, 0.06)",
   },
   default: {},
 });
@@ -54,24 +54,29 @@ export default StyleSheet.create({
   // CABEÇALHO
   // ========================================
 
+  topoVerde: {
+    backgroundColor: C.brand,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+    marginBottom: 14,
+  },
+
   header: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 18,
+    paddingBottom: 16,
     gap: 12,
   },
 
   botaoVoltar: {
     width: 44,
     height: 44,
-    borderRadius: 15,
-    backgroundColor: C.white,
+    borderRadius: 12,
+    backgroundColor: "#E8ECE8",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: C.border,
   },
 
   headerCentro: {
@@ -81,21 +86,21 @@ export default StyleSheet.create({
   headerTitulo: {
     fontSize: 19,
     fontWeight: "800",
-    color: C.title,
+    color: "#E3EEE6",
     letterSpacing: -0.4,
   },
 
   headerSubtitulo: {
     fontSize: 12,
-    color: C.muted,
+    color: "#A8D5BE",
     marginTop: 4,
   },
 
   headerIcone: {
     width: 43,
     height: 43,
-    backgroundColor: C.blueLight,
-    borderRadius: 14,
+    backgroundColor: "#3E8465",
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -106,7 +111,7 @@ export default StyleSheet.create({
 
   etapasContainer: {
     paddingHorizontal: 20,
-    paddingBottom: 17,
+    paddingBottom: 20,
     gap: 10,
   },
 
@@ -119,13 +124,13 @@ export default StyleSheet.create({
   etapasLegenda: {
     fontSize: 10,
     fontWeight: "800",
-    color: C.blue,
+    color: "#FBE3B8",
     letterSpacing: 1.1,
   },
 
   etapasDescricao: {
     fontSize: 11,
-    color: C.muted,
+    color: "#A8D5BE",
   },
 
   etapasBarras: {
@@ -137,14 +142,14 @@ export default StyleSheet.create({
     flex: 1,
     height: 5,
     borderRadius: 10,
-    backgroundColor: C.blue,
+    backgroundColor: "#D4A56A",
   },
 
   etapasBarraInativa: {
     flex: 1,
     height: 5,
     borderRadius: 10,
-    backgroundColor: "#DEE7F4",
+    backgroundColor: "#3E8465",
   },
 
   // ========================================
@@ -153,7 +158,7 @@ export default StyleSheet.create({
 
   cardMedico: {
     height: 180,
-    backgroundColor: C.blue,
+    backgroundColor: C.brand,
     borderRadius: 24,
     overflow: "hidden",
     position: "relative",
@@ -165,7 +170,7 @@ export default StyleSheet.create({
     width: 240,
     height: 240,
     borderRadius: 120,
-    backgroundColor: "#3B76F2",
+    backgroundColor: "rgba(62, 132, 101, 0.35)",
     right: -90,
     top: -65,
   },
@@ -198,7 +203,7 @@ export default StyleSheet.create({
   tagEspecialidadeTexto: {
     fontSize: 10,
     fontWeight: "600",
-    color: C.white,
+    color: '#FBE3B8',
     flexShrink: 1,
   },
 
@@ -207,7 +212,7 @@ export default StyleSheet.create({
     fontWeight: "800",
     letterSpacing: -0.7,
     lineHeight: 27,
-    color: C.white,
+    color: '#FBE3B8',
     marginTop: 14,
   },
 
@@ -219,7 +224,7 @@ export default StyleSheet.create({
   },
 
   crmTexto: {
-    color: "#DCE9FF",
+    color: "#E3EEE6",
     fontSize: 11,
     fontWeight: "500",
   },
@@ -233,7 +238,7 @@ export default StyleSheet.create({
 
   tagAgendamentoTexto: {
     fontSize: 10,
-    color: "#E5EDFF",
+    color: "#E3EEE6",
   },
 
   fotoContainer: {
@@ -254,7 +259,7 @@ export default StyleSheet.create({
   fotoFallback: {
     width: "100%",
     height: "95%",
-    backgroundColor: "#DBEAFE",
+    backgroundColor: "#E3EEE6",
     borderTopLeftRadius: 55,
     alignItems: "center",
     justifyContent: "center",
@@ -283,7 +288,7 @@ export default StyleSheet.create({
   iconeTitulo: {
     width: 35,
     height: 35,
-    backgroundColor: C.blueLight,
+    backgroundColor: C.brandLight,
     borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
@@ -306,7 +311,7 @@ export default StyleSheet.create({
     paddingVertical: 17,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: "#EDF1F7",
+    borderColor: "#E8ECE8",
     ...shadow,
   },
 
@@ -367,8 +372,8 @@ export default StyleSheet.create({
   },
 
   cardDataSelecionada: {
-    backgroundColor: C.blue,
-    borderColor: C.blue,
+    backgroundColor: C.brand,
+    borderColor: C.brand,
   },
 
   diaSemana: {
@@ -392,7 +397,7 @@ export default StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: 3,
-    backgroundColor: "#C6D5EC",
+    backgroundColor: "#C9D4CC",
     marginTop: 7,
   },
 
@@ -409,7 +414,7 @@ export default StyleSheet.create({
     borderRadius: 22,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#EDF1F7",
+    borderColor: "#E8ECE8",
     ...shadow,
   },
 
@@ -442,7 +447,7 @@ export default StyleSheet.create({
   periodoBotaoAtivo: {
     backgroundColor: C.white,
     borderWidth: 1,
-    borderColor: "#DDE8FB",
+    borderColor: "#E3EEE6",
   },
 
   periodoTexto: {
@@ -452,7 +457,7 @@ export default StyleSheet.create({
   },
 
   periodoTextoAtivo: {
-    color: C.blue,
+    color: C.brand,
     fontWeight: "800",
   },
 
@@ -471,8 +476,8 @@ export default StyleSheet.create({
 
   horariosQuantidade: {
     fontSize: 11,
-    color: C.blue,
-    backgroundColor: C.blueLight,
+    color: C.brand,
+    backgroundColor: C.brandLight,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 15,
@@ -492,7 +497,7 @@ export default StyleSheet.create({
     minHeight: 46,
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: "#E2E8F2",
+    borderColor: "#DCE2DD",
     backgroundColor: C.white,
     flexDirection: "row",
     alignItems: "center",
@@ -501,13 +506,13 @@ export default StyleSheet.create({
   },
 
   horarioSelecionado: {
-    backgroundColor: C.blue,
-    borderColor: C.blue,
+    backgroundColor: C.brand,
+    borderColor: C.brand,
   },
 
   horarioOcupado: {
-    backgroundColor: "#F4F5F7",
-    borderColor: "#F0F1F3",
+    backgroundColor: "#EFF0EE",
+    borderColor: "#E8ECE8",
   },
 
   horarioTexto: {
@@ -521,7 +526,7 @@ export default StyleSheet.create({
   },
 
   horarioTextoOcupado: {
-    color: "#BCC5D0",
+    color: "#C9D4CC",
     textDecorationLine: "line-through",
   },
 
@@ -553,21 +558,21 @@ export default StyleSheet.create({
     borderRadius: 4,
     backgroundColor: C.white,
     borderWidth: 1,
-    borderColor: "#B8C6DA",
+    borderColor: "#C9D4CC",
   },
 
   legendaSelecionado: {
     width: 10,
     height: 10,
     borderRadius: 4,
-    backgroundColor: C.blue,
+    backgroundColor: C.brand,
   },
 
   legendaOcupado: {
     width: 10,
     height: 10,
     borderRadius: 4,
-    backgroundColor: "#D7DCE4",
+    backgroundColor: "#DCE2DD",
   },
 
   legendaTexto: {
@@ -580,7 +585,7 @@ export default StyleSheet.create({
   // ========================================
 
   tagOpcional: {
-    backgroundColor: C.blueLight,
+    backgroundColor: C.brandLight,
     paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: 20,
@@ -589,7 +594,7 @@ export default StyleSheet.create({
   tagOpcionalTexto: {
     fontSize: 11,
     fontWeight: "600",
-    color: C.blue,
+    color: C.brand,
   },
 
   motivoContainer: {
@@ -597,7 +602,7 @@ export default StyleSheet.create({
     borderRadius: 22,
     padding: 17,
     borderWidth: 1,
-    borderColor: "#EDF1F7",
+    borderColor: "#E8ECE8",
     gap: 13,
     ...shadow,
   },
@@ -631,7 +636,7 @@ export default StyleSheet.create({
   motivoDica: {
     flex: 1,
     fontSize: 10,
-    color: "#9AA8BC",
+    color: "#A9B6AE",
     lineHeight: 15,
   },
 
@@ -665,7 +670,7 @@ export default StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: C.blueLight,
+    backgroundColor: C.brandLight,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -723,7 +728,7 @@ export default StyleSheet.create({
 
   // Card de destaque
   confirmacaoDestaque: {
-    backgroundColor: C.blueLight,
+    backgroundColor: C.brandLight,
     borderRadius: 23,
     paddingHorizontal: 21,
     paddingVertical: 24,
@@ -734,7 +739,7 @@ export default StyleSheet.create({
 
   confirmacaoDestaqueCirculo: {
     position: "absolute",
-    backgroundColor: "#DAE6FF",
+    backgroundColor: "#E3EEE6",
     width: 150,
     height: 150,
     borderRadius: 75,
@@ -789,12 +794,12 @@ export default StyleSheet.create({
     gap: 6,
     paddingHorizontal: 11,
     paddingVertical: 8,
-    backgroundColor: C.blueLight,
+    backgroundColor: C.brandLight,
     borderRadius: 10,
   },
 
   confirmacaoEditarTexto: {
-    color: C.blue,
+    color: C.brand,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -805,7 +810,7 @@ export default StyleSheet.create({
     backgroundColor: C.white,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: "#EDF1F7",
+    borderColor: "#E8ECE8",
     gap: 17,
     ...shadow,
   },
@@ -820,7 +825,7 @@ export default StyleSheet.create({
   confirmacaoFotoBox: {
     width: 68,
     height: 72,
-    backgroundColor: C.blueLight,
+    backgroundColor: C.brandLight,
     borderRadius: 17,
     overflow: "hidden",
     alignItems: "center",
@@ -852,7 +857,7 @@ export default StyleSheet.create({
   confirmacaoMedicoEspecialidade: {
     fontSize: 12,
     fontWeight: "600",
-    color: C.blue,
+    color: C.brand,
     flexShrink: 1,
   },
 
@@ -882,7 +887,7 @@ export default StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: C.blueLight,
+    backgroundColor: C.brandLight,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -907,7 +912,7 @@ export default StyleSheet.create({
   // Motivo da consulta
   confirmacaoObservacoes: {
     borderWidth: 1,
-    borderColor: "#EDF1F7",
+    borderColor: "#E8ECE8",
     borderRadius: 20,
     backgroundColor: C.white,
     padding: 17,
@@ -925,7 +930,7 @@ export default StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 11,
-    backgroundColor: C.blueLight,
+    backgroundColor: C.brandLight,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -953,7 +958,7 @@ export default StyleSheet.create({
   confirmacaoAviso: {
     flexDirection: "row",
     gap: 11,
-    backgroundColor: "#EEF5FF",
+    backgroundColor: "#EEF4F0",
     borderRadius: 16,
     padding: 14,
     alignItems: "flex-start",
@@ -961,7 +966,7 @@ export default StyleSheet.create({
 
   confirmacaoAvisoTexto: {
     flex: 1,
-    color: "#526884",
+    color: "#6B7D73",
     fontSize: 11,
     lineHeight: 18,
   },
@@ -993,7 +998,7 @@ export default StyleSheet.create({
     height: 39,
     width: 39,
     borderRadius: 12,
-    backgroundColor: C.blueLight,
+    backgroundColor: C.brandLight,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1012,14 +1017,14 @@ export default StyleSheet.create({
     padding: 14,
     borderRadius: 15,
     borderWidth: 1,
-    borderColor: "#BFDBFE",
-    backgroundColor: "#EFF6FF",
+    borderColor: "#BFDCCB",
+    backgroundColor: "#EEF4F0",
   },
 
   confirmacaoMensagemTexto: {
     flex: 1,
     fontSize: 12,
-    color: C.blueDark,
+    color: C.brandDark,
     lineHeight: 18,
   },
 
@@ -1059,21 +1064,21 @@ export default StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: C.blueLight,
+    backgroundColor: C.brandLight,
     borderRadius: 12,
     paddingHorizontal: 11,
     paddingVertical: 8,
   },
 
   footerDataTexto: {
-    color: C.blue,
+    color: C.brand,
     fontSize: 12,
     fontWeight: "700",
   },
 
   botaoContinuar: {
     height: 52,
-    backgroundColor: C.blue,
+    backgroundColor: C.brand,
     borderRadius: 15,
     flexDirection: "row",
     alignItems: "center",
@@ -1082,11 +1087,11 @@ export default StyleSheet.create({
   },
 
   botaoContinuarDesativado: {
-    backgroundColor: "#A9BCE1",
+    backgroundColor: "#C9D4CC",
   },
 
   botaoContinuarTexto: {
-    color: C.white,
+    color: '#FBE3B8',
     fontSize: 15,
     fontWeight: "800",
   },
@@ -1099,7 +1104,7 @@ export default StyleSheet.create({
 
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(15, 23, 42, 0.60)",
+    backgroundColor: "rgba(20, 40, 32, 0.60)",
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 24,
@@ -1122,7 +1127,7 @@ export default StyleSheet.create({
     width: 78,
     height: 78,
     borderRadius: 39,
-    backgroundColor: "#DCFCE7",
+    backgroundColor: "#E3EEE6",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 20,
@@ -1131,7 +1136,7 @@ export default StyleSheet.create({
   modalTitulo: {
     fontSize: 22,
     fontWeight: "800",
-    color: "#18243B",
+    color: "#1D3329",
     textAlign: "center",
     letterSpacing: -0.5,
     marginBottom: 10,
@@ -1139,7 +1144,7 @@ export default StyleSheet.create({
 
   modalDescricao: {
     fontSize: 13,
-    color: "#8795AC",
+    color: "#93A399",
     lineHeight: 21,
     textAlign: "center",
     marginBottom: 22,
@@ -1147,7 +1152,7 @@ export default StyleSheet.create({
 
   modalResumo: {
     width: "100%",
-    backgroundColor: "#F5F7FC",
+    backgroundColor: "#EFF0EE",
     borderRadius: 17,
     padding: 17,
     alignItems: "center",
@@ -1158,21 +1163,21 @@ export default StyleSheet.create({
   modalResumoTexto: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#18243B",
+    color: "#1D3329",
     textAlign: "center",
   },
 
   modalResumoData: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#42516B",
+    color: "#4F6158",
     textAlign: "center",
     textTransform: "capitalize",
   },
 
   modalProtocolo: {
     fontSize: 11,
-    color: "#8795AC",
+    color: "#93A399",
     marginTop: 5,
   },
 
@@ -1180,7 +1185,7 @@ export default StyleSheet.create({
     width: "100%",
     height: 53,
     borderRadius: 15,
-    backgroundColor: "#2563EB",
+    backgroundColor: "#2B5443",
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
@@ -1190,7 +1195,7 @@ export default StyleSheet.create({
   modalBotaoTexto: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: '#FBE3B8',
   },
 
 });

@@ -1,13 +1,13 @@
 import { StyleSheet } from 'react-native';
 
-/* Paleta: fundo #F8FAFC · azul principal #2563EB · superfícies brancas
-   textos em cinza (#0F172A, #475569, #64748B, #94A3B8) · vermelho #DC2626 */
+/* Paleta: fundo #EFF0EE · marca principal #2B5443 · superfícies brancas
+   textos em cinza (#1D3329, #4F6158, #6B7D73, #93A399) · vermelho #B54A4A */
 
 const styles = StyleSheet.create({
     /* ---------- Estrutura ---------- */
     screen: {
         flex: 1,
-        backgroundColor: '#F8FAFC',
+        backgroundColor: '#EFF0EE',
     },
     content: {
         width: '100%',
@@ -16,19 +16,26 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
     },
 
-    /* ---------- Cabeçalho ---------- */
+    /* ---------- Cabeçalho (faixa verde) ---------- */
+    hero: {
+        paddingHorizontal: 20,
+        paddingBottom: 32,
+        backgroundColor: '#2B5443',
+        borderBottomLeftRadius: 36,
+        borderBottomRightRadius: 36,
+    },
     title: {
-        fontSize: 26,
-        fontWeight: '700',
-        color: '#0F172A',
-        letterSpacing: -0.4,
+        fontSize: 17,
+        fontWeight: '600',
+        color: '#FFFFFF',
+        textAlign: 'center',
+        letterSpacing: 0.2,
     },
 
     /* ---------- Identificação ---------- */
     identity: {
         alignItems: 'center',
-        marginTop: 28,
-        marginBottom: 8,
+        marginTop: 24,
     },
     avatar: {
         width: 88,
@@ -36,27 +43,22 @@ const styles = StyleSheet.create({
         borderRadius: 44,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#DBEAFE',
-        borderWidth: 4,
-        borderColor: '#FFFFFF',
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 10,
-        elevation: 3,
+        backgroundColor: '#FBE3B8',
+        borderWidth: 3,
+        borderColor: '#D4A56A',
     },
     avatarImage: {
         width: 88,
         height: 88,
         borderRadius: 44,
-        backgroundColor: '#DBEAFE',
-        borderWidth: 4,
-        borderColor: '#FFFFFF',
+        backgroundColor: '#FBE3B8',
+        borderWidth: 3,
+        borderColor: '#D4A56A',
     },
     avatarText: {
         fontSize: 30,
         fontWeight: '700',
-        color: '#2563EB',
+        color: '#2B5443',
         letterSpacing: 0.5,
     },
     name: {
@@ -64,14 +66,14 @@ const styles = StyleSheet.create({
         maxWidth: '100%',
         fontSize: 20,
         fontWeight: '700',
-        color: '#0F172A',
+        color: '#FBE3B8',
         letterSpacing: -0.2,
     },
     email: {
         marginTop: 3,
         maxWidth: '100%',
         fontSize: 14,
-        color: '#64748B',
+        color: '#A8D5BE',
     },
     roleBadge: {
         flexDirection: 'row',
@@ -80,27 +82,25 @@ const styles = StyleSheet.create({
         paddingVertical: 5,
         paddingHorizontal: 12,
         borderRadius: 999,
-        backgroundColor: '#EFF6FF',
-        borderWidth: 1,
-        borderColor: '#DBEAFE',
+        backgroundColor: 'rgba(255, 255, 255, 0.14)',
     },
     roleText: {
         marginLeft: 6,
         fontSize: 12.5,
         fontWeight: '600',
-        color: '#2563EB',
+        color: '#FFFFFF',
     },
 
     /* ---------- Seções ---------- */
     section: {
-        marginTop: 28,
+        marginTop: 24,
     },
     sectionLabel: {
         marginBottom: 8,
         marginLeft: 4,
         fontSize: 12,
         fontWeight: '600',
-        color: '#94A3B8',
+        color: '#93A399',
         letterSpacing: 0.8,
         textTransform: 'uppercase',
     },
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
         backgroundColor: '#FFFFFF',
         borderRadius: 16,
         borderWidth: 1,
-        borderColor: '#E2E8F0',
+        borderColor: '#DCE2DD',
         overflow: 'hidden',
     },
     row: {
@@ -120,10 +120,10 @@ const styles = StyleSheet.create({
     },
     rowDivider: {
         borderBottomWidth: 1,
-        borderBottomColor: '#F1F5F9',
+        borderBottomColor: '#EFF0EE',
     },
     rowPressed: {
-        backgroundColor: '#F8FAFC',
+        backgroundColor: '#EFF0EE',
     },
     rowIcon: {
         width: 38,
@@ -131,14 +131,14 @@ const styles = StyleSheet.create({
         borderRadius: 12,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#EFF6FF',
+        backgroundColor: '#EEF4F0',
     },
     rowLabel: {
         flex: 1,
         marginLeft: 14,
         fontSize: 15.5,
         fontWeight: '500',
-        color: '#1E293B',
+        color: '#1D3329',
     },
 
     /* ---------- Sair da conta ---------- */
@@ -149,18 +149,18 @@ const styles = StyleSheet.create({
         height: 54,
         marginTop: 40,
         borderRadius: 16,
-        backgroundColor: '#FEF2F2',
+        backgroundColor: '#FCE8E8',
         borderWidth: 1,
-        borderColor: '#FECACA',
+        borderColor: '#F0C4C4',
     },
     logoutButtonPressed: {
-        backgroundColor: '#FEE2E2',
+        backgroundColor: '#FCE8E8',
     },
     logoutText: {
         marginLeft: 10,
         fontSize: 16,
         fontWeight: '600',
-        color: '#DC2626',
+        color: '#B54A4A',
     },
 });
 

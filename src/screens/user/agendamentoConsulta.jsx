@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity, StatusBar, ActivityIndicator, Modal } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, ArrowRight, CalendarDays, ClipboardCheck, CheckCircle2, Clock3, CircleCheck } from "lucide-react-native";
 import { api } from "../../services/api";
 import { urlFotoMedico } from "../../services/medicos";
@@ -43,6 +43,7 @@ function formatarDataCompleta(data) {
 
 
 export default function AgendamentoConsulta({ navigation, route }) {
+  const insets = useSafeAreaInsets();
   const medicoRecebido = route?.params?.medico;
   const especialidadeRecebida = route?.params?.especialidade;
   const medico = useMemo(() => ({
@@ -225,18 +226,19 @@ export default function AgendamentoConsulta({ navigation, route }) {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-      <StatusBar backgroundColor="#F5F7FC" barStyle="dark-content" />
+    <SafeAreaView style={styles.container} edges={["bottom"]}>
+      <StatusBar backgroundColor="#2B5443" barStyle="light-content" />
+      <View style={[styles.topoVerde, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.botaoVoltar} onPress={voltar} disabled={confirmando} activeOpacity={0.7} accessibilityLabel="Voltar">
-          <ArrowLeft size={22} color="#1C2A44" />
+          <ArrowLeft size={22} color="#2B5443" />
         </TouchableOpacity>
         <View style={styles.headerCentro}>
           <Text style={styles.headerTitulo}>{etapa === 1 ? "Agendar consulta" : "Revisar solicitação"}</Text>
           <Text style={styles.headerSubtitulo}>{etapa === 1 ? "Escolha a data e o horário" : "Revise os dados do agendamento"}</Text>
         </View>
         <View style={styles.headerIcone}>
-          {etapa === 1 ? <CalendarDays size={21} color="#2563EB" /> : <ClipboardCheck size={21} color="#2563EB" />}
+          {etapa === 1 ? <CalendarDays size={21} color="#FBE3B8" /> : <ClipboardCheck size={21} color="#FBE3B8" />}
         </View>
       </View>
 
@@ -249,6 +251,7 @@ export default function AgendamentoConsulta({ navigation, route }) {
           <View style={styles.etapasBarraAtiva} />
           <View style={etapa === 2 ? styles.etapasBarraAtiva : styles.etapasBarraInativa} />
         </View>
+      </View>
       </View>
 
       <ScrollView
@@ -307,7 +310,7 @@ export default function AgendamentoConsulta({ navigation, route }) {
               </View>
               {horarioSelecionado && (
                 <View style={styles.footerDataBadge}>
-                  <CalendarDays size={14} color="#2563EB" />
+                  <CalendarDays size={14} color="#2B5443" />
                   <Text style={styles.footerDataTexto}>{dataAtual.dia}/{String(dataAtual.data.getMonth() + 1).padStart(2, "0")}</Text>
                 </View>
               )}
@@ -317,18 +320,18 @@ export default function AgendamentoConsulta({ navigation, route }) {
               disabled={!horarioValido} onPress={continuar} activeOpacity={0.85}
             >
               <Text style={styles.botaoContinuarTexto}>Continuar</Text>
-              <ArrowRight size={20} color="#FFFFFF" />
+              <ArrowRight size={20} color="#FBE3B8" />
             </TouchableOpacity>
           </>
         ) : (
           <>
             <View style={styles.confirmacaoFooterResumo}>
-              <View style={styles.confirmacaoFooterIcone}><Clock3 size={18} color="#2563EB" /></View>
+              <View style={styles.confirmacaoFooterIcone}><Clock3 size={18} color="#2B5443" /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.footerLabel}>Horário selecionado</Text>
                 <Text style={styles.confirmacaoFooterData}>{dataAtual.dia}/{String(dataAtual.data.getMonth() + 1).padStart(2, "0")} às {horarioSelecionado}</Text>
               </View>
-              <CheckCircle2 size={21} color="#2563EB" />
+              <CheckCircle2 size={21} color="#2B5443" />
             </View>
             <TouchableOpacity
               style={[styles.botaoContinuar, confirmando && styles.botaoContinuarDesativado]}
@@ -336,7 +339,7 @@ export default function AgendamentoConsulta({ navigation, route }) {
               disabled={confirmando}
               activeOpacity={0.85}
             >
-              {confirmando ? <ActivityIndicator color="#FFFFFF" /> : <ArrowRight size={20} color="#FFFFFF" />}
+              {confirmando ? <ActivityIndicator color="#FBE3B8" /> : <ArrowRight size={20} color="#FBE3B8" />}
               <Text style={styles.botaoContinuarTexto}>
                 {confirmando ? "Enviando..." : "Solicitar agendamento"}
               </Text>
@@ -359,7 +362,7 @@ export default function AgendamentoConsulta({ navigation, route }) {
             <View style={styles.modalIconeContainer}>
               <CheckCircle2
                 size={38}
-                color="#16A34A"
+                color="#2F6B50"
                 strokeWidth={2}
               />
             </View>
@@ -401,7 +404,7 @@ export default function AgendamentoConsulta({ navigation, route }) {
                 Concluir
               </Text>
 
-              <CheckCircle2 size={20} color="#FFFFFF" />
+              <CheckCircle2 size={20} color="#FBE3B8" />
             </TouchableOpacity>
 
           </View>

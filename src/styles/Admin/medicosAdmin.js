@@ -1,27 +1,27 @@
 import { StyleSheet, Platform, StatusBar } from 'react-native';
 
 export const cores = {
-  azul: '#2563EB',
-  azulClaro: '#DBEAFE',
-  azulFundo: '#EFF6FF',
-  fundo: '#F1F5F9',
+  marca: '#2B5443',
+  marcaClara: '#E3EEE6',
+  marcaFundo: '#EEF4F0',
+  fundo: '#EFF0EE',
   branco: '#FFFFFF',
-  textoForte: '#0F172A',
-  texto: '#334155',
-  textoSuave: '#64748B',
-  borda: '#E2E8F0',
-  bordaSuave: '#EEF2F6',
-  cinza: '#94A3B8',
-  cinzaFundo: '#E2E8F0',
-  verde: '#16A34A',
-  verdeFundo: '#DCFCE7',
-  vermelho: '#DC2626',
-  vermelhoFundo: '#FEF2F2',
+  textoForte: '#1D3329',
+  texto: '#2F4439',
+  textoSuave: '#6B7D73',
+  borda: '#DCE2DD',
+  bordaSuave: '#E8ECE8',
+  cinza: '#93A399',
+  cinzaFundo: '#DCE2DD',
+  verde: '#2F6B50',
+  verdeFundo: '#E3EEE6',
+  vermelho: '#B54A4A',
+  vermelhoFundo: '#FCE8E8',
 };
 
 const sombraSuave = Platform.select({
   ios: {
-    shadowColor: '#1E3A8A',
+    shadowColor: '#2B5443',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 10,
@@ -29,9 +29,9 @@ const sombraSuave = Platform.select({
   android: { elevation: 2 },
 });
 
-const sombraAzul = Platform.select({
+const sombraMarca = Platform.select({
   ios: {
-    shadowColor: cores.azul,
+    shadowColor: cores.marca,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
     shadowRadius: 12,
@@ -79,16 +79,16 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: cores.azul,
+    backgroundColor: cores.marca,
     borderRadius: 14,
     paddingVertical: 11,
     paddingHorizontal: 14,
-    ...sombraAzul,
+    ...sombraMarca,
   },
   botaoCadastrarTexto: {
     fontSize: 14,
     fontWeight: '700',
-    color: cores.branco,
+    color: '#FBE3B8',
   },
 
   /* ---------- Indicadores ---------- */
@@ -172,8 +172,8 @@ export const styles = StyleSheet.create({
     borderColor: cores.borda,
   },
   chipAtivo: {
-    backgroundColor: cores.azul,
-    borderColor: cores.azul,
+    backgroundColor: cores.marca,
+    borderColor: cores.marca,
   },
   chipTexto: {
     fontSize: 13,
@@ -205,7 +205,7 @@ export const styles = StyleSheet.create({
     color: cores.textoSuave,
   },
   segmentoTextoAtivo: {
-    color: cores.azul,
+    color: cores.marca,
   },
   contagem: {
     marginTop: 20,
@@ -226,16 +226,16 @@ export const styles = StyleSheet.create({
     borderColor: cores.borda,
   },
   avatarImagem: {
-    backgroundColor: cores.azulClaro,
+    backgroundColor: cores.marcaClara,
   },
   avatarIniciais: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: cores.azulClaro,
+    backgroundColor: cores.marcaClara,
   },
   avatarTexto: {
     fontWeight: '700',
-    color: cores.azul,
+    color: cores.marca,
   },
   cartaoTextos: {
     flex: 1,
@@ -250,7 +250,7 @@ export const styles = StyleSheet.create({
     marginTop: 2,
     fontSize: 13,
     fontWeight: '600',
-    color: cores.azul,
+    color: cores.marca,
   },
   cartaoRodape: {
     flexDirection: 'row',
@@ -313,7 +313,7 @@ export const styles = StyleSheet.create({
     height: 64,
     marginBottom: 16,
     borderRadius: 20,
-    backgroundColor: cores.azulFundo,
+    backgroundColor: cores.marcaFundo,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -339,20 +339,20 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: cores.azulClaro,
-    backgroundColor: cores.azulFundo,
+    borderColor: cores.marcaClara,
+    backgroundColor: cores.marcaFundo,
   },
   botaoContornoTexto: {
     fontSize: 14,
     fontWeight: '700',
-    color: cores.azul,
+    color: cores.marca,
   },
 
   /* ---------- Folha de ações (menu e confirmação) ---------- */
   fundoModal: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(15,23,42,0.45)',
+    backgroundColor: 'rgba(20,40,32,0.45)',
   },
   fundoToque: {
     ...StyleSheet.absoluteFillObject,
@@ -469,6 +469,6 @@ export const styles = StyleSheet.create({
   botaoPerigoTexto: {
     fontSize: 15,
     fontWeight: '700',
-    color: cores.branco,
+    color: '#FBE3B8',
   },
 });

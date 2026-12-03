@@ -14,7 +14,7 @@ function LinhaDetalhe({ Icone, rotulo, valor }) {
   return (
     <View style={styles.confirmacaoLinha}>
       <View style={styles.confirmacaoLinhaIcone}>
-        <Icone size={19} color="#2563EB" />
+        <Icone size={19} color="#2B5443" />
       </View>
 
       <View style={styles.confirmacaoLinhaTexto}>
@@ -40,7 +40,7 @@ export default function ConfirmarAgendamentoStep({
             <View style={styles.confirmacaoDestaque}>
                 <View style={styles.confirmacaoDestaqueCirculo} />
                 <View style={styles.confirmacaoDestaqueIcone}>
-                    <ClipboardCheck size={26} color="#2563EB" />
+                    <ClipboardCheck size={26} color="#2B5443" />
                 </View>
                 <Text style={styles.confirmacaoDestaqueTitulo}>Tudo certo com sua solicitação?</Text>
                 <Text style={styles.confirmacaoDestaqueDescricao}>
@@ -51,7 +51,7 @@ export default function ConfirmarAgendamentoStep({
             <View style={styles.confirmacaoSecaoTitulo}>
                 <Text style={styles.confirmacaoSecaoTexto}>Detalhes da consulta</Text>
                 <TouchableOpacity style={styles.confirmacaoEditarBotao} onPress={onEditar} disabled={bloqueado} activeOpacity={0.8}>
-                    <Pencil size={14} color="#2563EB" />
+                    <Pencil size={14} color="#2B5443" />
                     <Text style={styles.confirmacaoEditarTexto}>Editar</Text>
                 </TouchableOpacity>
             </View>
@@ -62,19 +62,19 @@ export default function ConfirmarAgendamentoStep({
                         {medico.foto && !erroFoto ? (
                             <Image source={{ uri: medico.foto }} style={styles.confirmacaoFoto} onError={() => setErroFoto(true)} />
                         ) : (
-                            <UserRound size={26} color="#2563EB" />
+                            <UserRound size={26} color="#2B5443" />
                         )}
                     </View>
                     <View style={styles.confirmacaoMedicoTextos}>
                         <Text style={styles.confirmacaoMedicoNome}>{medico.nome}</Text>
                         <View style={styles.confirmacaoEspecialidadeRow}>
-                            <Stethoscope size={13} color="#2563EB" />
+                            <Stethoscope size={13} color="#2B5443" />
                             <Text style={styles.confirmacaoMedicoEspecialidade}>{medico.especialidade}</Text>
                         </View>
                         {!!medico.crm && <Text style={styles.confirmacaoMedicoCrm}>CRM {medico.crm}</Text>}
                     </View>
                     <View style={styles.confirmacaoCheck}>
-                        <CheckCircle2 size={22} color="#2563EB" />
+                        <CheckCircle2 size={22} color="#2B5443" />
                     </View>
                 </View>
                 <View style={styles.confirmacaoDivisor} />
@@ -88,7 +88,7 @@ export default function ConfirmarAgendamentoStep({
             <View style={styles.confirmacaoObservacoes}>
                 <View style={styles.confirmacaoObservacoesTopo}>
                     <View style={styles.confirmacaoObservacoesIcone}>
-                        <ClipboardPen size={17} color="#2563EB" />
+                        <ClipboardPen size={17} color="#2B5443" />
                     </View>
                     <Text style={styles.confirmacaoObservacoesTitulo}>Motivo da consulta</Text>
                 </View>
@@ -98,16 +98,16 @@ export default function ConfirmarAgendamentoStep({
             </View>
 
             <View style={styles.confirmacaoAviso}>
-                <ShieldCheck size={20} color="#2563EB" />
+                <ShieldCheck size={20} color="#2B5443" />
                 <Text style={styles.confirmacaoAvisoTexto}>
                     Seus dados são utilizados para organizar seu atendimento. Após o envio, a solicitação ficará pendente até a confirmação da clínica.
                 </Text>
             </View>
             {!!avisoConfirmacao && (
-                <View style={styles.confirmacaoMensagem}><Info size={18} color="#2563EB" /><Text style={styles.confirmacaoMensagemTexto}>{avisoConfirmacao}</Text></View>
+                <View style={styles.confirmacaoMensagem}><Info size={18} color="#2B5443" /><Text style={styles.confirmacaoMensagemTexto}>{avisoConfirmacao}</Text></View>
             )}
             <View style={styles.confirmacaoLembrete}>
-                <Info size={16} color="#8795AC" />
+                <Info size={16} color="#93A399" />
                 <Text style={styles.confirmacaoLembreteTexto}>Você pode voltar e alterar a data ou o horário antes de enviar.</Text>
             </View>
         </View>

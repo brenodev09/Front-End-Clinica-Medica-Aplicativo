@@ -1,29 +1,29 @@
 import { StyleSheet, Platform } from 'react-native';
 
 export const cores = {
-  azul: '#2563EB',
-  azulClaro: '#60A5FA',
-  azulFundo: '#EFF6FF',
-  azulBorda: '#DBEAFE',
+  marca: '#2B5443',
+  marcaClara: '#3E8465',
+  marcaFundo: '#EEF4F0',
+  marcaBorda: '#E3EEE6',
   branco: '#FFFFFF',
-  fundo: '#F3F6FB',
-  textoForte: '#0F172A',
-  texto: '#334155',
-  textoSuave: '#64748B',
-  placeholder: '#94A3B8',
-  cinzaBorda: '#E2E8F0',
-  cinzaFundo: '#F1F5F9',
-  cinzaDesabilitado: '#94A3B8',
-  vermelho: '#DC2626',
-  vermelhoFundo: '#FEF2F2',
-  vermelhoBorda: '#FECACA',
-  verde: '#16A34A',
-  verdeFundo: '#DCFCE7',
+  fundo: '#EFF0EE',
+  textoForte: '#1D3329',
+  texto: '#2F4439',
+  textoSuave: '#6B7D73',
+  placeholder: '#93A399',
+  cinzaBorda: '#DCE2DD',
+  cinzaFundo: '#EFF0EE',
+  cinzaDesabilitado: '#93A399',
+  vermelho: '#B54A4A',
+  vermelhoFundo: '#FCE8E8',
+  vermelhoBorda: '#F0C4C4',
+  verde: '#2F6B50',
+  verdeFundo: '#E3EEE6',
 };
 
 const sombraSuave = Platform.select({
   ios: {
-    shadowColor: '#1E3A8A',
+    shadowColor: '#2B5443',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.07,
     shadowRadius: 16,
@@ -57,14 +57,14 @@ export const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 14,
-    backgroundColor: cores.azulFundo,
+    backgroundColor: cores.marcaFundo,
     alignItems: 'center',
     justifyContent: 'center',
   },
   botaoVoltarTexto: {
     fontSize: 28,
     lineHeight: 30,
-    color: cores.azul,
+    color: cores.marca,
     marginTop: -2,
   },
   headerTitulo: {
@@ -90,7 +90,7 @@ export const styles = StyleSheet.create({
   secaoTitulo: {
     fontSize: 13,
     fontWeight: '700',
-    color: cores.azul,
+    color: cores.marca,
     marginBottom: 16,
   },
   secaoTituloEspaco: {
@@ -131,8 +131,8 @@ export const styles = StyleSheet.create({
     color: cores.textoForte,
   },
   inputFocado: {
-    borderColor: cores.azul,
-    backgroundColor: cores.azulFundo,
+    borderColor: cores.marca,
+    backgroundColor: cores.marcaFundo,
   },
   inputErro: {
     borderColor: cores.vermelho,
@@ -179,8 +179,8 @@ export const styles = StyleSheet.create({
     marginRight: 0,
   },
   opcaoAtiva: {
-    borderColor: cores.azul,
-    backgroundColor: cores.azulFundo,
+    borderColor: cores.marca,
+    backgroundColor: cores.marcaFundo,
   },
   opcaoTexto: {
     fontSize: 14,
@@ -188,7 +188,7 @@ export const styles = StyleSheet.create({
     color: cores.textoSuave,
   },
   opcaoTextoAtivo: {
-    color: cores.azul,
+    color: cores.marca,
   },
 
   /* ---------- Feedback ---------- */
@@ -210,12 +210,12 @@ export const styles = StyleSheet.create({
     marginTop: 24,
     height: 56,
     borderRadius: 18,
-    backgroundColor: cores.azul,
+    backgroundColor: cores.marca,
     alignItems: 'center',
     justifyContent: 'center',
     ...Platform.select({
       ios: {
-        shadowColor: cores.azul,
+        shadowColor: cores.marca,
         shadowOffset: { width: 0, height: 8 },
         shadowOpacity: 0.3,
         shadowRadius: 14,
@@ -224,12 +224,12 @@ export const styles = StyleSheet.create({
     }),
   },
   botaoSalvarDesabilitado: {
-    backgroundColor: cores.azulClaro,
+    backgroundColor: cores.marcaClara,
   },
   botaoSalvarTexto: {
     fontSize: 16,
     fontWeight: '700',
-    color: cores.branco,
+    color: '#FBE3B8',
   },
   botaoCancelar: {
     marginTop: 10,

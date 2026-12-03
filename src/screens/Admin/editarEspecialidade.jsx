@@ -312,7 +312,7 @@ export default function EditarEspecialidade({ navigation, route }) {
 
                     {carregandoDados ? (
                         <View style={styles.card}>
-                            <ActivityIndicator size="large" color={cores.azul} />
+                            <ActivityIndicator size="large" color={cores.marca} />
                             <Text style={styles.descricao}>Carregando dados da especialidade...</Text>
                         </View>
                     ) : (
@@ -353,7 +353,7 @@ export default function EditarEspecialidade({ navigation, route }) {
                                             <Image source={{ uri: uriPrevia }} style={styles.previa} />
                                         ) : (
                                             <View style={[styles.previa, styles.previaVazia]}>
-                                                <Stethoscope size={32} color={cores.azul} strokeWidth={1.8} />
+                                                <Stethoscope size={32} color={cores.marca} strokeWidth={1.8} />
                                             </View>
                                         )}
 
@@ -372,7 +372,7 @@ export default function EditarEspecialidade({ navigation, route }) {
                                                 activeOpacity={0.8}
                                                 disabled={enviando}
                                             >
-                                                <ImagePlus size={18} color={cores.azul} strokeWidth={2} />
+                                                <ImagePlus size={18} color={cores.marca} strokeWidth={2} />
                                                 <Text style={styles.botaoImagemTexto}>
                                                     {imagemNova || imagemAtual ? 'Trocar imagem' : 'Escolher imagem'}
                                                 </Text>
@@ -411,7 +411,7 @@ export default function EditarEspecialidade({ navigation, route }) {
                                         <Switch
                                             value={ativo}
                                             onValueChange={setAtivo}
-                                            trackColor={{ false: cores.cinzaFundo, true: cores.azul }}
+                                            trackColor={{ false: cores.cinzaFundo, true: cores.marca }}
                                             thumbColor={cores.branco}
                                             ios_backgroundColor={cores.cinzaFundo}
                                             accessibilityLabel="Especialidade ativa"

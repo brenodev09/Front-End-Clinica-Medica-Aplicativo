@@ -1,50 +1,23 @@
 import React from "react";
-import { View, Text, TouchableOpacity } from "react-native";
-import styles from "./BottomTabsCSS.js";
 
-const BLUE = "#2563EB";
-const MUTED = "#94A3B8";
+import BarraFlutuante from "./BarraFlutuante";
 
-export default function BottomTabs({
-  state,
-  navigation,
-  tabs,
-}) {
-  return (<View style={styles.tabBar}>
-    {tabs.map((tab) => {
-      const activeRoute = state.routes[state.index].name;
-      const active = activeRoute === tab.route;
+/* Barra de abas do admin: mesmo visual da barra do paciente. */
+export default function BottomTabs({ state, navigation, tabs }) {
+  const rotaAtiva = state.routes[state.index].name;
 
-      return (
-        <TouchableOpacity
-          key={tab.route}
-          style={styles.tabItem}
-          activeOpacity={0.7}
-          onPress={() => navigation.navigate(tab.route)}
-        >
-          <View
-            style={[
-              styles.tabIconWrap,
-              active && styles.tabIconWrapActive,
-            ]}
-          >
-            <tab.Icon
-              size={22}
-              color={active ? BLUE : MUTED}
-            />
-          </View>
+  const itens = tabs.map((tab) => ({
+    chave: tab.route,
+    rotulo: tab.label,
+    Icone: tab.Icon,
+    route: tab.route,
+  }));
 
-          <Text
-            style={[
-              styles.tabLabel,
-              active && styles.tabLabelActive,
-            ]}
-          >
-            {tab.label}
-          </Text>
-        </TouchableOpacity>
-      );
-    })}
-  </View>
+  return (
+    <BarraFlutuante
+      itens={itens}
+      indiceAtivo={itens.findIndex((item) => item.route === rotaAtiva)}
+      onSelecionar={(item) => navigation.navigate(item.route)}
+    />
   );
 }

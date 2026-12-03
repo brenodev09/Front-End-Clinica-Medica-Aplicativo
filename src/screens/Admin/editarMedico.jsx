@@ -48,7 +48,7 @@ function Campo({
         value={valor}
         onChangeText={aoMudar}
         placeholder={placeholder}
-        placeholderTextColor="#94A3B8"
+        placeholderTextColor="#93A399"
         keyboardType={teclado}
         autoCapitalize={maiusculas ? 'characters' : 'sentences'}
         autoCorrect={false}
@@ -370,7 +370,7 @@ export default function EditarMedico({ navigation, route }) {
 
         <View style={styles.secao}>
           <View style={styles.tituloSecaoContainer}>
-            <View style={styles.linhaAzul} />
+            <View style={styles.linhaMarca} />
             <Text style={styles.tituloSecao}>
               Informações pessoais
             </Text>
@@ -419,7 +419,7 @@ export default function EditarMedico({ navigation, route }) {
 
         <View style={styles.secao}>
           <View style={styles.tituloSecaoContainer}>
-            <View style={styles.linhaAzul} />
+            <View style={styles.linhaMarca} />
             <Text style={styles.tituloSecao}>
               Informações profissionais
             </Text>

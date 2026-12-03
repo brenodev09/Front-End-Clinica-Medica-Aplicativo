@@ -39,9 +39,9 @@ export function useProximaConsulta() {
             mes: MESES[mes - 1],
             dataFormatada: `${DIAS[semana]}, ${String(dia).padStart(2, '0')} ${MESES[mes - 1]}`,
             rotulo: pendente ? 'Pendente' : 'Confirmada',
-            fundoStatus: pendente ? { backgroundColor: '#FEF3C7' } : undefined,
-            pontoStatus: pendente ? { backgroundColor: '#F59E0B' } : undefined,
-            textoStatus: pendente ? { color: '#B45309' } : undefined,
+            fundoStatus: pendente ? { backgroundColor: '#F7ECD9' } : undefined,
+            pontoStatus: pendente ? { backgroundColor: '#B8802F' } : undefined,
+            textoStatus: pendente ? { color: '#B8802F' } : undefined,
           },
         });
       } catch {

@@ -1,3 +1,4 @@
+import CarregandoBloco from '../../components/CarregandoBloco';
 import AvatarMedicoPaciente from "../../components/AvatarMedicoPaciente";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -895,10 +896,7 @@ export default function MinhasSolicitacoes({ navigation }) {
 
         <View style={styles.limitador}>
           {carregando && (
-            <View style={styles.vazio}>
-              <ActivityIndicator size="large" color={cores.primaria} />
-              <Text style={styles.vazioTexto} accessibilityLiveRegion="polite">Carregando solicitações...</Text>
-            </View>
+            <CarregandoBloco mensagem="Carregando solicitações..." />
           )}
 
           {!!erro && (

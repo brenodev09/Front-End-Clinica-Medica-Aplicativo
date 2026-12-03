@@ -40,7 +40,7 @@ function CardMedico({ medico, onSelecionar }) {
               onError={() => setFotoComErro(medico.foto)}
             />
           ) : (
-            <UserRound size={24} color={cores.azul} />
+            <UserRound size={24} color={cores.marca} />
           )}
         </View>
         <View style={styles.dados}>
@@ -56,7 +56,7 @@ function CardMedico({ medico, onSelecionar }) {
         onPress={onSelecionar}
       >
         <Text style={styles.acaoTexto}>Selecionar médico</Text>
-        <ArrowRight size={16} color={cores.azul} />
+        <ArrowRight size={16} color={cores.marca} />
       </Pressable>
     </View>
   );
@@ -248,7 +248,7 @@ export default function SelecionarMedicoModal({
                 )}
               </View>
             ) : aguardando ? (
-              <ActivityIndicator style={styles.estado} color={cores.azul} accessibilityLabel="Carregando médicos" />
+              <ActivityIndicator style={styles.estado} color={cores.marca} accessibilityLabel="Carregando médicos" />
             ) : (
               <FlatList
                 data={medicosFiltrados}
@@ -260,7 +260,7 @@ export default function SelecionarMedicoModal({
                 ListHeaderComponent={
                   <View>
                     <View style={styles.filtroTitulo}>
-                      <Stethoscope size={16} color={cores.azul} />
+                      <Stethoscope size={16} color={cores.marca} />
                       <Text style={styles.filtroTexto}>Especialidade</Text>
                     </View>
                     <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>

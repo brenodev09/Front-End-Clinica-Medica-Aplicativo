@@ -1,27 +1,27 @@
 import { StyleSheet, Platform, StatusBar } from 'react-native';
 
 export const cores = {
-  azul: '#2563EB',
-  azulClaro: '#DBEAFE',
-  azulFundo: '#EFF6FF',
-  fundo: '#F1F5F9',
-  fundoSuave: '#F8FAFC',
+  marca: '#2B5443',
+  marcaClara: '#E3EEE6',
+  marcaFundo: '#EEF4F0',
+  fundo: '#EFF0EE',
+  fundoSuave: '#EFF0EE',
   branco: '#FFFFFF',
-  textoForte: '#0F172A',
-  texto: '#334155',
-  textoSuave: '#64748B',
-  placeholder: '#94A3B8',
-  borda: '#E2E8F0',
-  cinza: '#94A3B8',
-  cinzaFundo: '#E2E8F0',
-  verde: '#16A34A',
-  vermelho: '#DC2626',
-  vermelhoFundo: '#FEF2F2',
+  textoForte: '#1D3329',
+  texto: '#2F4439',
+  textoSuave: '#6B7D73',
+  placeholder: '#93A399',
+  borda: '#DCE2DD',
+  cinza: '#93A399',
+  cinzaFundo: '#DCE2DD',
+  verde: '#2F6B50',
+  vermelho: '#B54A4A',
+  vermelhoFundo: '#FCE8E8',
 };
 
 const sombraSuave = Platform.select({
   ios: {
-    shadowColor: '#1E3A8A',
+    shadowColor: '#2B5443',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.07,
     shadowRadius: 12,
@@ -29,9 +29,9 @@ const sombraSuave = Platform.select({
   android: { elevation: 2 },
 });
 
-const sombraAzul = Platform.select({
+const sombraMarca = Platform.select({
   ios: {
-    shadowColor: cores.azul,
+    shadowColor: cores.marca,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.28,
     shadowRadius: 14,
@@ -136,8 +136,8 @@ export const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   inputFocado: {
-    borderColor: cores.azul,
-    backgroundColor: cores.azulFundo,
+    borderColor: cores.marca,
+    backgroundColor: cores.marcaFundo,
   },
   inputErro: {
     borderColor: cores.vermelho,
@@ -169,10 +169,10 @@ export const styles = StyleSheet.create({
   previaVazia: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: cores.azulFundo,
+    backgroundColor: cores.marcaFundo,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: cores.azulClaro,
+    borderColor: cores.marcaClara,
   },
   imagemAcoes: {
     flex: 1,
@@ -193,13 +193,13 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: cores.azulClaro,
-    backgroundColor: cores.azulFundo,
+    borderColor: cores.marcaClara,
+    backgroundColor: cores.marcaFundo,
   },
   botaoImagemTexto: {
     fontSize: 14,
     fontWeight: '700',
-    color: cores.azul,
+    color: cores.marca,
   },
   botaoRemover: {
     flexDirection: 'row',
@@ -253,13 +253,13 @@ export const styles = StyleSheet.create({
     gap: 8,
     height: 54,
     borderRadius: 16,
-    backgroundColor: cores.azul,
-    ...sombraAzul,
+    backgroundColor: cores.marca,
+    ...sombraMarca,
   },
   botaoPrincipalTexto: {
     fontSize: 16,
     fontWeight: '700',
-    color: cores.branco,
+    color: '#FBE3B8',
   },
   botaoCancelar: {
     alignItems: 'center',

@@ -24,9 +24,9 @@ import { api } from "../../services/api"
 import { useAuth } from '../../context/authContext';
 
 
-const PRIMARY = '#2563EB';
-const CHEVRON = '#94A3B8';
-const DANGER = '#DC2626';
+const PRIMARY = '#2B5443';
+const CHEVRON = '#93A399';
+const DANGER = '#B54A4A';
 
 /* Iniciais exibidas quando não há foto de perfil */
 function obterIniciais(nome = '') {
@@ -118,20 +118,16 @@ export default function PerfilAdmin({
 
     return (
         <View style={styles.screen}>
-            <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+            <StatusBar barStyle="light-content" backgroundColor="#2B5443" />
 
             <ScrollView
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={{
-                    paddingTop: insets.top + 16,
-                    paddingBottom: insets.bottom + 32,
-                }}
+                contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
             >
-                <View style={styles.content}>
-                    {/* ---------- Cabeçalho ---------- */}
+                {/* ---------- Cabeçalho verde + identificação ---------- */}
+                <View style={[styles.hero, { paddingTop: insets.top + 16 }]}>
                     <Text style={styles.title}>Meu perfil</Text>
 
-                    {/* ---------- Identificação ---------- */}
                     <View style={styles.identity}>
                         <FotoPerfilConta
                             foto={foto}
@@ -149,11 +145,13 @@ export default function PerfilAdmin({
                         </Text>
 
                         <View style={styles.roleBadge}>
-                            <ShieldCheck size={14} color={PRIMARY} strokeWidth={2.2} />
+                            <ShieldCheck size={14} color="#FBE3B8" strokeWidth={2.2} />
                             <Text style={styles.roleText}>Administrador</Text>
                         </View>
                     </View>
+                </View>
 
+                <View style={styles.content}>
                     {/* ---------- Opções ---------- */}
                     <SecaoMenu titulo="Conta" itens={secaoConta} />
                     <SecaoMenu titulo="Aplicativo" itens={secaoApp} />

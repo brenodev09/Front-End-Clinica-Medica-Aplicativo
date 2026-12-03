@@ -23,7 +23,7 @@ const Stack = createNativeStackNavigator();
 export default function AdminStack() {
   return (
     <Stack.Navigator
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ headerShown: false, animation: "slide_from_right", animationDuration: 300 }}
     >
       <Stack.Screen
         name="AdminTabs"

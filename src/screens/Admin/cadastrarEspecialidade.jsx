@@ -233,7 +233,7 @@ export default function CadastrarEspecialidade({ navigation }) {
                                     <Image source={{ uri: imagem.uri }} style={styles.previa} />
                                 ) : (
                                     <View style={[styles.previa, styles.previaVazia]}>
-                                        <Stethoscope size={32} color={cores.azul} strokeWidth={1.8} />
+                                        <Stethoscope size={32} color={cores.marca} strokeWidth={1.8} />
                                     </View>
                                 )}
 
@@ -247,7 +247,7 @@ export default function CadastrarEspecialidade({ navigation }) {
                                         onPress={escolherImagem}
                                         activeOpacity={0.8}
                                     >
-                                        <ImagePlus size={18} color={cores.azul} strokeWidth={2} />
+                                        <ImagePlus size={18} color={cores.marca} strokeWidth={2} />
                                         <Text style={styles.botaoImagemTexto}>
                                             {imagem ? 'Trocar imagem' : 'Escolher imagem'}
                                         </Text>
@@ -285,7 +285,7 @@ export default function CadastrarEspecialidade({ navigation }) {
                                 <Switch
                                     value={ativo}
                                     onValueChange={setAtivo}
-                                    trackColor={{ false: cores.cinzaFundo, true: cores.azul }}
+                                    trackColor={{ false: cores.cinzaFundo, true: cores.marca }}
                                     thumbColor={cores.branco}
                                     ios_backgroundColor={cores.cinzaFundo}
                                     accessibilityLabel="Especialidade ativa"

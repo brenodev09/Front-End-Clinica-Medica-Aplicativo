@@ -76,7 +76,7 @@ function IconeEspecialidade({ especialidade, tamanho = 44 }) {
       ) : (
         <Stethoscope
           size={tamanho * 0.5}
-          color={especialidade.ativo ? cores.azul : cores.textoSuave}
+          color={especialidade.ativo ? cores.marca : cores.textoSuave}
           strokeWidth={2}
         />
       )}
@@ -140,7 +140,7 @@ function CartaoEspecialidade({ especialidade, largura, aoAbrirMenu }) {
 function EstadoCarregando() {
   return (
     <View style={styles.vazio}>
-      <ActivityIndicator size="large" color={cores.azul} />
+      <ActivityIndicator size="large" color={cores.marca} />
     </View>
   );
 }
@@ -149,7 +149,7 @@ function EstadoErro({ mensagem, aoTentarNovamente }) {
   return (
     <View style={styles.vazio}>
       <View style={styles.vazioIcone}>
-        <AlertCircle size={28} color={cores.azul} strokeWidth={2} />
+        <AlertCircle size={28} color={cores.marca} strokeWidth={2} />
       </View>
 
       <Text style={styles.vazioTitulo}>Não foi possível carregar</Text>
@@ -168,7 +168,7 @@ function EstadoVazio({ semEspecialidades, aoCadastrar, aoLimparFiltros }) {
   return (
     <View style={styles.vazio}>
       <View style={styles.vazioIcone}>
-        <Icone size={28} color={cores.azul} strokeWidth={2} />
+        <Icone size={28} color={cores.marca} strokeWidth={2} />
       </View>
 
       <Text style={styles.vazioTitulo}>
@@ -198,9 +198,9 @@ function EstadoVazio({ semEspecialidades, aoCadastrar, aoLimparFiltros }) {
   );
 }
 
-// tom: 'padrao' (azul), 'perigo' (vermelho) ou 'sucesso' (verde)
+// tom: 'padrao' (marca), 'perigo' (vermelho) ou 'sucesso' (verde)
 const TONS_OPCAO = {
-  padrao: { cor: cores.azul, fundo: cores.azulFundo, texto: cores.textoForte },
+  padrao: { cor: cores.marca, fundo: cores.marcaFundo, texto: cores.textoForte },
   perigo: { cor: cores.vermelho, fundo: cores.vermelhoFundo, texto: cores.vermelho },
   sucesso: { cor: cores.verde, fundo: cores.verdeFundo, texto: cores.verde },
 };
@@ -495,7 +495,7 @@ export default function GerenciarEspecialidades({ navigation }) {
       </Text>
 
       <View style={styles.indicadores}>
-        <Indicador rotulo="Total" valor={total} cor={cores.azul} />
+        <Indicador rotulo="Total" valor={total} cor={cores.marca} />
         <Indicador rotulo="Ativas" valor={ativas} cor={cores.verde} />
         <Indicador rotulo="Inativas" valor={inativas} cor={cores.cinza} />
       </View>

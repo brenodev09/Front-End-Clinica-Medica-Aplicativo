@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#EFF0EE',
   },
 
   scrollContent: {
@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#DCE2DD',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
   iconeVoltar: {
     fontSize: 34,
     lineHeight: 38,
-    color: '#1E40AF',
+    color: '#2B5443',
     marginTop: -4,
   },
 
@@ -46,12 +46,12 @@ const styles = StyleSheet.create({
   titulo: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#1D3329',
   },
 
   subtitulo: {
     fontSize: 13,
-    color: '#64748B',
+    color: '#6B7D73',
     marginTop: 5,
   },
 
@@ -59,26 +59,26 @@ const styles = StyleSheet.create({
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EAF2FF',
+    backgroundColor: '#E3EEE6',
     borderRadius: 18,
     padding: 18,
     marginBottom: 28,
     borderWidth: 1,
-    borderColor: '#D7E5FF',
+    borderColor: '#E3EEE6',
   },
 
   iconeBanner: {
     width: 52,
     height: 52,
     borderRadius: 16,
-    backgroundColor: '#2563EB',
+    backgroundColor: '#2B5443',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
   },
 
   emojiMedico: {
-    color: '#FFFFFF',
+    color: '#FBE3B8',
     fontSize: 30,
   },
 
@@ -89,13 +89,13 @@ const styles = StyleSheet.create({
   tituloBanner: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#1E3A8A',
+    color: '#2B5443',
     marginBottom: 5,
   },
 
   subtituloBanner: {
     fontSize: 12,
-    color: '#475569',
+    color: '#4F6158',
     lineHeight: 18,
   },
 
@@ -110,10 +110,10 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
 
-  linhaAzul: {
+  linhaMarca: {
     width: 4,
     height: 22,
-    backgroundColor: '#2563EB',
+    backgroundColor: '#2B5443',
     borderRadius: 4,
     marginRight: 10,
   },
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   tituloSecao: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#1D3329',
   },
 
   // Campos
@@ -132,18 +132,18 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#334155',
+    color: '#2F4439',
     marginBottom: 8,
   },
 
   input: {
     height: 51,
     borderWidth: 1,
-    borderColor: '#DCE3EC',
+    borderColor: '#DCE2DD',
     borderRadius: 12,
     paddingHorizontal: 15,
     backgroundColor: '#FFFFFF',
-    color: '#0F172A',
+    color: '#1D3329',
     fontSize: 14,
   },
 
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   seletor: {
     height: 51,
     borderWidth: 1,
-    borderColor: '#DCE3EC',
+    borderColor: '#DCE2DD',
     borderRadius: 12,
     paddingHorizontal: 15,
     backgroundColor: '#FFFFFF',
@@ -176,17 +176,17 @@ const styles = StyleSheet.create({
 
   textoSeletor: {
     fontSize: 14,
-    color: '#0F172A',
+    color: '#1D3329',
     flex: 1,
   },
 
   placeholderSeletor: {
-    color: '#94A3B8',
+    color: '#93A399',
   },
 
   seta: {
     fontSize: 22,
-    color: '#64748B',
+    color: '#6B7D73',
     marginLeft: 8,
   },
 
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   campoSenha: {
     height: 51,
     borderWidth: 1,
-    borderColor: '#DCE3EC',
+    borderColor: '#DCE2DD',
     borderRadius: 12,
     paddingLeft: 15,
     paddingRight: 12,
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   inputSenha: {
     flex: 1,
     height: '100%',
-    color: '#0F172A',
+    color: '#1D3329',
     fontSize: 14,
   },
 
@@ -218,18 +218,18 @@ const styles = StyleSheet.create({
   textoMostrarSenha: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#2563EB',
+    color: '#2B5443',
   },
 
   ajudaSenha: {
-    color: '#64748B',
+    color: '#6B7D73',
     fontSize: 11,
     marginTop: 8,
     lineHeight: 16,
   },
 
   erroEnvio: {
-    color: '#B91C1C',
+    color: '#B54A4A',
     fontSize: 13,
     textAlign: 'center',
     marginBottom: 12,
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
 
   botaoCadastrar: {
     height: 54,
-    backgroundColor: '#2563EB',
+    backgroundColor: '#2B5443',
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   },
 
   textoBotaoCadastrar: {
-    color: '#FFFFFF',
+    color: '#FBE3B8',
     fontSize: 15,
     fontWeight: '700',
   },
@@ -261,13 +261,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#DCE3EC',
+    borderColor: '#DCE2DD',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   textoBotaoCancelar: {
-    color: '#475569',
+    color: '#4F6158',
     fontSize: 14,
     fontWeight: '600',
   },
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   // Modal
   fundoModal: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(20, 40, 32, 0.45)',
     justifyContent: 'center',
     paddingHorizontal: 24,
   },
@@ -297,12 +297,12 @@ const styles = StyleSheet.create({
   tituloModal: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#1D3329',
     flex: 1,
   },
 
   fecharModal: {
-    color: '#64748B',
+    color: '#6B7D73',
     fontSize: 20,
     paddingLeft: 12,
   },
@@ -317,17 +317,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: '#EFF0EE',
   },
 
   textoOpcao: {
-    color: '#334155',
+    color: '#2F4439',
     fontSize: 14,
   },
 
   setaOpcao: {
     fontSize: 23,
-    color: '#2563EB',
+    color: '#2B5443',
   },
 });
 

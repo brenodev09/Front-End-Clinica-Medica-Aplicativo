@@ -1,3 +1,4 @@
+import CarregandoBloco from '../../components/CarregandoBloco';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -54,7 +55,7 @@ const STATUS_PACIENTE = {
 const STATUS_CONSULTA = {
   pendente: { label: "Pendente", fundo: cores.ambarSuave, texto: cores.ambarTexto, Icone: Clock },
   agendado: { label: "Confirmada", fundo: cores.verdeSuave, texto: cores.verdeTexto, Icone: CheckCircle2 },
-  concluido: { label: "Concluída", fundo: cores.primariaSuave, texto: cores.primariaEscura, Icone: CheckCheck },
+  concluido: { label: "Concluída", fundo: "#E8ECE8", texto: "#4F6158", Icone: CheckCheck },
   cancelado: { label: "Cancelada", fundo: cores.vermelhoSuave, texto: cores.vermelhoTexto, Icone: XCircle },
   faltou: { label: "Falta", fundo: cores.cinzaSuave, texto: cores.cinzaTexto, Icone: UserX },
 };
@@ -514,9 +515,7 @@ export default function PerfilPaciente({ navigation, route }) {
               />
             )}
             {carregando && (
-              <View style={styles.vazio}>
-                <ActivityIndicator color={cores.primaria} accessibilityLabel="Carregando perfil do paciente" />
-              </View>
+              <CarregandoBloco mensagem="Carregando perfil do paciente..." />
             )}
           </View>
         )}

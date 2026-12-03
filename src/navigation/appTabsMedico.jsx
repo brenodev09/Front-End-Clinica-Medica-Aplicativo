@@ -12,7 +12,7 @@ const Tab = createBottomTabNavigator();
 export default function AppTabs() {
     return (
         <Tab.Navigator
-            screenOptions={{ headerShown: false }}
+            screenOptions={{ headerShown: false, animation: "fade" }}
             tabBar={(props) => (
                 <BottomTabs
                     {...props}

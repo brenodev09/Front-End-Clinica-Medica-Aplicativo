@@ -1,22 +1,22 @@
 import {
-  Home,
-  CalendarDays,
-  Users,
-  User,
-  Stethoscope,
-  Settings,
-} from "lucide-react-native";
+  IconeInicio,
+  IconeAgenda,
+  IconePacientes,
+  IconePerfil,
+  IconeMedicos,
+  IconeEspecialidades,
+} from "../components/IconesNavegacao";
 
 export const TABS_MEDICO = [
-  { label: "Início", Icon: Home, route: "InicioMedico" },
-  { label: "Agenda", Icon: CalendarDays, route: "AgendaMedico" },
-  { label: "Pacientes", Icon: Users, route: "PacientesMedico" },
-  { label: "Perfil", Icon: User, route: "PerfilMedico" },
-];  
+  { label: "Início", Icon: IconeInicio, route: "InicioMedico" },
+  { label: "Agenda", Icon: IconeAgenda, route: "AgendaMedico" },
+  { label: "Pacientes", Icon: IconePacientes, route: "PacientesMedico" },
+  { label: "Perfil", Icon: IconePerfil, route: "PerfilMedico" },
+];
 
 export const TABS_ADMIN = [
-  { label: "Painel", Icon: Home, route: "InicioAdmin" },
-  { label: "Médicos", Icon: Stethoscope, route: "MedicosAdmin" },
-  { label: "Especialidades", Icon: Settings, route: "EspecialidadesAdmin" },
-  { label: "Perfil", Icon: User, route: "PerfilAdmin" },
+  { label: "Painel", Icon: IconeInicio, route: "InicioAdmin" },
+  { label: "Médicos", Icon: IconeMedicos, route: "MedicosAdmin" },
+  { label: "Especialidades", Icon: IconeEspecialidades, route: "EspecialidadesAdmin" },
+  { label: "Perfil", Icon: IconePerfil, route: "PerfilAdmin" },
 ];

@@ -1,3 +1,4 @@
+import CarregandoBloco from '../../components/CarregandoBloco';
 import AvatarMedicoPaciente from "../../components/AvatarMedicoPaciente";
 
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
@@ -72,7 +73,7 @@ const adaptarConsulta = (item) => {
     motivo: item.motivo_consulta,
     iniciais,
     foto: item.foto_medico,
-    corAvatar: "#DBEAFE",
+    corAvatar: "#E3EEE6",
   };
 };
 
@@ -81,28 +82,28 @@ const temStatusAtivo = (status) => status === "pendente" || status === "agendado
 const CORES_STATUS = {
   pendente: {
     titulo: "Aguardando confirmação",
-    fundo: "#FEF3C7",
-    texto: "#B45309",
-    ponto: "#F59E0B",
+    fundo: "#F7ECD9",
+    texto: "#B8802F",
+    ponto: "#B8802F",
   },
   agendado: {
     titulo: "Confirmada",
-    fundo: "#DCFCE7",
-    texto: "#15803D",
-    ponto: "#22C55E",
+    fundo: "#E3EEE6",
+    texto: "#2B5443",
+    ponto: "#3E8465",
   },
   concluido: {
     titulo: "Concluída",
-    fundo: "#E8EDF5",
-    texto: "#64748B",
-    ponto: "#94A3B8",
+    fundo: "#E8ECE8",
+    texto: "#6B7D73",
+    ponto: "#93A399",
   },
-  faltou: { titulo: "Não compareceu", fundo: "#FFEDD5", texto: "#C2410C", ponto: "#F97316" },
+  faltou: { titulo: "Não compareceu", fundo: "#F7ECD9", texto: "#B54A4A", ponto: "#B8802F" },
   cancelado: {
     titulo: "Cancelada",
-    fundo: "#FEE2E2",
-    texto: "#DC2626",
-    ponto: "#EF4444",
+    fundo: "#FCE8E8",
+    texto: "#B54A4A",
+    ponto: "#B54A4A",
   },
 };
 
@@ -151,7 +152,7 @@ function ConsultaCard({ consulta, solicitacao, mostrarAcoes, onEditar, onCancela
             {consulta.especialidade}
           </Text>
           <View style={styles.registroLinha}>
-            <Stethoscope size={13} color="#94A3B8" />
+            <Stethoscope size={13} color="#93A399" />
             <Text style={styles.registroTexto}>Consulta médica</Text>
           </View>
         </View>
@@ -159,17 +160,17 @@ function ConsultaCard({ consulta, solicitacao, mostrarAcoes, onEditar, onCancela
 
       <View style={styles.infoContainer}>
         <View style={styles.infoLinha}>
-          <CalendarDays size={17} color="#2563EB" />
+          <CalendarDays size={17} color="#2B5443" />
           <Text style={styles.infoTexto}>{formatarData(consulta.data)}</Text>
         </View>
 
         <View style={styles.infoLinha}>
-          <Clock3 size={17} color="#2563EB" />
+          <Clock3 size={17} color="#2B5443" />
           <Text style={styles.infoTexto}>{consulta.horario} h</Text>
         </View>
 
         <View style={styles.infoLinha}>
-          <BookText size={17} color="#2563EB" />
+          <BookText size={17} color="#2B5443" />
           <Text style={styles.infoTexto}>
             Motivo: {consulta.motivo || "Não informado"}
           </Text>
@@ -181,7 +182,7 @@ function ConsultaCard({ consulta, solicitacao, mostrarAcoes, onEditar, onCancela
       {solicitacao && (
         <View style={styles.cardRodape}>
           <View style={styles.avisoSolicitacao}>
-            <CalendarClock size={18} color="#B45309" />
+            <CalendarClock size={18} color="#B8802F" />
             <Text style={styles.avisoSolicitacaoTexto}>
               <Text style={styles.avisoSolicitacaoTitulo}>
                 {ROTULOS_TIPO_SOLICITACAO[solicitacao.tipo]}
@@ -191,7 +192,7 @@ function ConsultaCard({ consulta, solicitacao, mostrarAcoes, onEditar, onCancela
           </View>
           <TouchableOpacity style={styles.detalhesBotao} onPress={onAcompanhar} accessibilityRole="button">
             <Text style={styles.detalhesTexto}>Acompanhar solicitação</Text>
-            <ChevronRight size={16} color="#2563EB" />
+            <ChevronRight size={16} color="#2B5443" />
           </TouchableOpacity>
         </View>
       )}
@@ -205,7 +206,7 @@ function ConsultaCard({ consulta, solicitacao, mostrarAcoes, onEditar, onCancela
               accessibilityRole="button"
               activeOpacity={0.7}
             >
-              <Pencil size={15} color="#2563EB" />
+              <Pencil size={15} color="#2B5443" />
               <Text style={styles.editarTexto}>{pendente ? "Editar consulta" : "Solicitar reagendamento"}</Text>
             </TouchableOpacity>
 
@@ -215,7 +216,7 @@ function ConsultaCard({ consulta, solicitacao, mostrarAcoes, onEditar, onCancela
               accessibilityRole="button"
               activeOpacity={0.7}
             >
-              <X size={15} color="#DC2626" />
+              <X size={15} color="#B54A4A" />
               <Text style={styles.cancelarTexto}>{pendente ? "Cancelar consulta" : "Solicitar cancelamento"}</Text>
             </TouchableOpacity>
           </View>
@@ -244,7 +245,7 @@ function EstadoVazio({ aba, onAgendar }) {
   return (
     <View style={styles.estadoVazio}>
       <View style={styles.estadoVazioIcone}>
-        <CalendarX2 size={37} color="#2563EB" strokeWidth={1.6} />
+        <CalendarX2 size={37} color="#2B5443" strokeWidth={1.6} />
       </View>
 
       <Text style={styles.estadoVazioTitulo}>{mensagens[aba].titulo}</Text>
@@ -466,7 +467,7 @@ export default function MinhasConsultas({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+      <StatusBar barStyle="dark-content" backgroundColor="#EFF0EE" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -475,8 +476,8 @@ export default function MinhasConsultas({ navigation }) {
           <RefreshControl
             refreshing={atualizando}
             onRefresh={() => buscarConsultas(true)}
-            colors={["#2563EB"]}
-            tintColor="#2563EB"
+            colors={["#2B5443"]}
+            tintColor="#2B5443"
           />
         }
       >
@@ -486,7 +487,7 @@ export default function MinhasConsultas({ navigation }) {
             style={styles.voltarBotao}
             onPress={() => navigation?.goBack()}
           >
-            <ArrowLeft size={22} color="#0F172A" />
+            <ArrowLeft size={22} color="#1D3329" />
           </TouchableOpacity>
 
           <View style={styles.headerTextos}>
@@ -520,7 +521,7 @@ export default function MinhasConsultas({ navigation }) {
           accessibilityRole="button"
         >
           <View style={styles.solicitacoesIcone}>
-            <CalendarClock size={20} color="#2563EB" />
+            <CalendarClock size={20} color="#2B5443" />
           </View>
           <View style={styles.solicitacoesTextos}>
             <Text style={styles.solicitacoesTitulo}>Minhas solicitações</Text>
@@ -533,7 +534,7 @@ export default function MinhasConsultas({ navigation }) {
               <Text style={styles.contadorTexto}>{pendentes.length}</Text>
             </View>
           )}
-          <ChevronRight size={18} color="#2563EB" />
+          <ChevronRight size={18} color="#2B5443" />
         </TouchableOpacity>
 
         {!!erroSolicitacoes && (
@@ -604,15 +605,12 @@ export default function MinhasConsultas({ navigation }) {
         )}
 
         {carregandoConsultas ? (
-          <View style={{ paddingVertical: 45, alignItems: "center" }}>
-            <ActivityIndicator size="large" color="#2563EB" />
-            <Text style={{ marginTop: 12, color: "#64748B" }}>Carregando suas consultas...</Text>
-          </View>
+          <CarregandoBloco mensagem="Carregando suas consultas..." />
         ) : erro ? (
           <View style={{ alignItems: "center", paddingVertical: 30 }}>
-            <Text style={{ color: "#DC2626", textAlign: "center" }}>{erro}</Text>
+            <Text style={{ color: "#B54A4A", textAlign: "center" }}>{erro}</Text>
             <TouchableOpacity onPress={() => buscarConsultas()} style={{ marginTop: 16 }}>
-              <Text style={{ color: "#2563EB", fontWeight: "700" }}>Tentar novamente</Text>
+              <Text style={{ color: "#2B5443", fontWeight: "700" }}>Tentar novamente</Text>
             </TouchableOpacity>
           </View>
         ) : consultasFiltradas.length > 0 ? (
@@ -649,7 +647,7 @@ export default function MinhasConsultas({ navigation }) {
                 disabled={cancelando}
                 accessibilityLabel="Fechar"
               >
-                <X size={21} color="#64748B" />
+                <X size={21} color="#6B7D73" />
               </TouchableOpacity>
 
               <View
@@ -659,9 +657,9 @@ export default function MinhasConsultas({ navigation }) {
                 ]}
               >
                 {modal?.tipo === "cancelar" ? (
-                  <AlertCircle size={29} color="#DC2626" />
+                  <AlertCircle size={29} color="#B54A4A" />
                 ) : (
-                  <CalendarDays size={29} color="#2563EB" />
+                  <CalendarDays size={29} color="#2B5443" />
                 )}
               </View>
 
@@ -686,7 +684,7 @@ export default function MinhasConsultas({ navigation }) {
                     style={styles.modalMotivoInput}
                     accessibilityLabel="Motivo do cancelamento (opcional)"
                     placeholder="Descreva o motivo do pedido"
-                    placeholderTextColor="#64748B"
+                    placeholderTextColor="#6B7D73"
                     value={motivoCancelamento}
                     onChangeText={setMotivoCancelamento}
                     editable={!cancelando}

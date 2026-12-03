@@ -4,7 +4,7 @@ import { StyleSheet } from "react-native";
 export default StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#EFF0EE",
   },
 
   conteudo: {
@@ -27,7 +27,7 @@ export default StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#DCE2DD",
     marginRight: 13,
   },
 
@@ -38,12 +38,12 @@ export default StyleSheet.create({
   titulo: {
     fontSize: 23,
     fontWeight: "700",
-    color: "#0F172A",
+    color: "#1D3329",
   },
 
   subtitulo: {
     fontSize: 13,
-    color: "#64748B",
+    color: "#6B7D73",
     marginTop: 4,
   },
 
@@ -54,7 +54,7 @@ export default StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#DCE2DD",
     marginBottom: 20,
   },
 
@@ -62,7 +62,7 @@ export default StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 13,
-    backgroundColor: "#EFF6FF",
+    backgroundColor: "#EEF4F0",
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
@@ -75,12 +75,12 @@ export default StyleSheet.create({
   identificacaoTitulo: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#1E293B",
+    color: "#1D3329",
   },
 
   identificacaoDescricao: {
     fontSize: 11,
-    color: "#94A3B8",
+    color: "#93A399",
     marginTop: 4,
   },
 
@@ -93,11 +93,11 @@ export default StyleSheet.create({
   },
 
   statusAtivo: {
-    backgroundColor: "#DCFCE7",
+    backgroundColor: "#E3EEE6",
   },
 
   statusInativo: {
-    backgroundColor: "#F1F5F9",
+    backgroundColor: "#EFF0EE",
   },
 
   statusPonto: {
@@ -108,21 +108,21 @@ export default StyleSheet.create({
   },
 
   pontoAtivo: {
-    backgroundColor: "#16A34A",
+    backgroundColor: "#2F6B50",
   },
 
   pontoInativo: {
-    backgroundColor: "#94A3B8",
+    backgroundColor: "#93A399",
   },
 
   statusTexto: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#15803D",
+    color: "#2B5443",
   },
 
   statusTextoInativo: {
-    color: "#64748B",
+    color: "#6B7D73",
   },
 
   secao: {
@@ -131,7 +131,7 @@ export default StyleSheet.create({
     padding: 18,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#DCE2DD",
   },
 
   secaoCabecalho: {
@@ -144,7 +144,7 @@ export default StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: "#EFF6FF",
+    backgroundColor: "#EEF4F0",
     alignItems: "center",
     justifyContent: "center",
     marginRight: 11,
@@ -153,36 +153,36 @@ export default StyleSheet.create({
   tituloSecao: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#1E293B",
+    color: "#1D3329",
   },
 
   descricaoSecao: {
     fontSize: 11,
-    color: "#94A3B8",
+    color: "#93A399",
     marginTop: 3,
   },
 
   label: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#475569",
+    color: "#4F6158",
     marginBottom: 9,
   },
 
   inputMotivo: {
     minHeight: 90,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#EFF0EE",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#DCE2DD",
     borderRadius: 12,
     padding: 13,
     fontSize: 13,
-    color: "#1E293B",
+    color: "#1D3329",
   },
 
   contador: {
     fontSize: 10,
-    color: "#94A3B8",
+    color: "#93A399",
     textAlign: "right",
     marginTop: 6,
   },
@@ -190,7 +190,7 @@ export default StyleSheet.create({
   labelSugestoes: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#64748B",
+    color: "#6B7D73",
     marginTop: 17,
     marginBottom: 10,
   },
@@ -204,33 +204,33 @@ export default StyleSheet.create({
   chip: {
     paddingHorizontal: 11,
     paddingVertical: 9,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: "#EFF0EE",
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#DCE2DD",
   },
 
   chipSelecionado: {
-    backgroundColor: "#EFF6FF",
-    borderColor: "#2563EB",
+    backgroundColor: "#EEF4F0",
+    borderColor: "#2B5443",
   },
 
   chipTexto: {
     fontSize: 11,
-    color: "#64748B",
+    color: "#6B7D73",
     fontWeight: "500",
   },
 
   chipTextoSelecionado: {
-    color: "#2563EB",
+    color: "#2B5443",
     fontWeight: "700",
   },
 
   campoData: {
     height: 50,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#EFF0EE",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#DCE2DD",
     borderRadius: 12,
     paddingHorizontal: 13,
     flexDirection: "row",
@@ -240,7 +240,7 @@ export default StyleSheet.create({
 
   valorCampo: {
     fontSize: 13,
-    color: "#1E293B",
+    color: "#1D3329",
     fontWeight: "600",
     marginLeft: 10,
     flex: 1,
@@ -248,13 +248,13 @@ export default StyleSheet.create({
 
   editarCampo: {
     fontSize: 11,
-    color: "#2563EB",
+    color: "#2B5443",
     fontWeight: "700",
   },
 
   divisor: {
     height: 1,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: "#DCE2DD",
     marginVertical: 7,
   },
 
@@ -273,12 +273,12 @@ export default StyleSheet.create({
   tituloDiaInteiro: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#1E293B",
+    color: "#1D3329",
   },
 
   descricaoDiaInteiro: {
     fontSize: 11,
-    color: "#94A3B8",
+    color: "#93A399",
     marginTop: 4,
   },
 
@@ -294,9 +294,9 @@ export default StyleSheet.create({
 
   campoHorario: {
     height: 49,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#EFF0EE",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#DCE2DD",
     borderRadius: 12,
     paddingHorizontal: 10,
     flexDirection: "row",
@@ -304,11 +304,11 @@ export default StyleSheet.create({
   },
 
   resumo: {
-    backgroundColor: "#EFF6FF",
+    backgroundColor: "#EEF4F0",
     borderRadius: 16,
     padding: 17,
     borderWidth: 1,
-    borderColor: "#DBEAFE",
+    borderColor: "#E3EEE6",
     marginBottom: 20,
   },
 
@@ -322,7 +322,7 @@ export default StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: "#DBEAFE",
+    backgroundColor: "#E3EEE6",
     alignItems: "center",
     justifyContent: "center",
     marginRight: 9,
@@ -331,7 +331,7 @@ export default StyleSheet.create({
   tituloResumo: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#1E40AF",
+    color: "#2B5443",
   },
 
   resumoLinha: {
@@ -344,21 +344,21 @@ export default StyleSheet.create({
 
   resumoLabel: {
     fontSize: 11,
-    color: "#64748B",
+    color: "#6B7D73",
   },
 
   resumoValor: {
     flex: 1,
     fontSize: 11,
     fontWeight: "600",
-    color: "#1E293B",
+    color: "#1D3329",
     textAlign: "right",
   },
 
   avisoAlteracao: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FEF3C7",
+    backgroundColor: "#F7ECD9",
     padding: 10,
     borderRadius: 9,
     marginTop: 5,
@@ -367,13 +367,13 @@ export default StyleSheet.create({
 
   avisoTexto: {
     fontSize: 11,
-    color: "#92400E",
+    color: "#8A5F28",
     fontWeight: "600",
   },
 
   botaoSalvar: {
     height: 53,
-    backgroundColor: "#2563EB",
+    backgroundColor: "#2B5443",
     borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
@@ -382,11 +382,11 @@ export default StyleSheet.create({
   },
 
   botaoSalvarSemAlteracao: {
-    backgroundColor: "#2563EB",
+    backgroundColor: "#2B5443",
   },
 
   textoBotaoSalvar: {
-    color: "#FFFFFF",
+    color: '#FBE3B8',
     fontSize: 14,
     fontWeight: "700",
   },
@@ -399,7 +399,7 @@ export default StyleSheet.create({
   },
 
   textoBotaoCancelar: {
-    color: "#64748B",
+    color: "#6B7D73",
     fontSize: 13,
     fontWeight: "600",
   },
@@ -411,7 +411,7 @@ export default StyleSheet.create({
 
   textoRodape: {
     fontSize: 10,
-    color: "#94A3B8",
+    color: "#93A399",
     textAlign: "center",
   },
 });

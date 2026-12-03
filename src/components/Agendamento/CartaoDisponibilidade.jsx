@@ -5,8 +5,8 @@ import { adicionarDias, hojeNaClinica } from "../../utils/datasAgendamento";
 
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const azul = "#1E6BFF";
-const azulClaro = "#EAF2FF";
+const marca = "#2B5443";
+const marcaClara = "#E3EEE6";
 const linha = { flexDirection: "row", alignItems: "center" };
 
 function rotuloDaData(dataISO) {
@@ -39,7 +39,7 @@ export default function CartaoDisponibilidade({ grupo, onSelecionar }) {
         </View>
       </View>
       <View style={styles.cardData}>
-        <CalendarDays size={16} color={azul} />
+        <CalendarDays size={16} color={marca} />
         <Text style={styles.cardDataTexto}>{dataFormatada}</Text>
       </View>
       <View style={styles.horarios}>
@@ -64,14 +64,14 @@ const styles = StyleSheet.create({
   cardTopo: { ...linha, gap: 12 },
   cardInfo: { flex: 1 },
   foto: { width: 44, height: 44, borderRadius: 22 },
-  fotoIniciais: { alignItems: "center", justifyContent: "center", backgroundColor: azulClaro },
-  fotoIniciaisTexto: { color: azul, fontWeight: "700" },
-  medicoNome: { color: "#0F1B33", fontWeight: "700" },
-  medicoEspecialidade: { color: "#65748C", marginTop: 2 },
+  fotoIniciais: { alignItems: "center", justifyContent: "center", backgroundColor: marcaClara },
+  fotoIniciaisTexto: { color: marca, fontWeight: "700" },
+  medicoNome: { color: "#1D3329", fontWeight: "700" },
+  medicoEspecialidade: { color: "#6B7D73", marginTop: 2 },
   cardData: { ...linha, gap: 6 },
-  cardDataTexto: { color: "#42516B" },
+  cardDataTexto: { color: "#4F6158" },
   horarios: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  horario: { backgroundColor: azulClaro, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12 },
-  horarioTexto: { color: "#0B3FA8", fontWeight: "600" },
+  horario: { backgroundColor: marcaClara, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12 },
+  horarioTexto: { color: "#2B5443", fontWeight: "600" },
   pressionado: { opacity: 0.75 },
 });

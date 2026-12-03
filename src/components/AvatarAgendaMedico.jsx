@@ -21,7 +21,7 @@ export default function AvatarAgendaMedico({ foto, style, tamanhoIcone }) {
                     onError={() => setFotoComErro(uri)}
                 />
             ) : (
-                <UserRound size={tamanhoIcone} color="#2563EB" />
+                <UserRound size={tamanhoIcone} color="#2B5443" />
             )}
         </View>
     );

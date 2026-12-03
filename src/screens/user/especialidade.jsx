@@ -69,11 +69,11 @@ function CardMedico({ medico, onAgendar }) {
               {
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: "#E8F0FF",
+                backgroundColor: "#E3EEE6",
               },
             ]}
           >
-            <User size={30} color="#2563EB" />
+            <User size={30} color="#2B5443" />
           </View>
         )}
 
@@ -121,7 +121,7 @@ function CardMedico({ medico, onAgendar }) {
 
       <View style={styles.agendaContainer}>
         <View style={styles.agendaIcone}>
-          <CalendarDays size={20} color="#2563EB" />
+          <CalendarDays size={20} color="#2B5443" />
         </View>
 
         <View style={styles.agendaInfo}>
@@ -253,7 +253,7 @@ export default function MedicosEspecialidade({ navigation, route }) {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <StatusBar
         barStyle="dark-content"
-        backgroundColor="#F5F7FC"
+        backgroundColor="#EFF0EE"
       />
 
       <ScrollView
@@ -268,7 +268,7 @@ export default function MedicosEspecialidade({ navigation, route }) {
             onPress={() => navigation?.goBack()}
             activeOpacity={0.7}
           >
-            <ArrowLeft size={22} color="#1C2A44" />
+            <ArrowLeft size={22} color="#1D3329" />
           </TouchableOpacity>
 
           <View style={styles.headerTextos}>
@@ -281,7 +281,7 @@ export default function MedicosEspecialidade({ navigation, route }) {
           </View>
 
           <View style={styles.headerIcone}>
-            <IconeEspecialidade size={26} color="#2563EB" />
+            <IconeEspecialidade size={26} color="#2B5443" />
           </View>
         </View>
 
@@ -299,12 +299,12 @@ export default function MedicosEspecialidade({ navigation, route }) {
 
         {/* CAMPO DE BUSCA */}
         <View style={styles.buscaContainer}>
-          <Search size={20} color="#8795AC" />
+          <Search size={20} color="#93A399" />
 
           <TextInput
             style={styles.inputBusca}
             placeholder="Buscar médico pelo nome..."
-            placeholderTextColor="#98A5B8"
+            placeholderTextColor="#93A399"
             value={busca}
             onChangeText={setBusca}
             returnKeyType="search"
@@ -375,19 +375,19 @@ export default function MedicosEspecialidade({ navigation, route }) {
             </View>
 
             <View style={styles.iconeSecao}>
-              <Stethoscope size={20} color="#2563EB" />
+              <Stethoscope size={20} color="#2B5443" />
             </View>
           </View>
 
           {carregando ? (
             <ActivityIndicator
-              color="#2563EB"
+              color="#2B5443"
               style={{ marginVertical: 40 }}
             />
           ) : erro ? (
             <View style={styles.estadoVazio}>
               <View style={styles.estadoVazioIcone}>
-                <SearchX size={32} color="#2563EB" />
+                <SearchX size={32} color="#2B5443" />
               </View>
 
               <Text style={styles.estadoVazioTitulo}>
@@ -409,7 +409,7 @@ export default function MedicosEspecialidade({ navigation, route }) {
           ) : (
             <View style={styles.estadoVazio}>
               <View style={styles.estadoVazioIcone}>
-                <SearchX size={32} color="#2563EB" />
+                <SearchX size={32} color="#2B5443" />
               </View>
 
               <Text style={styles.estadoVazioTitulo}>

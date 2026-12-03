@@ -1,26 +1,26 @@
 import { StyleSheet, Platform, StatusBar } from 'react-native';
 
 export const cores = {
-  azul: '#2563EB',
-  azulClaro: '#DBEAFE',
-  azulFundo: '#EFF6FF',
-  fundo: '#F1F5F9',
+  marca: '#2B5443',
+  marcaClara: '#E3EEE6',
+  marcaFundo: '#EEF4F0',
+  fundo: '#EFF0EE',
   branco: '#FFFFFF',
-  textoForte: '#0F172A',
-  texto: '#334155',
-  textoSuave: '#64748B',
-  borda: '#E2E8F0',
-  bordaSuave: '#EEF2F6',
-  verde: '#16A34A',
-  verdeFundo: '#DCFCE7',
-  ambar: '#D97706',
-  ambarFundo: '#FEF3C7',
-  vermelho: '#EF4444',
+  textoForte: '#1D3329',
+  texto: '#2F4439',
+  textoSuave: '#6B7D73',
+  borda: '#DCE2DD',
+  bordaSuave: '#E8ECE8',
+  verde: '#2F6B50',
+  verdeFundo: '#E3EEE6',
+  ambar: '#B8802F',
+  ambarFundo: '#F7ECD9',
+  vermelho: '#B54A4A',
 };
 
 const sombraSuave = Platform.select({
   ios: {
-    shadowColor: '#1E3A8A',
+    shadowColor: '#2B5443',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.08,
     shadowRadius: 14,
@@ -28,9 +28,9 @@ const sombraSuave = Platform.select({
   android: { elevation: 2 },
 });
 
-const sombraAzul = Platform.select({
+const sombraMarca = Platform.select({
   ios: {
-    shadowColor: cores.azul,
+    shadowColor: cores.marca,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.28,
     shadowRadius: 18,
@@ -41,6 +41,10 @@ const sombraAzul = Platform.select({
 export const styles = StyleSheet.create({
   /* ---------- Base ---------- */
   safe: {
+    flex: 1,
+    backgroundColor: cores.marca,
+  },
+  scrollView: {
     flex: 1,
     backgroundColor: cores.fundo,
   },
@@ -54,8 +58,13 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) + 12 : 12,
-    paddingBottom: 4,
+    marginHorizontal: -20,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 22,
+    backgroundColor: cores.marca,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
   },
   headerEsquerda: {
     flex: 1,
@@ -66,37 +75,38 @@ export const styles = StyleSheet.create({
   avatar: {
     width: 48,
     height: 48,
-    borderRadius: 16,
-    backgroundColor: cores.azul,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: '#D4A56A',
+    backgroundColor: '#FBE3B8',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
+    overflow: 'hidden',
   },
   avatarTexto: {
     fontSize: 17,
     fontWeight: '700',
-    color: cores.branco,
+    color: cores.marca,
   },
   headerTextos: {
     flex: 1,
   },
   saudacao: {
     fontSize: 13,
-    color: cores.textoSuave,
+    color: '#A8D5BE',
   },
   nomeAdmin: {
     marginTop: 2,
     fontSize: 19,
     fontWeight: '700',
-    color: cores.textoForte,
+    color: '#FBE3B8',
   },
   botaoNotificacao: {
     width: 44,
     height: 44,
-    borderRadius: 14,
-    backgroundColor: cores.branco,
-    borderWidth: 1,
-    borderColor: cores.borda,
+    borderRadius: 22,
+    backgroundColor: '#3E8465',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -107,9 +117,7 @@ export const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: cores.vermelho,
-    borderWidth: 2,
-    borderColor: cores.branco,
+    backgroundColor: '#D95C5C',
   },
 
   /* ---------- Seções ---------- */
@@ -134,7 +142,7 @@ export const styles = StyleSheet.create({
   secaoLink: {
     fontSize: 13,
     fontWeight: '600',
-    color: cores.azul,
+    color: cores.marca,
   },
 
   /* ---------- Resumo do dia: destaque ---------- */
@@ -142,11 +150,11 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: cores.azul,
+    backgroundColor: cores.marca,
     borderRadius: 22,
     padding: 20,
     overflow: 'hidden',
-    ...sombraAzul,
+    ...sombraMarca,
   },
   destaqueCirculoGrande: {
     position: 'absolute',
@@ -155,7 +163,8 @@ export const styles = StyleSheet.create({
     width: 170,
     height: 170,
     borderRadius: 85,
-    backgroundColor: 'rgba(255,255,255,0.10)',
+    borderWidth: 1.2,
+    borderColor: '#D4A56A',
   },
   destaqueCirculoPequeno: {
     position: 'absolute',
@@ -164,23 +173,23 @@ export const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(62,132,101,0.45)',
   },
   destaqueRotulo: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#DBEAFE',
+    color: '#E3EEE6',
   },
   destaqueValor: {
     marginTop: 4,
     fontSize: 46,
     lineHeight: 52,
     fontWeight: '800',
-    color: cores.branco,
+    color: '#FBE3B8',
   },
   destaqueLegenda: {
     fontSize: 13,
-    color: '#BFDBFE',
+    color: '#BFDCCB',
   },
   destaqueIcone: {
     width: 56,
@@ -250,7 +259,7 @@ export const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: cores.azulFundo,
+    backgroundColor: cores.marcaFundo,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,

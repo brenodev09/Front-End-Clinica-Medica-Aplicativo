@@ -39,7 +39,7 @@ function CardMedico({ medico }) {
 
                     {!!medico.crm && (
                         <View style={styles.crmContainer}>
-                            <Check size={14} color="#BFDBFE" />
+                            <Check size={14} color="#BFDCCB" />
                             <Text style={styles.crmTexto}>
                                 CRM {medico.crm}
                             </Text>
@@ -64,7 +64,7 @@ function CardMedico({ medico }) {
                         />
                     ) : (
                         <View style={styles.fotoFallback}>
-                            <Stethoscope size={37} color="#2563EB" />
+                            <Stethoscope size={37} color="#2B5443" />
                         </View>
                     )}
                 </View>
@@ -92,7 +92,7 @@ function SeletorDatas({
             <View style={styles.tituloSecaoRow}>
                 <View style={styles.tituloSecaoEsquerda}>
                     <View style={styles.iconeTitulo}>
-                        <CalendarDays size={19} color="#2563EB" />
+                        <CalendarDays size={19} color="#2B5443" />
                     </View>
 
                     <Text style={styles.tituloSecao}>
@@ -124,7 +124,7 @@ function SeletorDatas({
                         >
                             <ChevronLeft
                                 size={19}
-                                color={indiceInicio === 0 ? "#C3CBD7" : "#24334D"}
+                                color={indiceInicio === 0 ? "#C9D4CC" : "#2F4439"}
                             />
                         </TouchableOpacity>
 
@@ -139,7 +139,7 @@ function SeletorDatas({
                         >
                             <ChevronRight
                                 size={19}
-                                color={!temProximaPagina ? "#C3CBD7" : "#24334D"}
+                                color={!temProximaPagina ? "#C9D4CC" : "#2F4439"}
                             />
                         </TouchableOpacity>
                     </View>
@@ -215,7 +215,7 @@ function SeletorHorarios({
 
     const estiloMensagem = {
         textAlign: "center",
-        color: "#8795AC",
+        color: "#93A399",
         fontSize: 14,
         lineHeight: 20,
         marginVertical: 24,
@@ -226,7 +226,7 @@ function SeletorHorarios({
             <View style={styles.tituloSecaoRow}>
                 <View style={styles.tituloSecaoEsquerda}>
                     <View style={styles.iconeTitulo}>
-                        <Clock3 size={19} color="#2563EB" />
+                        <Clock3 size={19} color="#2B5443" />
                     </View>
 
                     <Text style={styles.tituloSecao}>
@@ -256,7 +256,7 @@ function SeletorHorarios({
                             >
                                 <Icone
                                     size={17}
-                                    color={ativo ? "#2563EB" : "#8A98AD"}
+                                    color={ativo ? "#2B5443" : "#93A399"}
                                 />
 
                                 <Text
@@ -287,7 +287,7 @@ function SeletorHorarios({
 
                 {carregando ? (
                     <ActivityIndicator
-                        color="#2563EB"
+                        color="#2B5443"
                         style={{ marginVertical: 32 }}
                     />
                 ) : erro ? (
@@ -303,7 +303,7 @@ function SeletorHorarios({
                         >
                             <Text
                                 style={{
-                                    color: "#2563EB",
+                                    color: "#2B5443",
                                     fontWeight: "700",
                                     fontSize: 14,
                                 }}
@@ -412,7 +412,7 @@ export default function SelecionarHorarioStep({
                 <View style={styles.tituloSecaoRow}>
                     <View style={styles.tituloSecaoEsquerda}>
                         <View style={styles.iconeTitulo}>
-                            <ClipboardPen size={19} color="#2563EB" />
+                            <ClipboardPen size={19} color="#2B5443" />
                         </View>
 
                         <Text style={styles.tituloSecao}>
@@ -436,7 +436,7 @@ export default function SelecionarHorarioStep({
                     <TextInput
                         style={styles.motivoInput}
                         placeholder="Ex.: Consulta de rotina, avaliação de exames ou acompanhamento médico..."
-                        placeholderTextColor="#9AA8BC"
+                        placeholderTextColor="#A9B6AE"
                         value={motivoConsulta}
                         onChangeText={setMotivoConsulta}
                         multiline
@@ -462,7 +462,7 @@ export default function SelecionarHorarioStep({
             <View style={styles.resumoContainer}>
                 <View style={styles.resumoCabecalho}>
                     <View style={styles.resumoIcone}>
-                        <CalendarDays size={18} color="#2563EB" />
+                        <CalendarDays size={18} color="#2B5443" />
                     </View>
 
                     <Text style={styles.resumoTitulo}>
@@ -475,7 +475,7 @@ export default function SelecionarHorarioStep({
                 </Text>
 
                 <View style={styles.resumoHorarioRow}>
-                    <Clock3 size={16} color="#8795AC" />
+                    <Clock3 size={16} color="#93A399" />
 
                     <Text style={styles.resumoHorario}>
                         {horarioSelecionado

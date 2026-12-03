@@ -1,27 +1,27 @@
 import { StyleSheet, Platform } from 'react-native';
 
 export const cores = {
-  azul: '#2563EB',
-  azulClaro: '#60A5FA',
-  azulFundo: '#EFF6FF',
-  azulBorda: '#DBEAFE',
+  marca: '#2B5443',
+  marcaClara: '#3E8465',
+  marcaFundo: '#EEF4F0',
+  marcaBorda: '#E3EEE6',
   branco: '#FFFFFF',
-  fundo: '#F3F6FB',
-  textoForte: '#0F172A',
-  texto: '#334155',
-  textoSuave: '#64748B',
-  cinzaBorda: '#E8EDF4',
-  cinzaFundo: '#F8FAFC',
-  verde: '#16A34A',
-  verdeFundo: '#DCFCE7',
-  vermelho: '#DC2626',
-  vermelhoFundo: '#FEF2F2',
-  vermelhoBorda: '#FECACA',
+  fundo: '#EFF0EE',
+  textoForte: '#1D3329',
+  texto: '#2F4439',
+  textoSuave: '#6B7D73',
+  cinzaBorda: '#DCE2DD',
+  cinzaFundo: '#EFF0EE',
+  verde: '#2F6B50',
+  verdeFundo: '#E3EEE6',
+  vermelho: '#B54A4A',
+  vermelhoFundo: '#FCE8E8',
+  vermelhoBorda: '#F0C4C4',
 };
 
 const sombraSuave = Platform.select({
   ios: {
-    shadowColor: '#1E3A8A',
+    shadowColor: '#2B5443',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.07,
     shadowRadius: 16,
@@ -33,6 +33,10 @@ export const styles = StyleSheet.create({
   /* ---------- Base ---------- */
   safe: {
     flex: 1,
+    backgroundColor: cores.marca,
+  },
+  scrollView: {
+    flex: 1,
     backgroundColor: cores.fundo,
   },
   scroll: {
@@ -41,9 +45,10 @@ export const styles = StyleSheet.create({
 
   /* ---------- Cabeçalho ---------- */
   header: {
-    paddingTop: Platform.OS === 'android' ? 52 : 24,
+    paddingTop: 16,
     paddingBottom: 72,
     paddingHorizontal: 24,
+    backgroundColor: cores.marca,
     borderBottomLeftRadius: 36,
     borderBottomRightRadius: 36,
     alignItems: 'center',
@@ -58,7 +63,7 @@ export const styles = StyleSheet.create({
   headerTitulo: {
     fontSize: 17,
     fontWeight: '600',
-    color: cores.branco,
+    color: '#FBE3B8',
     letterSpacing: 0.2,
   },
   botaoIconeHeader: {
@@ -82,8 +87,8 @@ export const styles = StyleSheet.create({
     height: 96,
     borderRadius: 48,
     borderWidth: 3,
-    borderColor: cores.branco,
-    backgroundColor: cores.azulBorda,
+    borderColor: '#D4A56A',
+    backgroundColor: '#FBE3B8',
   },
   avatarCamera: {
     position: 'absolute',
@@ -101,13 +106,13 @@ export const styles = StyleSheet.create({
     marginTop: 14,
     fontSize: 22,
     fontWeight: '700',
-    color: cores.branco,
+    color: '#FBE3B8',
   },
   infoComplementar: {
     marginTop: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(255,255,255,0.14)',
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 20,
@@ -116,7 +121,7 @@ export const styles = StyleSheet.create({
     marginLeft: 6,
     fontSize: 13,
     fontWeight: '500',
-    color: cores.branco,
+    color: '#FBE3B8',
   },
 
   /* ---------- Estatísticas ---------- */
@@ -142,7 +147,7 @@ export const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: cores.azulFundo,
+    backgroundColor: cores.marcaFundo,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
@@ -181,7 +186,8 @@ export const styles = StyleSheet.create({
   cardLink: {
     fontSize: 13,
     fontWeight: '600',
-    color: cores.azul,
+    color: cores.marca,
+    textDecorationLine: 'underline',
   },
 
   /* ---------- Informações pessoais ---------- */
@@ -198,7 +204,7 @@ export const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: cores.azulFundo,
+    backgroundColor: cores.marcaFundo,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
@@ -261,7 +267,7 @@ export const styles = StyleSheet.create({
     marginRight: 8,
   },
   chip: {
-    backgroundColor: cores.azulFundo,
+    backgroundColor: cores.marcaFundo,
     borderRadius: 12,
     paddingVertical: 5,
     paddingHorizontal: 10,
@@ -270,16 +276,16 @@ export const styles = StyleSheet.create({
   chipTexto: {
     fontSize: 12,
     fontWeight: '600',
-    color: cores.azul,
+    color: cores.marca,
   },
 
   /* ---------- Próxima consulta ---------- */
   consultaCard: {
     marginHorizontal: 20,
     marginTop: 18,
-    backgroundColor: cores.azulFundo,
+    backgroundColor: cores.marcaFundo,
     borderWidth: 1,
-    borderColor: cores.azulBorda,
+    borderColor: cores.marcaBorda,
     borderRadius: 22,
     padding: 20,
     ...sombraSuave,
@@ -323,20 +329,20 @@ export const styles = StyleSheet.create({
     width: 62,
     paddingVertical: 10,
     borderRadius: 16,
-    backgroundColor: cores.azul,
+    backgroundColor: cores.marca,
     alignItems: 'center',
     marginRight: 16,
   },
   dataDia: {
     fontSize: 24,
     fontWeight: '700',
-    color: cores.branco,
+    color: '#FBE3B8',
     lineHeight: 28,
   },
   dataMes: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#BFDBFE',
+    color: '#BFDCCB',
   },
   consultaDetalhes: {
     flex: 1,
@@ -387,7 +393,7 @@ export const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 13,
-    backgroundColor: cores.azulFundo,
+    backgroundColor: cores.marcaFundo,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
@@ -402,7 +408,7 @@ export const styles = StyleSheet.create({
     minWidth: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: cores.azul,
+    backgroundColor: cores.marca,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 6,
@@ -411,7 +417,7 @@ export const styles = StyleSheet.create({
   menuBadgeTexto: {
     fontSize: 12,
     fontWeight: '700',
-    color: cores.branco,
+    color: '#FBE3B8',
   },
 
   /* ---------- Sair ---------- */
@@ -419,7 +425,7 @@ export const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginTop: 24,
     height: 54,
-    borderRadius: 18,
+    borderRadius: 30,
     backgroundColor: cores.vermelhoFundo,
     borderWidth: 1,
     borderColor: cores.vermelhoBorda,

@@ -13,22 +13,14 @@ import {
     StyleSheet,
     useWindowDimensions,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import {
-    Mail,
-    Lock,
-    Eye,
-    EyeOff,
-    AlertCircle,
-    Stethoscope,
-    Plus,
-} from 'lucide-react-native';
+import { Eye, EyeOff, AlertCircle } from 'lucide-react-native';
 
 import styles from '../styles/login';
 import { useAuth } from '../context/authContext';
+import Logo from '../components/Logo';
+import { cores } from '../theme';
 
-const BLUE = '#1E6BFF';
-const ICON = '#8A97AB';
+const ICON = cores.verde;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -50,34 +42,8 @@ function validar({ email, senha }) {
     return erros;
 }
 
-function DoctorIllustration() {
-    return (
-        <View style={styles.doctorWrapper}>
-            <View style={styles.doctorHalo} />
-
-            <View style={styles.doctorHead}>
-                <View style={styles.doctorHair} />
-                <View style={styles.doctorEyeLeft} />
-                <View style={styles.doctorEyeRight} />
-                <View style={styles.doctorSmile} />
-            </View>
-
-            <View style={styles.doctorBody}>
-                <View style={styles.doctorShirt} />
-                <View style={styles.doctorStethoscope}>
-                    <Stethoscope size={26} color={BLUE} strokeWidth={2} />
-                </View>
-                <View style={styles.doctorBadge}>
-                    <Plus size={14} color="#FFFFFF" strokeWidth={3} />
-                </View>
-            </View>
-        </View>
-    );
-}
-
 function Field({
     label,
-    icon: Icon,
     placeholder,
     value,
     onChangeText,
@@ -96,11 +62,10 @@ function Field({
         <View style={styles.fieldBlock}>
             <Text style={styles.fieldLabel}>{label}</Text>
             <View style={[styles.inputRow, error ? extra.inputRowError : null]}>
-                <Icon size={20} color={ICON} strokeWidth={2} />
                 <TextInput
                     style={styles.input}
                     placeholder={placeholder}
-                    placeholderTextColor="#A9B3C2"
+                    placeholderTextColor="#A9B6AE"
                     value={value}
                     onChangeText={onChangeText}
                     secureTextEntry={secure && !mostrar}
@@ -182,36 +147,26 @@ export default function Login({ navigation }) {
             style={styles.screen}
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-            <StatusBar barStyle="light-content" backgroundColor="#0B3FA8" />
+            <StatusBar barStyle="light-content" backgroundColor={cores.verde} />
 
             <ScrollView
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
             >
-                {/* Cabeçalho (≈35% da altura da tela) */}
-                <LinearGradient
-                    colors={['#0B3FA8', '#1E6BFF', '#4C9BFF']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={[styles.header, { height: height * 0.35 }]}
-                >
-                    <View style={styles.circleLarge} />
-                    <View style={styles.circleSmall} />
-                    <DoctorIllustration />
-                </LinearGradient>
+                {/* Topo verde com a logo */}
+                <View style={[styles.header, { height: Math.max(height * 0.3, 250) }]}>
+                    <Logo tamanho={112} />
+                    <Text style={styles.titulo}>Bem-vindo de volta</Text>
+                    <Text style={styles.subtitulo}>Entre para cuidar da sua saúde.</Text>
+                </View>
 
-                {/* Card sobreposto ao cabeçalho */}
-                <View style={styles.card}>
-                    <Text style={styles.title}>Bem-vindo de volta</Text>
-                    <Text style={styles.subtitle}>
-                        Acesse sua conta para agendar consultas e acompanhar sua saúde.
-                    </Text>
-
+                {/* Folha cinza arredondada */}
+                <View style={styles.sheet}>
+                  <View style={styles.sheetInner}>
                     <Field
                         label="E-mail"
-                        icon={Mail}
-                        placeholder="voce@email.com"
+                        placeholder="seu@email.com"
                         value={form.email}
                         onChangeText={(texto) => atualizar('email', texto)}
                         error={erros.email}
@@ -220,7 +175,6 @@ export default function Login({ navigation }) {
                     />
                     <Field
                         label="Senha"
-                        icon={Lock}
                         placeholder="Digite sua senha"
                         value={form.senha}
                         onChangeText={(texto) => atualizar('senha', texto)}
@@ -234,12 +188,12 @@ export default function Login({ navigation }) {
                     />
 
                     <TouchableOpacity style={styles.forgotButton} activeOpacity={0.7}>
-                        <Text style={styles.forgotText}>Esqueceu sua senha?</Text>
+                        <Text style={styles.forgotText}>Esqueci minha senha</Text>
                     </TouchableOpacity>
 
                     {erroGeral ? (
                         <View style={extra.formError}>
-                            <AlertCircle size={18} color="#D93D4F" strokeWidth={2} />
+                            <AlertCircle size={18} color="#B54A4A" strokeWidth={2} />
                             <Text style={extra.formErrorText}>{erroGeral}</Text>
                         </View>
                     ) : null}
@@ -251,17 +205,16 @@ export default function Login({ navigation }) {
                         disabled={carregando}
                     >
                         {carregando ? (
-                            <ActivityIndicator color="#FFFFFF" />
+                            <ActivityIndicator color={cores.creme} />
                         ) : (
                             <Text style={styles.buttonText}>Entrar</Text>
                         )}
                     </TouchableOpacity>
-                </View>
 
                 {/* Rodapé */}
                 <View style={styles.footer}>
                     <Text style={styles.footerText}>
-                        Não possui uma conta?
+                        Ainda não tem conta?
                     </Text>
 
                     <Pressable
@@ -272,11 +225,12 @@ export default function Login({ navigation }) {
                         ]}
                     >
                         <Text style={styles.footerButtonText}>
-                            Criar conta
+                            Cadastre-se
                         </Text>
                     </Pressable>
                 </View>
-
+                  </View>
+                </View>
             </ScrollView>
         </KeyboardAvoidingView>
     );
@@ -285,14 +239,14 @@ export default function Login({ navigation }) {
 /* Estilos novos (erros e carregamento). Pode mover para ../styles/login */
 const extra = StyleSheet.create({
     inputRowError: {
-        borderColor: '#F0A3AC',
-        backgroundColor: '#FFF7F8',
+        borderColor: '#F0C4C4',
+        backgroundColor: '#FCE8E8',
     },
     fieldErrorText: {
         marginTop: 6,
         marginLeft: 4,
         fontSize: 12.5,
-        color: '#D93D4F',
+        color: '#B54A4A',
     },
     formError: {
         flexDirection: 'row',
@@ -300,13 +254,13 @@ const extra = StyleSheet.create({
         marginTop: 16,
         padding: 12,
         borderRadius: 14,
-        backgroundColor: '#FFF1F2',
+        backgroundColor: '#FCE8E8',
     },
     formErrorText: {
         flex: 1,
         marginLeft: 8,
         fontSize: 13,
-        color: '#C2303F',
+        color: '#B54A4A',
     },
     buttonDisabled: {
         opacity: 0.7,

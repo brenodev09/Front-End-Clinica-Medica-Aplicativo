@@ -4,25 +4,25 @@ import { StyleSheet } from "react-native";
 /* Paleta                                                              */
 /* ------------------------------------------------------------------ */
 export const cores = {
-  fundo: "#F3F5F9",
+  fundo: "#EFF0EE",
   superficie: "#FFFFFF",
 
-  primaria: "#2563EB",
-  primariaEscura: "#1D4ED8",
-  primariaSuave: "#EAF1FF",
+  primaria: "#2B5443",
+  primariaEscura: "#2B5443",
+  primariaSuave: "#E3EEE6",
 
-  texto: "#0F172A",
-  textoSecundario: "#475569",
-  textoSuave: "#94A3B8",
-  borda: "#E6ECF5",
+  texto: "#1D3329",
+  textoSecundario: "#4F6158",
+  textoSuave: "#93A399",
+  borda: "#DCE2DD",
 
-  verde: "#16A34A",
-  verdeSuave: "#E6F7EC",
-  verdeTexto: "#15803D",
+  verde: "#2F6B50",
+  verdeSuave: "#E3EEE6",
+  verdeTexto: "#2B5443",
 
-  cinza: "#94A3B8",
-  cinzaSuave: "#F1F5F9",
-  cinzaTexto: "#475569",
+  cinza: "#93A399",
+  cinzaSuave: "#EFF0EE",
+  cinzaTexto: "#4F6158",
 };
 
 /* ------------------------------------------------------------------ */
@@ -32,7 +32,7 @@ const ESPACO = 20; // margem lateral padrão
 const LARGURA_MAXIMA = 720; // evita que a tela estique demais no web/tablet
 
 const sombraSuave = {
-  shadowColor: "#0F172A",
+  shadowColor: "#1D3329",
   shadowOffset: { width: 0, height: 3 },
   shadowOpacity: 0.05,
   shadowRadius: 10,
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     color: cores.textoSecundario,
   },
   filtroTextoAtivo: {
-    color: "#FFFFFF",
+    color: '#FBE3B8',
     fontWeight: "700",
   },
 
@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
   vazioBotaoTexto: {
     fontSize: 14.5,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: '#FBE3B8',
   },
 });
 

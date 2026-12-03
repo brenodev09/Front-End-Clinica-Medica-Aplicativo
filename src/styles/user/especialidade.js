@@ -2,21 +2,21 @@
 import { StyleSheet, Platform } from "react-native";
 
 const COLORS = {
-  primary: "#2563EB",
-  primaryLight: "#E8F0FF",
-  background: "#F5F7FC",
+  primary: "#2B5443",
+  primaryLight: "#E3EEE6",
+  background: "#EFF0EE",
   white: "#FFFFFF",
-  title: "#18243B",
-  text: "#40506A",
-  muted: "#8795AC",
-  border: "#E7EDF5",
-  green: "#0CA66B",
-  greenLight: "#E5F8EE",
+  title: "#1D3329",
+  text: "#4F6158",
+  muted: "#93A399",
+  border: "#DCE2DD",
+  green: "#2F6B50",
+  greenLight: "#E3EEE6",
 };
 
 const shadow = Platform.select({
   ios: {
-    shadowColor: "#1B3766",
+    shadowColor: "#1F3F32",
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.07,
     shadowRadius: 14,
@@ -25,7 +25,7 @@ const shadow = Platform.select({
     elevation: 3,
   },
   default: {
-    shadowColor: "#1B3766",
+    shadowColor: "#1F3F32",
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.07,
     shadowRadius: 14,
@@ -207,7 +207,7 @@ export default StyleSheet.create({
     borderRadius: 22,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#EFF2F8",
+    borderColor: "#E8ECE8",
     ...shadow,
   },
 
@@ -279,15 +279,15 @@ export default StyleSheet.create({
   },
 
   statusIndisponivel: {
-    backgroundColor: "#F1F3F6",
+    backgroundColor: "#E8ECE8",
   },
 
   dotIndisponivel: {
-    backgroundColor: "#9BA6B5",
+    backgroundColor: "#93A399",
   },
 
   textoIndisponivel: {
-    color: "#7D8A9D",
+    color: "#6B7D73",
   },
 
   divisor: {
@@ -347,13 +347,13 @@ export default StyleSheet.create({
   },
 
   botaoAgendarTexto: {
-    color: COLORS.white,
+    color: '#FBE3B8',
     fontSize: 13,
     fontWeight: "700",
   },
 
   botaoDesabilitado: {
-    backgroundColor: "#BAC5D4",
+    backgroundColor: "#C9D4CC",
   },
 
   // ESTADO VAZIO

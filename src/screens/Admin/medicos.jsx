@@ -1,3 +1,4 @@
+import CarregandoBloco from '../../components/CarregandoBloco';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
@@ -176,7 +177,7 @@ function EstadoVazio({ semMedicos, aoCadastrar, aoLimparFiltros }) {
   return (
     <View style={styles.vazio}>
       <View style={styles.vazioIcone}>
-        <Icone size={28} color={cores.azul} strokeWidth={2} />
+        <Icone size={28} color={cores.marca} strokeWidth={2} />
       </View>
 
       <Text style={styles.vazioTitulo}>
@@ -206,9 +207,9 @@ function EstadoVazio({ semMedicos, aoCadastrar, aoLimparFiltros }) {
   );
 }
 
-// tom: 'padrao' (azul), 'perigo' (vermelho) ou 'sucesso' (verde)
+// tom: 'padrao' (marca), 'perigo' (vermelho) ou 'sucesso' (verde)
 const TONS_OPCAO = {
-  padrao: { cor: cores.azul, fundo: cores.azulFundo, texto: cores.textoForte },
+  padrao: { cor: cores.marca, fundo: cores.marcaFundo, texto: cores.textoForte },
   perigo: { cor: cores.vermelho, fundo: cores.vermelhoFundo, texto: cores.vermelho },
   sucesso: { cor: cores.verde, fundo: cores.verdeFundo, texto: cores.verde },
 };
@@ -496,7 +497,7 @@ export default function GerenciarMedicos({ navigation }) {
       </Text>
 
       <View style={styles.indicadores}>
-        <Indicador rotulo="Total" valor={total} cor={cores.azul} />
+        <Indicador rotulo="Total" valor={total} cor={cores.marca} />
         <Indicador rotulo="Ativos" valor={ativos} cor={cores.verde} />
         <Indicador rotulo="Inativos" valor={inativos} cor={cores.cinza} />
       </View>
@@ -571,9 +572,7 @@ export default function GerenciarMedicos({ navigation }) {
   );
 
   const conteudoVazio = carregando ? (
-    <View style={styles.vazio}>
-      <ActivityIndicator size="large" color={cores.azul} />
-    </View>
+    <CarregandoBloco mensagem="Carregando médicos..." />
   ) : erro && medicos.length === 0 ? (
     <View style={styles.vazio}>
       <Text style={styles.vazioTitulo}>Não foi possível carregar</Text>

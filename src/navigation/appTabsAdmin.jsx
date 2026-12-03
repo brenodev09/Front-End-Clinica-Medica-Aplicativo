@@ -8,7 +8,6 @@ import Especialidade from "../screens/Admin/especialidades.jsx"
 
 import BottomTabs from "../components/bottomTabs/index.jsx";
 import { TABS_ADMIN } from "../navigation/typeTabs.js"
-console.log(BottomTabs);
 
 const Tab = createBottomTabNavigator();
 
@@ -23,7 +22,7 @@ function InicioComDashboard(props) {
 export default function AppTabs() {
     return (
         <Tab.Navigator
-            screenOptions={{ headerShown: false }}
+            screenOptions={{ headerShown: false, animation: "fade" }}
             tabBar={(props) => (
                 <BottomTabs
                     {...props}

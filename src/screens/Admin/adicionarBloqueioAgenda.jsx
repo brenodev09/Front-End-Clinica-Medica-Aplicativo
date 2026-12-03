@@ -89,7 +89,7 @@ const estiloInputWeb = {
     fontFamily: "inherit",
     fontSize: 14,
     fontWeight: 600,
-    color: "#1E293B",
+    color: "#1D3329",
     cursor: "pointer",
 };
 
@@ -99,9 +99,9 @@ const estilosErro = StyleSheet.create({
         flexDirection: "row",
         alignItems: "flex-start",
         gap: 8,
-        backgroundColor: "#FEF2F2",
+        backgroundColor: "#FCE8E8",
         borderWidth: 1,
-        borderColor: "#FECACA",
+        borderColor: "#F0C4C4",
         borderRadius: 12,
         padding: 12,
         marginBottom: 14
@@ -112,7 +112,7 @@ const estilosErro = StyleSheet.create({
         fontSize: 13,
         lineHeight: 19,
         fontWeight: "600",
-        color: "#DC2626"
+        color: "#B54A4A"
     }
 });
 
@@ -360,7 +360,7 @@ export default function AdicionarBloqueio({ navigation, route }) {
 
             return (
                 <View style={styles.seletor}>
-                    <Icone size={18} color="#2563EB" />
+                    <Icone size={18} color="#2B5443" />
 
                     <input
                         type={configuracao.tipo}
@@ -378,7 +378,7 @@ export default function AdicionarBloqueio({ navigation, route }) {
                 style={styles.seletor}
                 onPress={() => abrirSeletor(campo)}
             >
-                <Icone size={18} color="#2563EB" />
+                <Icone size={18} color="#2B5443" />
                 <Text style={styles.valorSeletor}>
                     {configuracao.texto}
                 </Text>
@@ -401,7 +401,7 @@ export default function AdicionarBloqueio({ navigation, route }) {
                         style={styles.botaoVoltar}
                         onPress={() => navigation?.goBack?.()}
                     >
-                        <ArrowLeft size={22} color="#1E293B" />
+                        <ArrowLeft size={22} color="#1D3329" />
                     </TouchableOpacity>
 
                     <View style={styles.cabecalhoTexto}>
@@ -420,7 +420,7 @@ export default function AdicionarBloqueio({ navigation, route }) {
                 <View style={styles.secao}>
 
                     <View style={styles.tituloSecao}>
-                        <BriefcaseMedical size={19} color="#2563EB" />
+                        <BriefcaseMedical size={19} color="#2B5443" />
                         <Text style={styles.textoTituloSecao}>
                             Informações do bloqueio
                         </Text>
@@ -433,7 +433,7 @@ export default function AdicionarBloqueio({ navigation, route }) {
                     <TextInput
                         style={styles.input}
                         placeholder="Ex.: Férias, reunião, compromisso..."
-                        placeholderTextColor="#94A3B8"
+                        placeholderTextColor="#93A399"
                         value={motivo}
                         onChangeText={alterarMotivo}
                         maxLength={255}
@@ -471,7 +471,7 @@ export default function AdicionarBloqueio({ navigation, route }) {
                 <View style={styles.secao}>
 
                     <View style={styles.tituloSecao}>
-                        <CalendarDays size={19} color="#2563EB" />
+                        <CalendarDays size={19} color="#2B5443" />
                         <Text style={styles.textoTituloSecao}>
                             Período do bloqueio
                         </Text>
@@ -514,11 +514,11 @@ export default function AdicionarBloqueio({ navigation, route }) {
                             value={diaInteiro}
                             onValueChange={alterarDiaInteiro}
                             trackColor={{
-                                false: "#CBD5E1",
-                                true: "#93C5FD"
+                                false: "#C9D4CC",
+                                true: "#BFDCCB"
                             }}
                             thumbColor={
-                                diaInteiro ? "#2563EB" : "#F8FAFC"
+                                diaInteiro ? "#2B5443" : "#EFF0EE"
                             }
                         />
 
@@ -531,7 +531,7 @@ export default function AdicionarBloqueio({ navigation, route }) {
                     <View style={styles.secao}>
 
                         <View style={styles.tituloSecao}>
-                            <Clock size={19} color="#2563EB" />
+                            <Clock size={19} color="#2B5443" />
                             <Text style={styles.textoTituloSecao}>
                                 Horário do bloqueio
                             </Text>
@@ -564,7 +564,7 @@ export default function AdicionarBloqueio({ navigation, route }) {
                 <View style={styles.resumo}>
 
                     <View style={styles.tituloSecao}>
-                        <CalendarCheck size={19} color="#2563EB" />
+                        <CalendarCheck size={19} color="#2B5443" />
                         <Text style={styles.textoTituloSecao}>
                             Resumo do bloqueio
                         </Text>
@@ -606,7 +606,7 @@ export default function AdicionarBloqueio({ navigation, route }) {
                 {/* ERRO */}
                 {erro && (
                     <View style={estilosErro.caixa}>
-                        <CircleAlert size={18} color="#DC2626" />
+                        <CircleAlert size={18} color="#B54A4A" />
 
                         <Text style={estilosErro.texto}>
                             {erro}
