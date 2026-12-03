@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { ArrowLeft, IdCard, Info, Mail, Phone, ShieldCheck, UserRound } from 'lucide-react-native';
+import { ArrowLeft, IdCard, Mail, Phone, ShieldCheck, UserRound } from 'lucide-react-native';
 
 import { useAuth } from '../../context/authContext';
 import { api } from '../../services/api';
-import { mascaraCpf, mascaraTelefone } from '../../utils/formularios';
+import { apenasDigitos, mascaraCpf, mascaraTelefone } from '../../utils/formularios';
 import styles from '../../styles/Admin/editarPerfilAdmin';
 
 function Campo({ rotulo, Icone, valor, onChangeText, placeholder, ...props }) {
@@ -39,15 +39,63 @@ function Campo({ rotulo, Icone, valor, onChangeText, placeholder, ...props }) {
 }
 
 export default function EditarPerfilAdmin({ navigation }) {
-    const { usuario } = useAuth();
+    const { usuario, editarPerfil } = useAuth();
     const [nome, setNome] = useState(usuario?.nome ?? '');
     const [telefone, setTelefone] = useState(() => mascaraTelefone(usuario?.telefone));
     const [fotoComErro, setFotoComErro] = useState(null);
+    const [salvando, setSalvando] = useState(false);
+    const [feedback, setFeedback] = useState(null);
 
     const foto = usuario?.foto_perfil ?? usuario?.foto;
     const uri = foto ? api.getUri({ url: foto }) : null;
     const tituloConta = nome.trim() || 'Administrador';
     const voltar = () => navigation.goBack();
+    const nomeFormatado = nome.trim();
+    const telefoneSemMascara = apenasDigitos(telefone);
+    const telefoneAlterado = telefoneSemMascara !== apenasDigitos(usuario?.telefone);
+    const alterado = nomeFormatado !== (usuario?.nome ?? '').trim() || telefoneAlterado;
+    const salvarDesabilitado = salvando || !alterado || !usuario?.id;
+
+    function alterarCampo(setter, valor) {
+        setter(valor);
+        setFeedback(null);
+    }
+
+    async function salvar() {
+        if (salvarDesabilitado) return;
+
+        if (nomeFormatado.length < 3) {
+            setFeedback({ erro: true, texto: 'Informe seu nome completo.' });
+            return;
+        }
+
+        if (telefoneSemMascara && telefoneSemMascara.length < 10) {
+            setFeedback({ erro: true, texto: 'Informe um telefone válido com DDD.' });
+            return;
+        }
+
+        setFeedback(null);
+        setSalvando(true);
+
+        try {
+            const resultado = await editarPerfil({
+                nome: nomeFormatado,
+                email: usuario.email,
+                telefone: telefoneAlterado ? telefoneSemMascara : undefined,
+            });
+
+            if (!resultado.sucesso) {
+                setFeedback({ erro: true, texto: resultado.mensagem });
+                return;
+            }
+
+            setNome(resultado.usuario.nome);
+            setTelefone(mascaraTelefone(resultado.usuario.telefone));
+            setFeedback({ erro: false, texto: 'Perfil atualizado com sucesso.' });
+        } finally {
+            setSalvando(false);
+        }
+    }
 
     return (
         <SafeAreaView style={styles.tela}>
@@ -58,6 +106,7 @@ export default function EditarPerfilAdmin({ navigation }) {
                             onPress={voltar}
                             accessibilityRole="button"
                             accessibilityLabel="Voltar ao perfil"
+                            disabled={salvando}
                             style={({ pressed }) => [styles.voltar, pressed && styles.pressionado]}
                         >
                             <ArrowLeft size={22} color="#0F172A" />
@@ -92,7 +141,8 @@ export default function EditarPerfilAdmin({ navigation }) {
                             rotulo="Nome completo"
                             Icone={UserRound}
                             valor={nome}
-                            onChangeText={setNome}
+                            onChangeText={(valor) => alterarCampo(setNome, valor)}
+                            editable={!salvando}
                             placeholder="Seu nome completo"
                             autoComplete="name"
                             autoCapitalize="words"
@@ -101,7 +151,8 @@ export default function EditarPerfilAdmin({ navigation }) {
                             rotulo="Telefone"
                             Icone={Phone}
                             valor={telefone}
-                            onChangeText={(valor) => setTelefone(mascaraTelefone(valor))}
+                            onChangeText={(valor) => alterarCampo(setTelefone, mascaraTelefone(valor))}
+                            editable={!salvando}
                             placeholder="(00) 00000-0000"
                             keyboardType="phone-pad"
                             autoComplete="tel"
@@ -115,21 +166,30 @@ export default function EditarPerfilAdmin({ navigation }) {
                         <Campo rotulo="CPF" Icone={IdCard} valor={mascaraCpf(usuario?.cpf)} />
                     </View>
 
-                    <View style={styles.aviso}>
-                        <Info size={17} color="#475569" />
-                        <Text style={styles.avisoTexto}>As alterações não são salvas nesta prévia.</Text>
-                    </View>
+                    {feedback && (
+                        <Text accessibilityRole="alert" style={[styles.feedback, feedback.erro ? styles.feedbackErro : styles.feedbackSucesso]}>
+                            {feedback.texto}
+                        </Text>
+                    )}
 
                     <View style={styles.acoes}>
                         <Pressable
                             onPress={voltar}
                             accessibilityRole="button"
+                            disabled={salvando}
                             style={({ pressed }) => [styles.cancelar, pressed && styles.pressionado]}
                         >
                             <Text style={styles.cancelarTexto}>Cancelar</Text>
                         </Pressable>
-                        <Pressable style={styles.salvar} disabled accessibilityRole="button" accessibilityState={{ disabled: true }}>
-                            <Text style={styles.salvarTexto}>Salvar alterações</Text>
+                        <Pressable
+                            onPress={salvar}
+                            style={[styles.salvar, salvarDesabilitado && styles.salvarDesabilitado]}
+                            disabled={salvarDesabilitado}
+                            accessibilityRole="button"
+                            accessibilityState={{ disabled: salvarDesabilitado, busy: salvando }}
+                        >
+                            {salvando && <ActivityIndicator size="small" color="#FFFFFF" />}
+                            <Text style={styles.salvarTexto}>{salvando ? 'Salvando…' : 'Salvar alterações'}</Text>
                         </Pressable>
                     </View>
                 </ScrollView>
