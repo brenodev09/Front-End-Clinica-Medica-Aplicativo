@@ -233,17 +233,18 @@ export const styles = StyleSheet.create({
   /* ---------- Atalhos ---------- */
   atalhos: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 12,
   },
   atalho: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     backgroundColor: cores.branco,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: cores.borda,
     paddingVertical: 14,
-    paddingHorizontal: 4,
+    paddingHorizontal: 8,
   },
   atalhoIcone: {
     width: 44,
@@ -256,6 +257,7 @@ export const styles = StyleSheet.create({
   },
   atalhoTexto: {
     fontSize: 12,
+    textAlign: 'center',
     fontWeight: '600',
     color: cores.texto,
   },
