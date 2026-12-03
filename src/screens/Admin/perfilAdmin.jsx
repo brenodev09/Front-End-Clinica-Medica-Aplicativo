@@ -69,11 +69,10 @@ function SecaoMenu({ titulo, itens }) {
 /*
  * Props pensadas para receber dados e ações depois:
  *  - usuario: { nome, email, foto }
- *  - onSeguranca, onNotificacoes, onSobre, onSair
+ *  - onNotificacoes, onSobre, onSair
  */
 export default function PerfilAdmin({
     navigation,
-    onSeguranca,
     onNotificacoes,
     onSobre,
     onSair,
@@ -91,7 +90,7 @@ export default function PerfilAdmin({
 
     const secaoConta = [
         { id: 'editar', label: 'Editar perfil', Icon: User, onPress: () => navigation.navigate("EditarPerfilAdmin") },
-        { id: 'seguranca', label: 'Segurança e senha', Icon: Lock, onPress: onSeguranca },
+        { id: 'seguranca', label: 'Segurança e senha', Icon: Lock, onPress: () => navigation.navigate("AlterarSenhaAdmin") },
         { id: 'notificacoes', label: 'Notificações', Icon: Bell, onPress: onNotificacoes },
     ];
 
