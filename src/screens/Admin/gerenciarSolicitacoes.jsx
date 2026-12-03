@@ -14,6 +14,7 @@ import {
   Platform,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
+import AvatarMedicoPaciente from "../../components/AvatarMedicoPaciente";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ArrowLeft,
@@ -193,8 +194,10 @@ function adaptarSolicitacao(item, medicosPorId) {
   return {
     id: item.id,
     paciente: item.nome_paciente || "Paciente não informado",
+    fotoPaciente: item.foto_paciente,
     medicoId,
     medico: item.nome_medico || "Médico não informado",
+    fotoMedico: item.foto_medico,
     especialidadeId: medicosPorId.get(medicoId)?.especialidadeId,
     especialidade: item.especialidade || "Especialidade não informada",
     tipo: item.tipo,
@@ -421,6 +424,18 @@ function AvisoIndisponivel({ texto }) {
   );
 }
 
+function AvatarPaciente({ solicitacao }) {
+  return (
+    <AvatarMedicoPaciente
+      foto={solicitacao.fotoPaciente}
+      style={styles.avatar}
+      accessibilityLabel="Foto de perfil do paciente"
+    >
+      <Text style={styles.avatarTexto}>{iniciais(solicitacao.paciente)}</Text>
+    </AvatarMedicoPaciente>
+  );
+}
+
 function CartaoSolicitacao({ solicitacao, agora, onAbrir, indisponivel }) {
   const pendente = solicitacao.status === "pendente";
 
@@ -433,9 +448,7 @@ function CartaoSolicitacao({ solicitacao, agora, onAbrir, indisponivel }) {
       <Text style={styles.identificador}>SOL-{solicitacao.id}</Text>
 
       <View style={styles.pacienteLinha}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarTexto}>{iniciais(solicitacao.paciente)}</Text>
-        </View>
+        <AvatarPaciente solicitacao={solicitacao} />
         <View style={styles.pacienteInfo}>
           <Text style={styles.pacienteNome} numberOfLines={1}>
             {solicitacao.paciente}
@@ -448,7 +461,9 @@ function CartaoSolicitacao({ solicitacao, agora, onAbrir, indisponivel }) {
 
       <View style={styles.painel}>
         <View style={styles.painelLinha}>
-          <Stethoscope size={17} color={cores.primaria} />
+          <AvatarMedicoPaciente foto={solicitacao.fotoMedico} style={styles.infoIcone}>
+            <Stethoscope size={17} color={cores.primaria} />
+          </AvatarMedicoPaciente>
           <View style={styles.painelTextos}>
             <Text style={styles.painelPrincipal} numberOfLines={1}>
               {solicitacao.medico}
@@ -707,12 +722,12 @@ function ModalConfirmacao({
   );
 }
 
-function LinhaInfo({ Icone, rotulo, valor }) {
+function LinhaInfo({ Icone, rotulo, valor, fotoMedico }) {
   return (
     <View style={styles.infoLinha}>
-      <View style={styles.infoIcone}>
+      <AvatarMedicoPaciente foto={fotoMedico} style={styles.infoIcone}>
         <Icone size={17} color={cores.primaria} />
-      </View>
+      </AvatarMedicoPaciente>
       <View style={styles.infoTextos}>
         <Text style={styles.infoRotulo}>{rotulo}</Text>
         <Text style={styles.infoValor}>{valor}</Text>
@@ -852,9 +867,7 @@ function ModalDetalhes({
         <Text style={styles.secaoTitulo}>Paciente</Text>
         <View style={styles.caixa}>
           <View style={[styles.pacienteLinha, { marginTop: 0 }]}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarTexto}>{iniciais(solicitacao.paciente)}</Text>
-            </View>
+            <AvatarPaciente solicitacao={solicitacao} />
             <View style={styles.pacienteInfo}>
               <Text style={styles.pacienteNome}>{solicitacao.paciente}</Text>
             </View>
@@ -865,7 +878,12 @@ function ModalDetalhes({
       <View style={styles.secao}>
         <Text style={styles.secaoTitulo}>Consulta original</Text>
         <View style={styles.caixa}>
-          <LinhaInfo Icone={Stethoscope} rotulo="Médico" valor={solicitacao.medico} />
+          <LinhaInfo
+            Icone={Stethoscope}
+            rotulo="Médico"
+            valor={solicitacao.medico}
+            fotoMedico={solicitacao.fotoMedico}
+          />
           <View style={styles.infoSeparador} />
           <LinhaInfo Icone={UserRound} rotulo="Especialidade" valor={solicitacao.especialidade} />
           <View style={styles.infoSeparador} />

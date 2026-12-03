@@ -3,7 +3,12 @@ import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { urlFotoMedico } from "../services/medicos";
 
-export default function AvatarMedicoPaciente({ foto, style, children }) {
+export default function AvatarMedicoPaciente({
+  foto,
+  style,
+  children,
+  accessibilityLabel = "Foto de perfil do médico",
+}) {
   const uri = urlFotoMedico(foto);
   const [fotoComErro, setFotoComErro] = useState(null);
 
@@ -15,7 +20,7 @@ export default function AvatarMedicoPaciente({ foto, style, children }) {
           source={{ uri }}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
-          accessibilityLabel="Foto de perfil do médico"
+          accessibilityLabel={accessibilityLabel}
           onError={() => setFotoComErro(uri)}
         />
       ) : children}
