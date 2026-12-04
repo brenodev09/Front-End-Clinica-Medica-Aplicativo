@@ -36,6 +36,7 @@ import {
 } from "lucide-react-native";
 
 import { useAuth } from "../../context/authContext";
+import AvatarMedicoPaciente from "../../components/AvatarMedicoPaciente";
 import { api } from "../../services/api";
 import styles, { cores } from "../../styles/Admin/gerenciarConsultas";
 
@@ -276,11 +277,14 @@ function adaptarConsulta(item, medicosPorId) {
   const medicoId = String(item.medico_id);
   return {
     id: item.id,
+    pacienteId: item.paciente_id,
     paciente: item.nome_paciente || "Paciente não informado",
+    fotoPaciente: item.foto_paciente,
     telefone: item.telefone_paciente,
     email: item.email_paciente,
     medicoId,
     medico: item.nome_medico || "Médico não informado",
+    fotoMedico: item.foto_medico,
     especialidadeId: medicosPorId.get(medicoId)?.especialidadeId,
     especialidade: item.especialidade || "Especialidade não informada",
     inicio,
@@ -496,9 +500,13 @@ function CartaoConsulta({ consulta, agora, onDetalhes, onAcao }) {
       </View>
 
       <View style={styles.pacienteLinha}>
-        <View style={styles.avatar}>
+        <AvatarMedicoPaciente
+          foto={consulta.fotoPaciente}
+          style={styles.avatar}
+          accessibilityLabel="Foto de perfil do paciente"
+        >
           <Text style={styles.avatarTexto}>{iniciais(consulta.paciente)}</Text>
-        </View>
+        </AvatarMedicoPaciente>
         <View style={styles.pacienteInfo}>
           <Text style={styles.pacienteNome} numberOfLines={1}>
             {consulta.paciente}
@@ -758,12 +766,12 @@ function FolhaInferior({ visivel, titulo, onFechar, children, rodape }) {
   );
 }
 
-function LinhaInfo({ Icone, rotulo, valor, onPress }) {
+function LinhaInfo({ Icone, rotulo, valor, onPress, fotoMedico }) {
   const conteudo = (
     <>
-      <View style={styles.infoIcone}>
+      <AvatarMedicoPaciente foto={fotoMedico} style={styles.infoIcone}>
         <Icone size={17} color={cores.primaria} />
-      </View>
+      </AvatarMedicoPaciente>
       <View style={styles.infoTextos}>
         <Text style={styles.infoRotulo}>{rotulo}</Text>
         <Text style={[styles.infoValor, onPress && styles.infoValorLink]}>{valor}</Text>
@@ -782,6 +790,26 @@ function LinhaInfo({ Icone, rotulo, valor, onPress }) {
 }
 
 function ModalDetalhes({ visivel, consulta, agora, onFechar }) {
+  const pacienteId = consulta?.pacienteId;
+  const fotoPacienteAgendamento = consulta?.fotoPaciente;
+  const [fotoPaciente, setFotoPaciente] = useState(null);
+
+  useEffect(() => {
+    if (!visivel || pacienteId == null || fotoPacienteAgendamento) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    api.get(`/usuarios/${pacienteId}`, { signal })
+      .then(({ data }) => {
+        if (!signal.aborted) setFotoPaciente(data.foto_perfil);
+      })
+      .catch(() => {
+        if (!signal.aborted) setFotoPaciente(null);
+      });
+
+    return () => controller.abort();
+  }, [visivel, pacienteId, fotoPacienteAgendamento]);
+
   if (!consulta) return null;
   const fase = faseDaConsulta(consulta, agora);
   const etiqueta = etiquetaDaFase(consulta, fase, agora);
@@ -815,9 +843,13 @@ function ModalDetalhes({ visivel, consulta, agora, onFechar }) {
         <Text style={styles.secaoTitulo}>Paciente</Text>
         <View style={styles.caixa}>
           <View style={styles.pacienteLinha}>
-            <View style={styles.avatar}>
+            <AvatarMedicoPaciente
+              foto={fotoPacienteAgendamento || fotoPaciente}
+              style={styles.avatar}
+              accessibilityLabel="Foto de perfil do paciente"
+            >
               <Text style={styles.avatarTexto}>{iniciais(consulta.paciente)}</Text>
-            </View>
+            </AvatarMedicoPaciente>
             <View style={styles.pacienteInfo}>
               <Text style={styles.pacienteNome}>{consulta.paciente}</Text>
             </View>
@@ -842,7 +874,12 @@ function ModalDetalhes({ visivel, consulta, agora, onFechar }) {
       <View style={styles.secao}>
         <Text style={styles.secaoTitulo}>Consulta</Text>
         <View style={styles.caixa}>
-          <LinhaInfo Icone={Stethoscope} rotulo="Médico" valor={consulta.medico} />
+          <LinhaInfo
+            Icone={Stethoscope}
+            rotulo="Médico"
+            valor={consulta.medico}
+            fotoMedico={consulta.fotoMedico}
+          />
           <View style={styles.infoSeparador} />
           <LinhaInfo Icone={CheckCheck} rotulo="Especialidade" valor={consulta.especialidade} />
           <View style={styles.infoSeparador} />
@@ -1412,6 +1449,7 @@ export default function GerenciarConsultas({ navigation }) {
       />
 
       <ModalDetalhes
+        key={consultaDetalhe?.pacienteId}
         visivel={detalheId !== null}
         consulta={consultaDetalhe}
         agora={agora}
